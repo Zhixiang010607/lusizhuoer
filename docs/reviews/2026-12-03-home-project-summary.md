@@ -10,7 +10,7 @@
 
 独立发布目录只包含301份当前客户端与既有编译依赖，排除用户未跟踪图片、未保存文件副本、私有操作记录与其他客户端。官方build-npm成功，出现原bson入口警告；为保持本轮依赖范围和魔法柔肤原始运行字节，最终包沿用原已验证编译依赖，逐项核对301份文件与源工程一致。工具本身在隔离运行时会输出appid missing及既有组件选择器、getSystemInfoSync警告；未把这些日志当作业务错误或真实登录验收。
 
-生产海洋目录替换另见[099记录](../../database/cloudbase-console/099-README.md)，与本UI改动分别验收。小程序开发版上传与正式发布状态见版本记录；Git推送本身不代表发布。
+生产海洋目录替换另见[099记录](../../database/cloudbase-console/099-README.md)，与本UI改动分别验收。小程序开发版上传与正式发布状态见[0.3.69记录](../../miniprogram-app/releases/0.3.69.md)；Git推送本身不代表发布。
 
 [机器可读核验](2026-12-03-home-project-summary-verification.json)
 

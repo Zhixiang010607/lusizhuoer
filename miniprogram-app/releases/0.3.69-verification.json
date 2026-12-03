@@ -1,0 +1,187 @@
+{
+  "verifiedAt": "2026-12-03T17:39:35.616328+11:00",
+  "appid": "wxb053c1bd6c684d8b",
+  "version": "0.3.69",
+  "sourceCommit": "6819ff68fb3724b8cf8654d01ff9aa8b51b49f32",
+  "officialCliFinalReceipt": true,
+  "officialBackendSuccess": true,
+  "backendFinalEvents": [
+    {
+      "event": "progressSuccess",
+      "beijingTime": "2026-12-03T14:38:56.274000+08:00",
+      "sydneyTime": "2026-12-03T17:38:56.274000+11:00"
+    },
+    {
+      "event": "reportNewRemoteDebug",
+      "beijingTime": "2026-12-03T14:38:56.274000+08:00",
+      "sydneyTime": "2026-12-03T17:38:56.274000+11:00"
+    }
+  ],
+  "packageSizesBytes": {
+    "main": 1765010,
+    "total": 3628455,
+    "subpackages": [
+      {
+        "name": "/packages/report-font/",
+        "size": 764275
+      },
+      {
+        "name": "/pages/attendance-tracking/",
+        "size": 25266
+      },
+      {
+        "name": "/pages/attendance/",
+        "size": 46064
+      },
+      {
+        "name": "/pages/customer-create/",
+        "size": 9021
+      },
+      {
+        "name": "/pages/customer-detail/",
+        "size": 48790
+      },
+      {
+        "name": "/pages/customers/",
+        "size": 23990
+      },
+      {
+        "name": "/pages/daily-report-tracking/",
+        "size": 21994
+      },
+      {
+        "name": "/pages/daily-report/",
+        "size": 17973
+      },
+      {
+        "name": "/pages/hq-directory/",
+        "size": 21883
+      },
+      {
+        "name": "/pages/hq-sms-settings/",
+        "size": 7087
+      },
+      {
+        "name": "/pages/inactive-customers/",
+        "size": 31100
+      },
+      {
+        "name": "/pages/low-balance-customers/",
+        "size": 33386
+      },
+      {
+        "name": "/pages/order-detail/",
+        "size": 87020
+      },
+      {
+        "name": "/pages/product-create/",
+        "size": 6301
+      },
+      {
+        "name": "/pages/product-detail/",
+        "size": 40012
+      },
+      {
+        "name": "/pages/product-management/",
+        "size": 7152
+      },
+      {
+        "name": "/pages/product-purchase-detail/",
+        "size": 8810
+      },
+      {
+        "name": "/pages/product-purchase/",
+        "size": 16032
+      },
+      {
+        "name": "/pages/project-intro/",
+        "size": 213131
+      },
+      {
+        "name": "/pages/rating-analysis/",
+        "size": 43085
+      },
+      {
+        "name": "/pages/recharge/",
+        "size": 29154
+      },
+      {
+        "name": "/pages/records/",
+        "size": 27274
+      },
+      {
+        "name": "/pages/retail-product-create/",
+        "size": 5647
+      },
+      {
+        "name": "/pages/retail-product-management/",
+        "size": 9991
+      },
+      {
+        "name": "/pages/reviews/",
+        "size": 33949
+      },
+      {
+        "name": "/pages/store-detail/",
+        "size": 29228
+      },
+      {
+        "name": "/pages/teacher-customer-query/",
+        "size": 13950
+      },
+      {
+        "name": "/pages/teacher-customers/",
+        "size": 11831
+      },
+      {
+        "name": "/pages/teacher-detail/",
+        "size": 81164
+      },
+      {
+        "name": "/pages/team-dashboard/",
+        "size": 26081
+      },
+      {
+        "name": "/pages/team-operations/",
+        "size": 10998
+      },
+      {
+        "name": "/pages/training-materials/",
+        "size": 36748
+      },
+      {
+        "name": "/pages/verification/",
+        "size": 53685
+      },
+      {
+        "name": "/pages/work-calendar/",
+        "size": 21373
+      }
+    ]
+  },
+  "releaseFiles": 301,
+  "releaseFilesUnchanged": true,
+  "sourceMismatches": [],
+  "stagingLocalSdkVersion": "3.17.1",
+  "stagingSdkSettingIncludedInPackage": false,
+  "protectedOriginalFiles": 196,
+  "protectedFileMismatches": [],
+  "fullRegressionPassed": 860,
+  "originalBleByteTracePassed": 22,
+  "isolatedSqlChecksPassed": 44,
+  "nativeSimulatorProfileCount": 9,
+  "liveDeviceBusinessAcceptance": false,
+  "productionOceanReplacementExecuted": true,
+  "activeCatalogProjects": 18,
+  "newCommandsEnabled": false,
+  "manufacturerConfirmationPending": true,
+  "magicBusinessConfigurationOrBleChanged": false,
+  "cloudFunctionDeploymentRequired": false,
+  "webDeploymentRequired": false,
+  "failedAttemptEvidenceRetained": true,
+  "serializedUploadAttempts": 3,
+  "developmentUploadComplete": true,
+  "experienceVersionIndependentlyVerified": false,
+  "reviewSubmitted": false,
+  "formalReleaseVerified": false
+}
