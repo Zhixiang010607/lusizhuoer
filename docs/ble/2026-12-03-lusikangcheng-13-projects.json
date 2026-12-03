@@ -1,0 +1,24 @@
+{
+  "deviceType": "lusikangcheng",
+  "catalogChange": "replace-old-project-and-remove-its-teacher-quota-configuration",
+  "configurationSource": "露思康辰",
+  "newModeProtocolStatus": "manufacturer-confirmation-required-not-enabled",
+  "modeSource": "exact-server-side-project-name",
+  "proposedExistingCommandField": "c",
+  "addModeField": false,
+  "projects": [
+    {"command": 1, "name": "露思康辰-脑龄五维"},
+    {"command": 2, "name": "露思康辰-神经平衡"},
+    {"command": 3, "name": "露思康辰-腺体综合"},
+    {"command": 4, "name": "露思康辰-脏腑调理"},
+    {"command": 5, "name": "露思康辰-微循环调理"},
+    {"command": 6, "name": "露思康辰-综合代谢"},
+    {"command": 7, "name": "露思康辰-免疫"},
+    {"command": 8, "name": "露思康辰-内分泌"},
+    {"command": 9, "name": "露思康辰-氧化间质"},
+    {"command": 10, "name": "露思康辰-关节管理"},
+    {"command": 11, "name": "露思康辰-经络"},
+    {"command": 12, "name": "露思康辰-消化道"},
+    {"command": 13, "name": "露思康辰-综合养护"}
+  ]
+}

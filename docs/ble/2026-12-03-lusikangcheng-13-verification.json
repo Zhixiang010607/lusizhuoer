@@ -1,0 +1,63 @@
+{
+  "verifiedAtUtc": "2026-12-03T05:36:43.913821+00:00",
+  "scope": "production catalog data replacement; manufacturer mode protocol not enabled",
+  "productionSqlExecuted": true,
+  "backup": {
+    "publicTables": 46,
+    "rows": 669,
+    "sequences": 47,
+    "rowCountMismatches": 0,
+    "privateReceiptRetained": true
+  },
+  "catalog": {
+    "oldProjectRemaining": 0,
+    "newActiveProjects": 13,
+    "allNamesExact": true,
+    "allConfigurationColumnsCopied": true,
+    "independentLogoCopies": 13,
+    "allLogoBytesMatchOriginal": true,
+    "oldTeacherConfigurationsRemaining": 0,
+    "oldConfigurationEventsRemaining": 0,
+    "oldAutomaticMonthlyResetsRemaining": 0,
+    "newTeacherConfigurationsCreated": 0
+  },
+  "unchanged": {
+    "magicProductFullRow": true,
+    "allOtherProductsAndConfigurations": true,
+    "otherPublicTables": 42,
+    "publicFunctionsAndAcls": true,
+    "triggers": true,
+    "constraints": true,
+    "columns": true,
+    "relationPermissionsAndRls": true,
+    "rowPolicies": true,
+    "protectedRuntimeAndOriginalPdfFiles": 616,
+    "protectedFilesChanged": 0
+  },
+  "expectedTableRowDeltas": {
+    "products": 12,
+    "teacher_product_experience_quotas": -1,
+    "teacher_experience_quota_configuration_events": -3,
+    "teacher_experience_quota_resets": -1
+  },
+  "sequenceAdvances": {
+    "product_code_seq": 13,
+    "products_id_seq": 13
+  },
+  "tests": {
+    "repositoryPassed": 857,
+    "repositoryFailed": 0,
+    "isolatedPostgresqlChecks": 53,
+    "bleGoldenTraceChecksPassed": 22
+  },
+  "release": {
+    "runtimeChanged": false,
+    "cloudFunctionsDeployed": false,
+    "miniProgramUploaded": false,
+    "webPublished": false,
+    "modeFieldAdded": false,
+    "newModeCommandsEnabled": false,
+    "manufacturerConfirmationPending": true
+  },
+  "sqlSha256": "144652f0aad096bb185810b922479b178917eaa4af7c324e634961c7fa1372ce"
+}
