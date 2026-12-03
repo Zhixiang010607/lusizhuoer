@@ -1,0 +1,34 @@
+{
+  "verifiedAtUtc": "2026-12-03T06:07:57.808194+00:00",
+  "productionSqlExecuted": true,
+  "oldProjectAndAssociatedConfigurationsRemaining": 0,
+  "newActiveProjects": 4,
+  "currentActiveCatalogProjects": 18,
+  "sourceConfigurationColumnsMatch": true,
+  "independentLogoCopies": 4,
+  "allLogoBytesMatchOriginal": true,
+  "backup": {
+    "publicTables": 46,
+    "rows": 678,
+    "sequences": 47,
+    "rowCountMismatches": 0,
+    "privateReceiptRetained": true
+  },
+  "expectedTableRowDeltas": {
+    "products": 3,
+    "teacher_product_experience_quotas": -1,
+    "teacher_experience_quota_configuration_events": -3,
+    "teacher_experience_quota_resets": -2,
+    "verification_ble_qualifications": -1
+  },
+  "unrelatedPublicTablesUnchanged": 41,
+  "magicFullRowAndOtherConfigurationsUnchanged": true,
+  "lskc13FullRowsAndConfigurationsUnchanged": true,
+  "otherQualificationAndAuthorizationHistoryUnchanged": true,
+  "schemaRoutinesTriggersPermissionsUnchanged": true,
+  "isolatedPostgresqlChecks": 44,
+  "newCommandsEnabled": false,
+  "manufacturerConfirmationPending": true,
+  "runtimeAndBleCodeChanged": false,
+  "sqlSha256": "e6233900b1d25a6702d7be0570a30a2abab0262882c142f8637a4d2a2c270d9d"
+}

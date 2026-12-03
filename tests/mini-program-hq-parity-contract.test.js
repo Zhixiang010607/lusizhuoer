@@ -79,11 +79,10 @@ test("HQ home exposes the complete web mobile rail and isolated ranking interact
   assert.match(wxml, /项目汇总/);
   assert.match(wxml, /当前时间范围内的全部项目/);
   for (const label of ["项目", "充值", "核销", "体验", "退费", "合计"]) assert.match(wxml + read("components", "project-summary", "index.wxml"), new RegExp(label));
-  assert.match(wxml, /previousHqProductSummaryPage/);
-  assert.match(wxml, /nextHqProductSummaryPage/);
-  assert.match(js, /mode:\s*"product-summary", pageNumber:\s*1, pageSize:\s*PRODUCT_SUMMARY_PAGE_SIZE/,
-    "mini HQ must read a dedicated all-project summary instead of reusing Top 10 rows");
-  assert.match(js, /async loadHqProjectSummary\(pageNumber\)/);
+  assert.doesNotMatch(wxml, /previousHqProductSummaryPage|nextHqProductSummaryPage|hq-project-summary-pagination/);
+  assert.match(js, /dashboard\.readAllProjectSummaryPages/,
+    "mini HQ must collect every transport batch before displaying the complete summary");
+  assert.match(js, /async loadHqProjectSummary\(\)/);
   assert.doesNotMatch(wxml, /class="metric-grid"|hq-analysis-card|分类统计|前 10 名/,
     "the retired six metrics and duplicate Top 10 classification card must stay off the HQ home");
   assert.doesNotMatch(webIndex, /class="metric-grid"|id="analysisGrid"|分类统计|前 10 名/,

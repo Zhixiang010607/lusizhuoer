@@ -21,7 +21,7 @@ const RANKING_METRICS = Object.freeze([
 ]);
 const PAGE_SIZE = 10;
 const RANKING_PAGE_SIZE = 10;
-const PRODUCT_SUMMARY_PAGE_SIZE = 10;
+const PRODUCT_SUMMARY_BATCH_SIZE = 500;
 const REPORT_EXPORT_PAGE_SIZE = 500;
 const REPORT_EXPORT_MAX_ROWS = 10000;
 
@@ -102,8 +102,8 @@ function hqRankingMatches(ranking, dimension, rankingMetric, productId) {
 }
 function hqProductSummaryRows(items = []) {
   return (Array.isArray(items) ? items : []).map((row) => ({
-    productId: String(row.entityId || row.entity_id || ""),
-    productName: String(row.entityName || row.entity_name || "未命名项目"),
+    productId: String(row.entityId || row.entity_id || row.productId || ""),
+    productName: String(row.entityName || row.entity_name || row.productName || "未命名项目"),
     recharge: dashboard.count(row.recharge !== undefined ? row.recharge : row.recharge_count),
     verification: dashboard.count(row.verification !== undefined ? row.verification : row.verification_count),
     experience: dashboard.count(row.experience !== undefined ? row.experience : row.experience_count),
@@ -155,7 +155,7 @@ Page({
     hqPeriodOptions: dashboard.HQ_PERIOD_OPTIONS, hqPeriodLabels: dashboard.HQ_PERIOD_OPTIONS.map((item) => item.label),
     hqPeriod: "TODAY", hqPeriodIndex: 0, hqStart: "", hqEnd: "",
     hqMetrics: [], hqCharts: [], hqDimensions: DIMENSIONS,
-    hqProjectSummaryRows: [], hqProjectSummaryPage: pageView({ pageSize: PRODUCT_SUMMARY_PAGE_SIZE }),
+    hqProjectSummaryRows: [], hqProjectSummaryPage: pageView({ pageSize: PRODUCT_SUMMARY_BATCH_SIZE }),
     hqProjectSummaryTotals: { ...dashboard.EMPTY_TOTALS }, hqProjectSummaryTotalsReady: false, hqProjectSummaryLoading: true, hqProjectSummaryError: "",
     hqDimensionLabels: DIMENSIONS.map((item) => item.label), hqDimension: "store", hqDimensionIndex: 0,
     hqRankingMetrics: RANKING_METRICS, hqRankingMetricLabels: RANKING_METRICS.map((item) => item.label),
@@ -434,15 +434,15 @@ Page({
     const productSummaryRequestEpoch = Number(this._hqProductSummaryRequestEpoch || 0) + 1;
     this._hqProductSummaryRequestEpoch = productSummaryRequestEpoch;
     this._hqRankingRetryPage = pageNumber;
-    this._hqProductSummaryRetryPage = 1;
     const dimension = this.data.hqDimension;
     const rankingMetric = this.data.hqRankingMetric;
     const productId = this.data.hqProductId;
     const range = dashboard.hqRange(this.data.hqPeriod, { startDate: this.data.hqStart, endDate: this.data.hqEnd });
+    const summaryRange = hqRangePayload(this.data.hqPeriod, range);
     this.setData({
       loading: true, hqRankingLoading: true, hqProjectSummaryLoading: true, hqStart: range.startDate, hqEnd: range.endDate,
       hqMetrics: [], hqCharts: [], hqLoadedAt: "—",
-      hqProjectSummaryRows: [], hqProjectSummaryPage: pageView({ pageSize: PRODUCT_SUMMARY_PAGE_SIZE }),
+      hqProjectSummaryRows: [], hqProjectSummaryPage: pageView({ pageSize: PRODUCT_SUMMARY_BATCH_SIZE }),
       hqProjectSummaryTotals: { ...dashboard.EMPTY_TOTALS }, hqProjectSummaryTotalsReady: false, hqProjectSummaryError: "",
       ...rankingView([]), hqRankingPage: pageView({ pageSize: RANKING_PAGE_SIZE }), hqRankingInput: "1",
       hqRankingScrollLeft: 0, hqRankingError: "", message: "", error: false
@@ -454,10 +454,10 @@ Page({
         ...hqRangePayload(this.data.hqPeriod, range)
       }),
       callStaff("listProducts"),
-      callStaff("getHqDashboard", {
-        mode: "product-summary", pageNumber: 1, pageSize: PRODUCT_SUMMARY_PAGE_SIZE,
-        ...hqRangePayload(this.data.hqPeriod, range)
-      })
+      dashboard.readAllProjectSummaryPages((summaryPage) => callStaff("getHqDashboard", {
+        mode: "product-summary", pageNumber: summaryPage, pageSize: PRODUCT_SUMMARY_BATCH_SIZE,
+        ...summaryRange
+      }), () => productSummaryRequestEpoch === this._hqProductSummaryRequestEpoch)
     ]);
     if (requestEpoch !== this._hqHomeRequestEpoch) return;
     const changes = { loading: false, message: "", error: false };
@@ -787,28 +787,28 @@ Page({
   retryHqProjectSummary() {
     if (this.data.hqProjectSummaryLoading) return;
     if (!this.data.hqProjectSummaryTotalsReady) return this.loadHqHome(1);
-    return this.loadHqProjectSummary(this._hqProductSummaryRetryPage || 1);
+    return this.loadHqProjectSummary();
   },
   retryRoleProjectSummary() {
     if (this.data.loading) return;
     if (this.data.session.role === "teacher") return this.loadTeacherHome();
     if (this.data.session.role === "store") return this.loadStoreHome();
   },
-  async loadHqProjectSummary(pageNumber) {
-    this._hqProductSummaryRetryPage = pageNumber;
+  async loadHqProjectSummary() {
     const requestEpoch = Number(this._hqProductSummaryRequestEpoch || 0) + 1;
     this._hqProductSummaryRequestEpoch = requestEpoch;
     const range = dashboard.hqRange(this.data.hqPeriod, { startDate: this.data.hqStart, endDate: this.data.hqEnd });
+    const summaryRange = hqRangePayload(this.data.hqPeriod, range);
     this.setData({
       hqProjectSummaryLoading: true,
       hqProjectSummaryRows: [],
       hqProjectSummaryError: ""
     });
     try {
-      const payload = await callStaff("getHqDashboard", {
-        mode: "product-summary", pageNumber, pageSize: PRODUCT_SUMMARY_PAGE_SIZE,
-        ...hqRangePayload(this.data.hqPeriod, range)
-      });
+      const payload = await dashboard.readAllProjectSummaryPages((summaryPage) => callStaff("getHqDashboard", {
+        mode: "product-summary", pageNumber: summaryPage, pageSize: PRODUCT_SUMMARY_BATCH_SIZE,
+        ...summaryRange
+      }), () => requestEpoch === this._hqProductSummaryRequestEpoch);
       if (requestEpoch !== this._hqProductSummaryRequestEpoch) return;
       const summary = hqProductSummaryView(payload);
       this.setData({
@@ -824,16 +824,6 @@ Page({
         hqProjectSummaryRows: [],
         hqProjectSummaryError: error.message || "总部项目汇总读取失败"
       });
-    }
-  },
-  previousHqProductSummaryPage() {
-    if (!this.data.hqProjectSummaryPage.previousDisabled && !this.data.hqProjectSummaryLoading) {
-      this.loadHqProjectSummary(this.data.hqProjectSummaryPage.page - 1);
-    }
-  },
-  nextHqProductSummaryPage() {
-    if (!this.data.hqProjectSummaryPage.nextDisabled && !this.data.hqProjectSummaryLoading) {
-      this.loadHqProjectSummary(this.data.hqProjectSummaryPage.page + 1);
     }
   },
   chooseHqDimension(event) {

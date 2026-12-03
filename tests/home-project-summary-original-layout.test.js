@@ -6,7 +6,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const read = (name) => fs.readFileSync(path.join(__dirname, "..", name), "utf8");
 
-test("home project summary retains its original five columns, totals and multi-page-only navigation", () => {
+test("Mini Program home summary fully expands the original five-column table without paging", () => {
   const web = read("index.html").split('<section class="panel hq-project-summary-card"')[1].split("</section>")[0];
   assert.equal((web.match(/role="columnheader"/g) || []).length, 5);
   assert.match(web, /hq-project-summary-total/);
@@ -15,13 +15,8 @@ test("home project summary retains its original five columns, totals and multi-p
   const mini = home.split('<view class="web-panel hq-project-summary-panel">')[1].split('<view class="web-panel ranking-panel">')[0];
   assert.match(mini, /<project-summary id="hq-project-summary"/);
   assert.doesNotMatch(mini, /list-row-number|跳至第|jumpHqProductSummaryPage/);
-  const condition = mini.match(/wx:if="\{\{([^"\n]+)\}\}" class="table-pagination hq-project-summary-pagination"/)[1];
-  for (const [totalPages, loading, error, visible] of [
-    [1, false, "", false], [2, false, "", true], [3, false, "", true],
-    [2, true, "", false], [2, false, "读取失败", false]
-  ]) {
-    assert.equal(vm.runInNewContext(condition, { hqProjectSummaryPage: { totalPages }, hqProjectSummaryLoading: loading, hqProjectSummaryError: error }), visible);
-  }
+  assert.doesNotMatch(mini, /hq-project-summary-pagination|上一页|下一页|跳至/);
+  assert.doesNotMatch(read("miniprogram-app/miniprogram/pages/team-dashboard/index.wxml"), /hq-project-summary-pagination|HqProductSummaryPage/);
   const component = read("miniprogram-app/miniprogram/components/project-summary/index.wxml");
   assert.doesNotMatch(component, /list-row-number|序号|跳至第/);
   assert.match(component, /summary-total/);

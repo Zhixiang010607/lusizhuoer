@@ -1,0 +1,27 @@
+{
+  "deviceType": "haiyangzhiyun",
+  "configurationSource": "海洋之蕴",
+  "catalogChange": "replace-old-project-and-remove-its-teacher-quota-configuration",
+  "newModeProtocolStatus": "manufacturer-confirmation-required-not-enabled",
+  "modeSource": "exact-server-side-project-name",
+  "proposedExistingCommandField": "c",
+  "addModeField": false,
+  "projects": [
+    {
+      "command": 1,
+      "name": "海洋之韵-肌肉抗衰"
+    },
+    {
+      "command": 2,
+      "name": "海洋之韵-胶原抗衰"
+    },
+    {
+      "command": 3,
+      "name": "海洋之韵-筋膜抗衰"
+    },
+    {
+      "command": 4,
+      "name": "海洋之韵-综合抗衰"
+    }
+  ]
+}

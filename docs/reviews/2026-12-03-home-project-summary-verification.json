@@ -1,0 +1,417 @@
+{
+  "verifiedAtUtc": "2026-12-03T06:17:52.177855+00:00",
+  "nativeProfiles": [
+    {
+      "profile": "phone-320",
+      "width": 320,
+      "height": 568,
+      "roles": [
+        {
+          "role": "hq",
+          "rows": 15,
+          "renderedRows": 17,
+          "tableHeight": 517,
+          "viewportHeight": 517,
+          "viewportWidth": 287
+        },
+        {
+          "role": "store",
+          "rows": 15,
+          "renderedRows": 17,
+          "tableHeight": 517,
+          "viewportHeight": 517,
+          "viewportWidth": 287
+        },
+        {
+          "role": "teacher",
+          "rows": 15,
+          "renderedRows": 17,
+          "tableHeight": 517,
+          "viewportHeight": 517,
+          "viewportWidth": 287
+        }
+      ]
+    },
+    {
+      "profile": "phone-390",
+      "width": 390,
+      "height": 844,
+      "roles": [
+        {
+          "role": "hq",
+          "rows": 15,
+          "renderedRows": 17,
+          "tableHeight": 625,
+          "viewportHeight": 625,
+          "viewportWidth": 334
+        },
+        {
+          "role": "store",
+          "rows": 15,
+          "renderedRows": 17,
+          "tableHeight": 625,
+          "viewportHeight": 625,
+          "viewportWidth": 334
+        },
+        {
+          "role": "teacher",
+          "rows": 15,
+          "renderedRows": 17,
+          "tableHeight": 625,
+          "viewportHeight": 625,
+          "viewportWidth": 334
+        }
+      ]
+    },
+    {
+      "profile": "phone-430",
+      "width": 430,
+      "height": 932,
+      "roles": [
+        {
+          "role": "hq",
+          "rows": 15,
+          "renderedRows": 17,
+          "tableHeight": 692,
+          "viewportHeight": 692,
+          "viewportWidth": 367
+        },
+        {
+          "role": "store",
+          "rows": 15,
+          "renderedRows": 17,
+          "tableHeight": 692,
+          "viewportHeight": 692,
+          "viewportWidth": 367
+        },
+        {
+          "role": "teacher",
+          "rows": 15,
+          "renderedRows": 17,
+          "tableHeight": 692,
+          "viewportHeight": 692,
+          "viewportWidth": 367
+        }
+      ]
+    },
+    {
+      "profile": "ipad-768-portrait",
+      "width": 768,
+      "height": 1024,
+      "roles": [
+        {
+          "role": "hq",
+          "rows": 15,
+          "renderedRows": 17,
+          "tableHeight": 878,
+          "viewportHeight": 878,
+          "viewportWidth": 676
+        },
+        {
+          "role": "store",
+          "rows": 15,
+          "renderedRows": 17,
+          "tableHeight": 878,
+          "viewportHeight": 878,
+          "viewportWidth": 676
+        },
+        {
+          "role": "teacher",
+          "rows": 15,
+          "renderedRows": 17,
+          "tableHeight": 878,
+          "viewportHeight": 878,
+          "viewportWidth": 676
+        }
+      ]
+    },
+    {
+      "profile": "ipad-834-portrait",
+      "width": 834,
+      "height": 1112,
+      "roles": [
+        {
+          "role": "hq",
+          "rows": 15,
+          "renderedRows": 17,
+          "tableHeight": 878,
+          "viewportHeight": 878,
+          "viewportWidth": 742
+        },
+        {
+          "role": "store",
+          "rows": 15,
+          "renderedRows": 17,
+          "tableHeight": 878,
+          "viewportHeight": 878,
+          "viewportWidth": 742
+        },
+        {
+          "role": "teacher",
+          "rows": 15,
+          "renderedRows": 17,
+          "tableHeight": 878,
+          "viewportHeight": 878,
+          "viewportWidth": 742
+        }
+      ]
+    },
+    {
+      "profile": "ipad-1024-portrait",
+      "width": 1024,
+      "height": 1366,
+      "roles": [
+        {
+          "role": "hq",
+          "rows": 15,
+          "renderedRows": 17,
+          "tableHeight": 878,
+          "viewportHeight": 878,
+          "viewportWidth": 932
+        },
+        {
+          "role": "store",
+          "rows": 15,
+          "renderedRows": 17,
+          "tableHeight": 878,
+          "viewportHeight": 878,
+          "viewportWidth": 932
+        },
+        {
+          "role": "teacher",
+          "rows": 15,
+          "renderedRows": 17,
+          "tableHeight": 878,
+          "viewportHeight": 878,
+          "viewportWidth": 932
+        }
+      ]
+    },
+    {
+      "profile": "ipad-768-landscape",
+      "width": 1024,
+      "height": 768,
+      "roles": [
+        {
+          "role": "hq",
+          "rows": 18,
+          "renderedRows": 20,
+          "tableHeight": 1034,
+          "viewportHeight": 1034,
+          "viewportWidth": 932
+        },
+        {
+          "role": "store",
+          "rows": 18,
+          "renderedRows": 20,
+          "tableHeight": 1034,
+          "viewportHeight": 1034,
+          "viewportWidth": 932
+        },
+        {
+          "role": "teacher",
+          "rows": 18,
+          "renderedRows": 20,
+          "tableHeight": 1034,
+          "viewportHeight": 1034,
+          "viewportWidth": 932
+        }
+      ]
+    },
+    {
+      "profile": "ipad-834-landscape",
+      "width": 1112,
+      "height": 834,
+      "roles": [
+        {
+          "role": "hq",
+          "rows": 18,
+          "renderedRows": 20,
+          "tableHeight": 1034,
+          "viewportHeight": 1034,
+          "viewportWidth": 1020
+        },
+        {
+          "role": "store",
+          "rows": 18,
+          "renderedRows": 20,
+          "tableHeight": 1034,
+          "viewportHeight": 1034,
+          "viewportWidth": 1020
+        },
+        {
+          "role": "teacher",
+          "rows": 18,
+          "renderedRows": 20,
+          "tableHeight": 1034,
+          "viewportHeight": 1034,
+          "viewportWidth": 1020
+        }
+      ]
+    },
+    {
+      "profile": "ipad-1024-landscape",
+      "width": 1366,
+      "height": 1024,
+      "roles": [
+        {
+          "role": "hq",
+          "rows": 18,
+          "renderedRows": 20,
+          "tableHeight": 1034,
+          "viewportHeight": 1034,
+          "viewportWidth": 1076
+        },
+        {
+          "role": "store",
+          "rows": 18,
+          "renderedRows": 20,
+          "tableHeight": 1034,
+          "viewportHeight": 1034,
+          "viewportWidth": 1076
+        },
+        {
+          "role": "teacher",
+          "rows": 18,
+          "renderedRows": 20,
+          "tableHeight": 1034,
+          "viewportHeight": 1034,
+          "viewportWidth": 1076
+        }
+      ]
+    }
+  ],
+  "finalPhoneProjects": 18,
+  "finalPhoneRoleChecks": [
+    {
+      "role": "store",
+      "type": "VERIFICATION",
+      "projectWidth": 108.8359375,
+      "headerWidth": 108.8359375,
+      "noOverlap": true,
+      "fullName": true,
+      "localHorizontalScroll": true
+    },
+    {
+      "role": "store",
+      "type": "RECHARGE",
+      "projectWidth": 108.8359375,
+      "headerWidth": 108.8359375,
+      "noOverlap": true,
+      "fullName": true,
+      "localHorizontalScroll": true,
+      "shortNameWidth": 34,
+      "adaptsToContent": true
+    },
+    {
+      "role": "store",
+      "type": "EXPERIENCE",
+      "projectWidth": 108.8359375,
+      "headerWidth": 108.8359375,
+      "noOverlap": true,
+      "fullName": true,
+      "localHorizontalScroll": true
+    },
+    {
+      "role": "store",
+      "type": "REFUND",
+      "projectWidth": 108.8359375,
+      "headerWidth": 108.8359375,
+      "noOverlap": true,
+      "fullName": true,
+      "localHorizontalScroll": true
+    },
+    {
+      "role": "teacher",
+      "type": "VERIFICATION",
+      "projectWidth": 108.8359375,
+      "headerWidth": 108.8359375,
+      "noOverlap": true,
+      "fullName": true,
+      "localHorizontalScroll": true
+    },
+    {
+      "role": "teacher",
+      "type": "RECHARGE",
+      "projectWidth": 108.8359375,
+      "headerWidth": 108.8359375,
+      "noOverlap": true,
+      "fullName": true,
+      "localHorizontalScroll": true,
+      "shortNameWidth": 34,
+      "adaptsToContent": true
+    },
+    {
+      "role": "teacher",
+      "type": "EXPERIENCE",
+      "projectWidth": 108.8359375,
+      "headerWidth": 108.8359375,
+      "noOverlap": true,
+      "fullName": true,
+      "localHorizontalScroll": true
+    },
+    {
+      "role": "teacher",
+      "type": "REFUND",
+      "projectWidth": 108.8359375,
+      "headerWidth": 108.8359375,
+      "noOverlap": true,
+      "fullName": true,
+      "localHorizontalScroll": true
+    },
+    {
+      "role": "hq",
+      "scenario": "empty",
+      "noPartialRows": true,
+      "notice": "当前没有项目"
+    },
+    {
+      "role": "hq",
+      "scenario": "error",
+      "noPartialRows": true,
+      "notice": "项目汇总读取失败隔离样例：读取失败重新读取"
+    },
+    {
+      "role": "store",
+      "scenario": "empty",
+      "noPartialRows": true,
+      "notice": "当前没有项目"
+    },
+    {
+      "role": "store",
+      "scenario": "error",
+      "noPartialRows": true,
+      "notice": "项目汇总读取失败隔离样例：读取失败重新读取"
+    },
+    {
+      "role": "teacher",
+      "scenario": "empty",
+      "noPartialRows": true,
+      "notice": "当前没有项目"
+    },
+    {
+      "role": "teacher",
+      "scenario": "error",
+      "noPartialRows": true,
+      "notice": "项目汇总读取失败隔离样例：读取失败重新读取"
+    }
+  ],
+  "sourceUiAndComponentBytesUnmodifiedInQa": true,
+  "qaCloudConnection": false,
+  "qaProductionWrites": 0,
+  "repositoryTestsPassed": 860,
+  "repositoryTestsFailed": 0,
+  "bleGoldenTraceTestsPassed": 22,
+  "oceanSqlIsolatedChecksPassed": 44,
+  "protectedOriginalFilesUnchanged": 196,
+  "runtimeChangedFiles": [
+    "pages/home/index.js",
+    "pages/home/index.wxml",
+    "pages/team-dashboard/index.js",
+    "pages/team-dashboard/index.wxml",
+    "services/home-dashboard.js"
+  ],
+  "bleBusinessAndBackendFilesChanged": false,
+  "packageFiles": 301,
+  "runtimeDependenciesUseExistingVerifiedBytes": true
+}

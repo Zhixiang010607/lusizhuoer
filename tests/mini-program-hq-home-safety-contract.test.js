@@ -20,13 +20,13 @@ function deferred() {
 
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
 
-function loadHome(callStaff, navigateTo = () => {}) {
+function loadHome(callStaff, navigateTo = () => {}, callFace = async () => ({})) {
   let definition;
   vm.runInNewContext(read("pages", "home", "index.js"), {
     Page(value) { definition = value; },
     require(id) {
       if (id === "../../services/review-notifications") return { subscribe: () => () => {} };
-      if (id === "../../services/api") return { callFace: async () => ({}), callStaff };
+      if (id === "../../services/api") return { callFace, callStaff };
       if (id === "../../services/session") {
         return { requireSession: () => null, getSelectedStore: () => null, setSelectedStore() {}, signOut: async () => {} };
       }
@@ -230,4 +230,68 @@ test("HQ overview failure does not present default totals as confirmed zero", as
   page.loadHqHome = async () => { retries++; };
   await page.retryHqProjectSummary();
   assert.equal(retries, 1, "retry must restore the unavailable totals as well as the row page");
+});
+
+test("HQ summary reads beyond ten projects, preserves global totals and retries the complete table", async () => {
+  const reads = [], projects = Array.from({ length: 15 }, (_, i) => ({ entityId: String(i + 1), entityName: `项目${i + 1}`, recharge: i }));
+  let failSecond = false;
+  const page = loadHome(async (action, input) => {
+    if (action === "listProducts") return { products: [] };
+    if (input.mode === "overview") return { totals: { recharge: 987, verification: 654 } };
+    if (input.mode === "ranking") return { ranking: { dimension: "store", rankingMetric: "recharge", productId: "", rows: [], total: 0 } };
+    reads.push(input);
+    if (input.pageNumber === 2 && failSecond) throw new Error("第二批读取失败");
+    return { productSummary: { rows: projects.slice((input.pageNumber - 1) * 10, input.pageNumber * 10), total: 15, pageNumber: input.pageNumber, pageSize: 10, totalPages: 2 } };
+  });
+  page.data.session = { role: "hq" };
+  await page.loadHqHome();
+  assert.deepEqual(reads.map(r => r.pageNumber), [1, 2]);
+  assert(reads.every(r => r.pageSize === 500));
+  assert.equal(page.data.hqProjectSummaryRows.length, 15);
+  assert.equal(page.data.hqProjectSummaryRows[14].productName, "项目15");
+  assert.equal(page.data.hqProjectSummaryTotals.recharge, 987);
+  assert.equal(page.data.hqProjectSummaryTotals.verification, 654);
+  assert.equal(page.data.hqProjectSummaryPage.totalPages, 1);
+  failSecond = true;
+  await page.retryHqProjectSummary();
+  assert.equal(page.data.hqProjectSummaryRows.length, 0, "a failed later batch must not leave a ten-row partial summary");
+  assert.equal(page.data.hqProjectSummaryError, "第二批读取失败");
+  failSecond = false;
+  await page.retryHqProjectSummary();
+  assert.equal(page.data.hqProjectSummaryRows.length, 15);
+  assert.equal(page.data.hqProjectSummaryError, "");
+  assert.equal(page.data.hqProjectSummaryTotals.recharge, 987);
+});
+
+test("store and teacher homes retain every project without slicing the summary to business-page size", async () => {
+  const products = Array.from({ length: 23 }, (_, i) => ({ productId: String(i + 1), productName: `完整项目${i + 1}`, recharge: i }));
+  const totals = { recharge: 200, verification: 100, experience: 50, refund: 3 };
+  for (const role of ["store", "teacher"]) {
+    const page = loadHome(async () => ({}), () => {}, async action => {
+      if (action === "getTeacherWorkspace") return { profile: {}, summary: { products, totals }, experienceBalances: [], page: { records: [], total: 0 } };
+      if (action === "getStoreBusinessAnalytics") return { products, totals };
+      if (action === "getStoreDashboard") return { store: {} };
+      return { records: [], total: 0 };
+    });
+    page.data.session = { role };
+    await (role === "store" ? page.loadStoreHome() : page.loadTeacherHome());
+    assert.equal(page.data.summaryRows.length, 23);
+    assert.equal(page.data.summaryRows[22].productName, "完整项目23");
+    assert.equal(page.data.totals.recharge, 200);
+    assert.equal(page.data.businessPage.pageSize, 10, "business-record pagination must remain unchanged");
+  }
+});
+
+test("complete summary rejects missing, repeated or changing batches and stops stale reads", async () => {
+  const response = (pageNumber, total = 3, rows) => ({ productSummary: { pageNumber, total, pageSize: 2, totalPages: Math.ceil(total / 2), rows: rows || (pageNumber === 1 ? [{entityId:"1"},{entityId:"2"}] : [{entityId:"3"}]) } });
+  for (const second of [response(2, 3, []), response(2, 3, [{entityId:"2"}]), response(2, 4, [{entityId:"3"},{entityId:"4"}])]) {
+    await assert.rejects(dashboard.readAllProjectSummaryPages(async page => page === 1 ? response(1) : second), /重新读取/);
+  }
+  const pending = deferred(); let current = true, calls = 0;
+  const reading = dashboard.readAllProjectSummaryPages(async () => { calls++; return pending.promise; }, () => current);
+  current = false; pending.resolve(response(1));
+  assert.equal(await reading, null);
+  assert.equal(calls, 1, "changing the date scope must not continue fetching stale batches");
+  const empty = await dashboard.readAllProjectSummaryPages(async () => ({productSummary:{rows:[],total:0,pageNumber:1,pageSize:500,totalPages:1}}));
+  assert.equal(empty.productSummary.rows.length, 0);
 });

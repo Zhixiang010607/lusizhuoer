@@ -230,9 +230,41 @@ function pageState(page = {}) {
   return { total, page: number, pageSize, totalPages: Math.max(1, count(page.totalPages) || Math.ceil(total / pageSize)) };
 }
 
+// Keep transport batches internal: the home shows one complete project table.
+async function readAllProjectSummaryPages(readPage, isCurrent = () => true) {
+  const rows = [], ids = new Set();
+  let first;
+  for (let pageNumber = 1; ; pageNumber += 1) {
+    if (!isCurrent()) return null;
+    const payload = await readPage(pageNumber);
+    if (!isCurrent()) return null;
+    const summary = payload?.productSummary;
+    if (!summary || !Array.isArray(summary.rows)) throw new Error("项目汇总读取不完整，请重新读取");
+    const total = Number(summary.total), pageSize = Number(summary.pageSize), totalPages = Number(summary.totalPages);
+    if (!Number.isSafeInteger(total) || total < 0 || !Number.isSafeInteger(pageSize) || pageSize < 1
+      || totalPages !== Math.max(1, Math.ceil(total / pageSize)) || Number(summary.pageNumber) !== pageNumber
+      || summary.rows.length !== Math.min(pageSize, Math.max(0, total - (pageNumber - 1) * pageSize))) {
+      throw new Error("项目汇总读取不完整，请重新读取");
+    }
+    if (first && (total !== first.total || pageSize !== first.pageSize || totalPages !== first.totalPages)) {
+      throw new Error("项目列表已变化，请重新读取");
+    }
+    first = { total, pageSize, totalPages };
+    for (const row of summary.rows) {
+      const id = String(row.entityId || row.entity_id || row.productId || "");
+      if (!id || ids.has(id)) throw new Error("项目列表已变化，请重新读取");
+      ids.add(id);
+      rows.push(row);
+    }
+    if (pageNumber === totalPages) {
+      return { productSummary: { rows, total, pageNumber: 1, pageSize: Math.max(1, total), totalPages: 1 } };
+    }
+  }
+}
+
 module.exports = {
   RANGE_OPTIONS, HQ_PERIOD_OPTIONS, TYPE_CONFIG, METRIC_KEYS, EMPTY_TOTALS,
   count, today, rangeDays, scopedRange, hqRange, payload, totals, tabs, products,
   records, storeFacts, teacherFacts, hqRows, hqChart, flexibleAxis, signedAxis,
-  customerGroup, storeCustomerGroups, periodLabel, pageState
+  customerGroup, storeCustomerGroups, periodLabel, pageState, readAllProjectSummaryPages
 };
