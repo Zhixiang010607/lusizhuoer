@@ -1,0 +1,95 @@
+{
+  "verifiedAt": "2026-12-03T18:09:58.166228+11:00",
+  "documentVersion": "V0.2",
+  "pdfPath": "output/pdf/露思康辰_13项目完整蓝牙交互与字段说明_V0.2.pdf",
+  "pdfBytes": 268288,
+  "pdfSha256": "f2f07534d7d5b0a8397611664c4a111234ace77397b51d0bdd5ffea8646391c2",
+  "pageCount": 10,
+  "outlineCount": 10,
+  "renderedPageCount": 10,
+  "allPagesVisuallyInspected": true,
+  "embeddedChineseFontVerified": true,
+  "allPageBoundsPassed": true,
+  "all13ProjectNamesVerified": true,
+  "all8SingleLetterFieldsExplained": true,
+  "fullMessageExamplesVerified": 9,
+  "wireBytesInExampleOrder": [
+    8,
+    60,
+    74,
+    75,
+    19,
+    22,
+    8,
+    13,
+    13
+  ],
+  "all13CommandFragmentReconstructionsPassed": true,
+  "maximumWriteChunkBytes": 20,
+  "standard32CharacterVectorPassed": true,
+  "referencePythonExecuted": true,
+  "uppercaseNonceEquivalent": true,
+  "invalidNonceRejected": true,
+  "existingRuntimeConstantChecksPassed": true,
+  "existingAuthorizationStillStringA": true,
+  "newCommandsEnabled": false,
+  "manufacturerConfirmationPending": true,
+  "protectedOriginalFiles": 486,
+  "protectedOriginalFilesUnchanged": true,
+  "productionDatabaseWrites": false,
+  "applicationCodeChanged": false,
+  "deployed": false,
+  "sentToManufacturer": false,
+  "pages": [
+    {
+      "page": 1,
+      "extractedCharacters": 668,
+      "pageBoundsPassed": true
+    },
+    {
+      "page": 2,
+      "extractedCharacters": 795,
+      "pageBoundsPassed": true
+    },
+    {
+      "page": 3,
+      "extractedCharacters": 1083,
+      "pageBoundsPassed": true
+    },
+    {
+      "page": 4,
+      "extractedCharacters": 986,
+      "pageBoundsPassed": true
+    },
+    {
+      "page": 5,
+      "extractedCharacters": 615,
+      "pageBoundsPassed": true
+    },
+    {
+      "page": 6,
+      "extractedCharacters": 788,
+      "pageBoundsPassed": true
+    },
+    {
+      "page": 7,
+      "extractedCharacters": 951,
+      "pageBoundsPassed": true
+    },
+    {
+      "page": 8,
+      "extractedCharacters": 949,
+      "pageBoundsPassed": true
+    },
+    {
+      "page": 9,
+      "extractedCharacters": 1266,
+      "pageBoundsPassed": true
+    },
+    {
+      "page": 10,
+      "extractedCharacters": 1041,
+      "pageBoundsPassed": true
+    }
+  ]
+}
