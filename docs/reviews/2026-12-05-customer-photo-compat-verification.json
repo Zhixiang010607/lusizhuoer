@@ -1,0 +1,347 @@
+{
+  "verifiedAt": "2026-12-05T16:56:42.384173+11:00",
+  "sourceCommit": "f7c7f491fd231011611be9f19bb937cf243d1911",
+  "fullRegression": {
+    "tests": 887,
+    "pass": 887,
+    "fail": 0,
+    "photoSpecific": 27
+  },
+  "nativeProfileCount": 9,
+  "nativeProfiles": [
+    {
+      "width": 320,
+      "height": 568,
+      "sdk": "3.17.1",
+      "flow": {
+        "calls": [
+          "validateCapture",
+          "registerCustomer"
+        ],
+        "sameBytes": true,
+        "bytes": 302887
+      },
+      "canvasSize": {
+        "width": 1,
+        "height": 1
+      },
+      "pageEnd": {
+        "id": "",
+        "dataset": {},
+        "scrollLeft": 0,
+        "scrollTop": 402,
+        "scrollWidth": 320,
+        "scrollHeight": 906
+      }
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "sdk": "3.17.1",
+      "flow": {
+        "calls": [
+          "validateCapture",
+          "registerCustomer"
+        ],
+        "sameBytes": true,
+        "bytes": 302887
+      },
+      "canvasSize": {
+        "width": 1,
+        "height": 1
+      },
+      "pageEnd": {
+        "id": "",
+        "dataset": {},
+        "scrollLeft": 0,
+        "scrollTop": 331,
+        "scrollWidth": 390,
+        "scrollHeight": 1084
+      }
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "sdk": "3.17.1",
+      "flow": {
+        "calls": [
+          "validateCapture",
+          "registerCustomer"
+        ],
+        "sameBytes": true,
+        "bytes": 302887
+      },
+      "canvasSize": {
+        "width": 1,
+        "height": 1
+      },
+      "pageEnd": {
+        "id": "",
+        "dataset": {},
+        "scrollLeft": 0,
+        "scrollTop": 340,
+        "scrollWidth": 430,
+        "scrollHeight": 1174
+      }
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "sdk": "3.17.1",
+      "flow": {
+        "calls": [
+          "validateCapture",
+          "registerCustomer"
+        ],
+        "sameBytes": true,
+        "bytes": 302887
+      },
+      "canvasSize": {
+        "width": 1,
+        "height": 1
+      },
+      "pageEnd": {
+        "id": "",
+        "dataset": {},
+        "scrollLeft": 0,
+        "scrollTop": 0,
+        "scrollWidth": 768,
+        "scrollHeight": 960
+      }
+    },
+    {
+      "width": 834,
+      "height": 1112,
+      "sdk": "3.17.1",
+      "flow": {
+        "calls": [
+          "validateCapture",
+          "registerCustomer"
+        ],
+        "sameBytes": true,
+        "bytes": 302887
+      },
+      "canvasSize": {
+        "width": 1,
+        "height": 1
+      },
+      "pageEnd": {
+        "id": "",
+        "dataset": {},
+        "scrollLeft": 0,
+        "scrollTop": 0,
+        "scrollWidth": 834,
+        "scrollHeight": 1048
+      }
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "sdk": "3.17.1",
+      "flow": {
+        "calls": [
+          "validateCapture",
+          "registerCustomer"
+        ],
+        "sameBytes": true,
+        "bytes": 302887
+      },
+      "canvasSize": {
+        "width": 1,
+        "height": 1
+      },
+      "pageEnd": {
+        "id": "",
+        "dataset": {},
+        "scrollLeft": 0,
+        "scrollTop": 90.5,
+        "scrollWidth": 1024,
+        "scrollHeight": 790
+      }
+    },
+    {
+      "width": 1024,
+      "height": 1366,
+      "sdk": "3.17.1",
+      "flow": {
+        "calls": [
+          "validateCapture",
+          "registerCustomer"
+        ],
+        "sameBytes": true,
+        "bytes": 302887
+      },
+      "canvasSize": {
+        "width": 1,
+        "height": 1
+      },
+      "pageEnd": {
+        "id": "",
+        "dataset": {},
+        "scrollLeft": 0,
+        "scrollTop": 0,
+        "scrollWidth": 1024,
+        "scrollHeight": 1302
+      }
+    },
+    {
+      "width": 1112,
+      "height": 834,
+      "sdk": "3.17.1",
+      "flow": {
+        "calls": [
+          "validateCapture",
+          "registerCustomer"
+        ],
+        "sameBytes": true,
+        "bytes": 302887
+      },
+      "canvasSize": {
+        "width": 1,
+        "height": 1
+      },
+      "pageEnd": {
+        "id": "",
+        "dataset": {},
+        "scrollLeft": 0,
+        "scrollTop": 24.5,
+        "scrollWidth": 1112,
+        "scrollHeight": 790
+      }
+    },
+    {
+      "width": 1366,
+      "height": 1024,
+      "sdk": "3.17.1",
+      "flow": {
+        "calls": [
+          "validateCapture",
+          "registerCustomer"
+        ],
+        "sameBytes": true,
+        "bytes": 302887
+      },
+      "canvasSize": {
+        "width": 1,
+        "height": 1
+      },
+      "pageEnd": {
+        "id": "",
+        "dataset": {},
+        "scrollLeft": 0,
+        "scrollTop": 0,
+        "scrollWidth": 1366,
+        "scrollHeight": 956
+      }
+    }
+  ],
+  "independentlyDecodedSyntheticOutputs": [
+    {
+      "file": "native-portrait.jpg.jpg",
+      "width": 3000,
+      "height": 4000,
+      "bytes": 776585,
+      "fourCornersPreserved": true,
+      "orientationCorrect": true
+    },
+    {
+      "file": "native-portrait.png.jpg",
+      "width": 1500,
+      "height": 2000,
+      "bytes": 286135,
+      "fourCornersPreserved": true,
+      "orientationCorrect": true
+    },
+    {
+      "file": "native-landscape.jpg.jpg",
+      "width": 4000,
+      "height": 3000,
+      "bytes": 776401,
+      "fourCornersPreserved": true,
+      "orientationCorrect": true
+    },
+    {
+      "file": "canvas-exif-6.jpg.jpg",
+      "width": 1500,
+      "height": 2000,
+      "bytes": 228212,
+      "fourCornersPreserved": true,
+      "orientationCorrect": true
+    },
+    {
+      "file": "native-exif-6.jpg.jpg",
+      "width": 1500,
+      "height": 2000,
+      "bytes": 228212,
+      "fourCornersPreserved": true,
+      "orientationCorrect": true
+    },
+    {
+      "file": "canvas-landscape.jpg.jpg",
+      "width": 2000,
+      "height": 1500,
+      "bytes": 227148,
+      "fourCornersPreserved": true,
+      "orientationCorrect": true
+    },
+    {
+      "file": "native-compliant.jpg.jpg",
+      "width": 1200,
+      "height": 1600,
+      "bytes": 143646,
+      "fourCornersPreserved": true,
+      "orientationCorrect": true
+    },
+    {
+      "file": "canvas-portrait.png.jpg",
+      "width": 1500,
+      "height": 2000,
+      "bytes": 231432,
+      "fourCornersPreserved": true,
+      "orientationCorrect": true
+    },
+    {
+      "file": "canvas-exif-8.jpg.jpg",
+      "width": 1500,
+      "height": 2000,
+      "bytes": 227081,
+      "fourCornersPreserved": true,
+      "orientationCorrect": true
+    },
+    {
+      "file": "no-native-portrait.jpg.jpg",
+      "width": 1500,
+      "height": 2000,
+      "bytes": 227462,
+      "fourCornersPreserved": true,
+      "orientationCorrect": true
+    },
+    {
+      "file": "canvas-portrait.jpg.jpg",
+      "width": 1500,
+      "height": 2000,
+      "bytes": 227462,
+      "fourCornersPreserved": true,
+      "orientationCorrect": true
+    },
+    {
+      "file": "native-exif-8.jpg.jpg",
+      "width": 1500,
+      "height": 2000,
+      "bytes": 227081,
+      "fourCornersPreserved": true,
+      "orientationCorrect": true
+    }
+  ],
+  "protectedOriginals": {
+    "count": 473,
+    "mismatches": []
+  },
+  "realFaceTransmissions": 0,
+  "productionDatabaseWrites": 0,
+  "realCustomerCreated": false,
+  "cloudFaceLivenessOrIdentityAcceptance": false,
+  "harmonyDeviceAcceptance": false,
+  "deviceVersionKnown": false,
+  "scope": "Only the customer-enrolment normalizer and its dedicated invisible canvas; production face APIs replaced by synthetic adapters for native tests."
+}
