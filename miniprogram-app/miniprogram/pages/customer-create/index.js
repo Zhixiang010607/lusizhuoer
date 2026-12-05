@@ -89,7 +89,12 @@ Page({
     const clientRequestId = this._requestId;
     this.setData({ busy: true, message: "正在检查现场照片尺寸…", error: false });
     try {
-      const prepared = await prepareCustomerCapture(capture);
+      const prepared = await prepareCustomerCapture(capture, { getCanvas: () => new Promise((resolve, reject) => {
+        this.createSelectorQuery().select("#customerPhotoCanvas").fields({ node: true }).exec((result) => {
+          if (result && result[0] && result[0].node) resolve(result[0].node);
+          else reject(new Error("照片缩放组件未就绪，请退出小程序后重试（P04）"));
+        });
+      }) });
       this.setData({ message: "正在由服务端检测照片质量与活体…" });
       await callFace("validateCapture", { storeId: this.data.store.id, imageBase64: prepared.imageBase64 });
       this.setData({ message: "照片检测通过，正在建立人脸档案并写入客户资料…" });

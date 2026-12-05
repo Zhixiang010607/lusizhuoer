@@ -19,4 +19,5 @@
   <button class="primary submit create-submit" bindtap="submit" loading="{{busy}}" disabled="{{busy || !store.id || !captureReady || !consent}}">验证照片并建立客户</button>
   </view>
   <view wx:if="{{message}}" class="message {{error ? 'error' : 'success'}}">{{message}}</view>
+  <canvas type="2d" id="customerPhotoCanvas" class="customer-photo-canvas" aria-hidden="true"></canvas>
 </view>
