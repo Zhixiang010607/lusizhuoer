@@ -1,0 +1,512 @@
+{
+  "tests": {
+    "total": 874,
+    "pass": 874,
+    "fail": 0,
+    "photoSpecific": 14
+  },
+  "protectedOriginals": {
+    "count": 463,
+    "mismatches": []
+  },
+  "nativeDevices": [
+    {
+      "width": 320,
+      "height": 568,
+      "sdk": "3.17.1",
+      "summaryRows": 18,
+      "disabledAction": true,
+      "tables": [
+        {
+          "grid": ".monthly-overview-grid",
+          "rows": 18,
+          "gridSize": {
+            "width": 330.6328125,
+            "height": 1050
+          },
+          "viewport": {
+            "width": 289,
+            "height": 1052
+          },
+          "columns": [
+            107.0078125,
+            59.8125,
+            52,
+            52,
+            59.8125
+          ],
+          "localHorizontalScroll": true,
+          "lastRow": true
+        },
+        {
+          "grid": ".quota-grid",
+          "rows": 18,
+          "gridSize": {
+            "width": 317.7109375,
+            "height": 979
+          },
+          "viewport": {
+            "width": 289,
+            "height": 980
+          },
+          "columns": [
+            107.5078125,
+            57.3515625,
+            57.3515625,
+            52,
+            42.5
+          ],
+          "localHorizontalScroll": true,
+          "lastRow": true
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "sdk": "3.17.1",
+      "summaryRows": 18,
+      "disabledAction": true,
+      "tables": [
+        {
+          "grid": ".monthly-overview-grid",
+          "rows": 18,
+          "gridSize": {
+            "width": 402.9296875,
+            "height": 1050
+          },
+          "viewport": {
+            "width": 336,
+            "height": 1052
+          },
+          "columns": [
+            129.8671875,
+            72.53125,
+            64,
+            64,
+            72.53125
+          ],
+          "localHorizontalScroll": true,
+          "lastRow": true
+        },
+        {
+          "grid": ".quota-grid",
+          "rows": 18,
+          "gridSize": {
+            "width": 388.0234375,
+            "height": 979
+          },
+          "viewport": {
+            "width": 336,
+            "height": 980
+          },
+          "columns": [
+            130.3671875,
+            69.578125,
+            69.578125,
+            64,
+            53.5
+          ],
+          "localHorizontalScroll": true,
+          "lastRow": true
+        }
+      ]
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "sdk": "3.17.1",
+      "summaryRows": 18,
+      "disabledAction": true,
+      "tables": [
+        {
+          "grid": ".monthly-overview-grid",
+          "rows": 18,
+          "gridSize": {
+            "width": 438.859375,
+            "height": 1050
+          },
+          "viewport": {
+            "width": 369,
+            "height": 1052
+          },
+          "columns": [
+            141.28125,
+            78.7890625,
+            70,
+            70,
+            78.7890625
+          ],
+          "localHorizontalScroll": true,
+          "lastRow": true
+        },
+        {
+          "grid": ".quota-grid",
+          "rows": 18,
+          "gridSize": {
+            "width": 423.453125,
+            "height": 979
+          },
+          "viewport": {
+            "width": 369,
+            "height": 980
+          },
+          "columns": [
+            141.78125,
+            75.5859375,
+            75.5859375,
+            70,
+            59.5
+          ],
+          "localHorizontalScroll": true,
+          "lastRow": true
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "sdk": "3.17.1",
+      "summaryRows": 18,
+      "disabledAction": true,
+      "tables": [
+        {
+          "grid": ".monthly-overview-grid",
+          "rows": 18,
+          "gridSize": {
+            "width": 680,
+            "height": 1050
+          },
+          "viewport": {
+            "width": 678,
+            "height": 1052
+          },
+          "columns": [
+            215.3359375,
+            122.3828125,
+            109.9375,
+            109.9375,
+            122.40625
+          ],
+          "localHorizontalScroll": true,
+          "lastRow": true
+        },
+        {
+          "grid": ".quota-grid",
+          "rows": 18,
+          "gridSize": {
+            "width": 680,
+            "height": 979
+          },
+          "viewport": {
+            "width": 678,
+            "height": 980
+          },
+          "columns": [
+            217.421875,
+            118.40625,
+            118.40625,
+            110.6484375,
+            114.1171875
+          ],
+          "localHorizontalScroll": true,
+          "lastRow": true
+        }
+      ]
+    },
+    {
+      "width": 834,
+      "height": 1112,
+      "sdk": "3.17.1",
+      "summaryRows": 18,
+      "disabledAction": true,
+      "tables": [
+        {
+          "grid": ".monthly-overview-grid",
+          "rows": 18,
+          "gridSize": {
+            "width": 742,
+            "height": 1050
+          },
+          "viewport": {
+            "width": 744,
+            "height": 1052
+          },
+          "columns": [
+            234.9765625,
+            133.5390625,
+            119.9609375,
+            119.9609375,
+            133.5625
+          ],
+          "localHorizontalScroll": true,
+          "lastRow": true
+        },
+        {
+          "grid": ".quota-grid",
+          "rows": 18,
+          "gridSize": {
+            "width": 744,
+            "height": 979
+          },
+          "viewport": {
+            "width": 744,
+            "height": 980
+          },
+          "columns": [
+            237.9140625,
+            129.5625,
+            129.5625,
+            121.078125,
+            124.8828125
+          ],
+          "localHorizontalScroll": true,
+          "lastRow": true
+        }
+      ]
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "sdk": "3.17.1",
+      "summaryRows": 18,
+      "disabledAction": true,
+      "tables": [
+        {
+          "grid": ".monthly-overview-grid",
+          "rows": 18,
+          "gridSize": {
+            "width": 932,
+            "height": 1050
+          },
+          "viewport": {
+            "width": 934,
+            "height": 1052
+          },
+          "columns": [
+            295.140625,
+            167.734375,
+            150.6796875,
+            150.6796875,
+            167.765625
+          ],
+          "localHorizontalScroll": true,
+          "lastRow": true
+        },
+        {
+          "grid": ".quota-grid",
+          "rows": 18,
+          "gridSize": {
+            "width": 934,
+            "height": 979
+          },
+          "viewport": {
+            "width": 934,
+            "height": 980
+          },
+          "columns": [
+            298.75,
+            162.703125,
+            162.703125,
+            152.0390625,
+            156.8046875
+          ],
+          "localHorizontalScroll": true,
+          "lastRow": true
+        }
+      ]
+    },
+    {
+      "width": 1024,
+      "height": 1366,
+      "sdk": "3.17.1",
+      "summaryRows": 18,
+      "disabledAction": true,
+      "tables": [
+        {
+          "grid": ".monthly-overview-grid",
+          "rows": 18,
+          "gridSize": {
+            "width": 932,
+            "height": 1050
+          },
+          "viewport": {
+            "width": 934,
+            "height": 1052
+          },
+          "columns": [
+            295.140625,
+            167.734375,
+            150.6796875,
+            150.6796875,
+            167.765625
+          ],
+          "localHorizontalScroll": true,
+          "lastRow": true
+        },
+        {
+          "grid": ".quota-grid",
+          "rows": 18,
+          "gridSize": {
+            "width": 934,
+            "height": 979
+          },
+          "viewport": {
+            "width": 934,
+            "height": 980
+          },
+          "columns": [
+            298.75,
+            162.703125,
+            162.703125,
+            152.0390625,
+            156.8046875
+          ],
+          "localHorizontalScroll": true,
+          "lastRow": true
+        }
+      ]
+    },
+    {
+      "width": 1112,
+      "height": 834,
+      "sdk": "3.17.1",
+      "summaryRows": 18,
+      "disabledAction": true,
+      "tables": [
+        {
+          "grid": ".monthly-overview-grid",
+          "rows": 18,
+          "gridSize": {
+            "width": 1020,
+            "height": 1050
+          },
+          "viewport": {
+            "width": 1022,
+            "height": 1052
+          },
+          "columns": [
+            323.0078125,
+            183.578125,
+            164.90625,
+            164.90625,
+            183.6015625
+          ],
+          "localHorizontalScroll": true,
+          "lastRow": true
+        },
+        {
+          "grid": ".quota-grid",
+          "rows": 18,
+          "gridSize": {
+            "width": 680,
+            "height": 979
+          },
+          "viewport": {
+            "width": 577.3046875,
+            "height": 980
+          },
+          "columns": [
+            217.421875,
+            118.40625,
+            118.40625,
+            110.6484375,
+            114.1171875
+          ],
+          "localHorizontalScroll": true,
+          "lastRow": true
+        }
+      ]
+    },
+    {
+      "width": 1366,
+      "height": 1024,
+      "sdk": "3.17.1",
+      "summaryRows": 18,
+      "disabledAction": true,
+      "tables": [
+        {
+          "grid": ".monthly-overview-grid",
+          "rows": 18,
+          "gridSize": {
+            "width": 1076,
+            "height": 1050
+          },
+          "viewport": {
+            "width": 1078,
+            "height": 1052
+          },
+          "columns": [
+            340.7421875,
+            193.65625,
+            173.9609375,
+            173.9609375,
+            193.6796875
+          ],
+          "localHorizontalScroll": true,
+          "lastRow": true
+        },
+        {
+          "grid": ".quota-grid",
+          "rows": 18,
+          "gridSize": {
+            "width": 680,
+            "height": 979
+          },
+          "viewport": {
+            "width": 609.5,
+            "height": 980
+          },
+          "columns": [
+            217.421875,
+            118.40625,
+            118.40625,
+            110.6484375,
+            114.1171875
+          ],
+          "localHorizontalScroll": true,
+          "lastRow": true
+        }
+      ]
+    }
+  ],
+  "nativeSyntheticCompression": [
+    {
+      "source": "landscape.jpg",
+      "result": [
+        4000,
+        3000
+      ],
+      "format": "JPEG",
+      "bytes": 776401,
+      "fourCornerMarkersPreserved": true
+    },
+    {
+      "source": "portrait.jpg",
+      "result": [
+        3000,
+        4000
+      ],
+      "format": "JPEG",
+      "bytes": 776585,
+      "fourCornerMarkersPreserved": true
+    },
+    {
+      "source": "portrait.png",
+      "result": [
+        1500,
+        2000
+      ],
+      "format": "JPEG",
+      "bytes": 286135,
+      "fourCornerMarkersPreserved": true
+    }
+  ],
+  "scope": {
+    "productionWrites": 0,
+    "realFaceTransmissions": 0,
+    "apiAdapters": "synthetic read only",
+    "customerRegistrationEndToEnd": false,
+    "temporaryImageMetadataLimitation": "DevTools 3.17.1 getImageInfo could not read its own http://tmp compression results. Native compressed bytes were independently decoded outside the simulator. Helper integration tested by 14 unit/contract cases; physical camera and face registration still require a real device."
+  }
+}
