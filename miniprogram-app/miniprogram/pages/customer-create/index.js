@@ -1,6 +1,7 @@
 const { callFace } = require("../../services/api");
 const { requireSession, getSelectedStore, setSelectedStore } = require("../../services/session");
 const { businessToday } = require("../../services/query-tools");
+const { prepareCustomerCapture } = require("../../services/customer-capture-photo");
 
 function requestId() { return `mp_customer_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 14)}`.slice(0, 64); }
 function businessStore(value) {
@@ -85,14 +86,17 @@ Page({
     const capture = this.selectComponent("#customerCamera").getCapture();
     if (!capture) return this.setData({ message: "必须完成现场拍照", error: true });
     this._requestId = this._requestId || requestId();
-    this.setData({ busy: true, message: "正在由服务端检测照片质量与活体…", error: false });
+    const clientRequestId = this._requestId;
+    this.setData({ busy: true, message: "正在检查现场照片尺寸…", error: false });
     try {
-      await callFace("validateCapture", { storeId: this.data.store.id, imageBase64: capture.imageBase64 });
+      const prepared = await prepareCustomerCapture(capture);
+      this.setData({ message: "正在由服务端检测照片质量与活体…" });
+      await callFace("validateCapture", { storeId: this.data.store.id, imageBase64: prepared.imageBase64 });
       this.setData({ message: "照片检测通过，正在建立人脸档案并写入客户资料…" });
       const result = await callFace("registerCustomer", {
         storeId: this.data.store.id, customerName: name, birthDate: this.data.birthDate,
         notes: String(this.data.notes || "").trim(), consent: true,
-        imageBase64: capture.imageBase64, clientRequestId: this._requestId
+        imageBase64: prepared.imageBase64, clientRequestId
       });
       const savedCustomer = result.customer || {};
       const code = String(savedCustomer.customerCode || "").trim();

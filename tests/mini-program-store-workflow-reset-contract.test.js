@@ -191,6 +191,7 @@ function customerCreatePage(registerResult, redirects) {
     },
     "../../services/session": { requireSession: () => null, getSelectedStore: () => null },
     "../../services/query-tools": { businessToday: () => "2026-08-25" },
+    "../../services/customer-capture-photo": { prepareCustomerCapture: async capture => capture },
     selectComponent: () => camera,
     wx: { redirectTo({ url }) { redirects.push(url); }, reLaunch() {} }
   });

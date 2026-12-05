@@ -384,9 +384,14 @@ test("HQ teacher detail uses a real tablet workspace instead of a magnified stac
   assert.match(wxss, /@media \(min-width: 1100px\)[\s\S]*?\.teacher-detail-grid \{[^}]*grid-template-columns: minmax\(280px, \.7fr\) minmax\(0, 1\.3fr\);/s,
     "profile/account and overview split only when there is room for both");
   assert.match(wxss, /\.experience-project-panel, \.experience-operations-panel \{ grid-column: 1 \/ -1; \}/);
-  assert.match(wxss, /\.monthly-overview-header, \.monthly-overview-card \{[^}]*display: grid;/s);
-  assert.match(wxml, /class="monthly-overview-scroll"[^>]*scroll-x[^>]*height: \{\{entitlements\.length \* 56 \+ 42\}\}px;/,
-    "native horizontal scroll view height must follow one compact header plus the actual project rows");
+  assert.match(wxss, /\.monthly-overview-grid \{[^}]*display: table;[^}]*table-layout: auto;/s,
+    "all monthly rows must share intrinsic column widths so full project names cannot overlap quota numbers");
+  assert.match(wxss, /\.quota-grid \{[^}]*display: table;[^}]*table-layout: auto;/s);
+  assert.match(wxss, /\.monthly-overview-header, \.monthly-overview-card \{[^}]*display: table-row;/s);
+  assert.match(wxml, /class="monthly-overview-scroll"[^>]*scroll-x[^>]*height: \{\{entitlements\.length \* 56 \+ 44\}\}px;/,
+    "native horizontal scroll view includes the compact header, actual project rows and outer borders");
+  assert.match(wxml, /class="quota-action"><button class="ghost delete-configuration"/,
+    "the action keeps its own table cell instead of displacing the neighbouring data column");
   assert.match(wxss, /\.experience-project-panel \{[^}]*grid-template-columns: minmax\(0, 1fr\);/s);
   assert.match(wxss, /\.quota-grid \{[^}]*min-width: 680px;/s);
   assert.match(wxss, /\.forms-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);

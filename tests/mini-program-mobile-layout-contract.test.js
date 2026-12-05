@@ -228,9 +228,9 @@ test("mobile management controls stay centered without breaking data into charac
     assert.match(reviews, new RegExp(`\\.${escaped}\\s*\\{[^}]*display:\\s*(?:inline-)?flex;[^}]*align-items:\\s*center;[^}]*justify-content:\\s*center;[^}]*white-space:\\s*nowrap;`, "s"),
       `${selector} must center its label in both axes`);
   }
-  assert.match(teacher, /\.quota-table-head, \.quota-card\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(170rpx,\s*1\.25fr\)\s+repeat\(3,\s*minmax\(112rpx,\s*\.9fr\)\)\s+minmax\(88rpx,\s*\.65fr\);/s,
+  assert.match(teacher, /\.quota-grid\s*\{[^}]*display:\s*table;[^}]*table-layout:\s*auto;/s,
     "configured projects must use one compact shared-header table instead of oversized cards");
-  assert.match(teacher, /\.quota-card\s*\{[^}]*min-height:\s*52px;[^}]*font-size:\s*24rpx;/s);
+  assert.match(teacher, /\.quota-card\s*\{[^}]*height:\s*52px;[^}]*font-size:\s*24rpx;/s);
   assert.match(teacher, /\.history-row text\s*\{[^}]*overflow:\s*hidden;[^}]*text-overflow:\s*ellipsis;[^}]*white-space:\s*nowrap;/s);
   assert.match(teacher, /\.history-row > view:first-child text:nth-child\(3\)\s*\{[^}]*overflow-wrap:\s*anywhere;[^}]*white-space:\s*normal;/s,
     "only a free-form history note may wrap; dates, counts, names, and codes stay intact");
@@ -239,9 +239,9 @@ test("mobile management controls stay centered without breaking data into charac
   assert.match(teacher, /\.monthly-overview-scroll\s*\{[^}]*max-width:\s*100%;[^}]*border:\s*1px solid #dfcfb4;/s);
   assert.match(teacher, /\.monthly-overview-grid\s*\{[^}]*width:\s*100%;[^}]*min-width:\s*650rpx;/s,
     "monthly summary columns must stay complete inside their own scroll view");
-  assert.match(teacher, /\.monthly-overview-header, \.monthly-overview-card\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:/s,
-    "one shared header and every project row must use the exact same column tracks");
-  assert.match(teacher, /\.monthly-overview-card\s*\{[^}]*min-height:\s*56px;/s,
+  assert.match(teacher, /\.monthly-overview-header, \.monthly-overview-card\s*\{[^}]*display:\s*table-row;/s,
+    "one shared header and every project row must use the table's intrinsic column tracks");
+  assert.match(teacher, /\.monthly-overview-card\s*\{[^}]*height:\s*56px;/s,
     "monthly project rows use the compact height chosen for phone and tablet");
   assert.match(teacher, /\.monthly-project-head\s*\{[^}]*background:\s*#f9efdf/s);
   assert.doesNotMatch(teacher, /\.monthly-(?:project-head|metric)[^{]*\{[^}]*text-overflow:\s*ellipsis/s,

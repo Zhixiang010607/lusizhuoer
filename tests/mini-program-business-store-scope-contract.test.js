@@ -80,6 +80,7 @@ function loadPage(relativeFile, session = teacherSession, submissionOverrides = 
         };
       }
       if (id === "../../services/query-tools") return { businessToday: () => "2026-08-25" };
+      if (id === "../../services/customer-capture-photo") return { prepareCustomerCapture: async capture => capture };
       if (id === "../../services/submission") {
         return {
           read: () => null,

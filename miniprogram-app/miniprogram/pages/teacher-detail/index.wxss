@@ -17,11 +17,11 @@
 .temporary-password-toggle::after { border: 0; }
 .monthly-summary-note { display: block; }
 .monthly-overview-scroll { width: 100%; max-width: 100%; box-sizing: border-box; border: 1px solid #dfcfb4; border-radius: 14px; }
-.monthly-overview-grid { width: 100%; min-width: 650rpx; }
-.monthly-overview-header, .monthly-overview-card { display: grid; grid-template-columns: minmax(170rpx, 1.45fr) repeat(4, minmax(120rpx, 1fr)); align-items: stretch; }
-.monthly-overview-header { min-height: 42px; color: #6f604e; background: #f4e7d1; font-size: 24rpx; font-weight: 800; }
-.monthly-overview-header text, .monthly-project-head, .monthly-metric { min-width: 0; display: flex; align-items: center; justify-content: center; padding: 8rpx 10rpx; box-sizing: border-box; text-align: center; white-space: nowrap; }
-.monthly-overview-card { min-height: 56px; border-top: 1px solid #eadcc5; background: #fffaf3; }
+.monthly-overview-grid { display: table; table-layout: auto; border-collapse: collapse; width: 100%; min-width: 650rpx; }
+.monthly-overview-header, .monthly-overview-card { display: table-row; }
+.monthly-overview-header { height: 42px; color: #6f604e; background: #f4e7d1; font-size: 24rpx; font-weight: 800; }
+.monthly-overview-header text, .monthly-project-head, .monthly-metric { display: table-cell; vertical-align: middle; padding: 8rpx 16rpx; box-sizing: border-box; text-align: center; white-space: nowrap; }
+.monthly-overview-card { height: 56px; border-top: 1px solid #eadcc5; background: #fffaf3; }
 .monthly-project-head { color: #4a3825; background: #f9efdf; font-size: 24rpx; font-weight: 800; }
 .monthly-project-head text, .monthly-metric text { display: block; white-space: nowrap; }
 .monthly-metric { color: #4a3825; font-size: 24rpx; font-weight: 750; }
@@ -37,15 +37,16 @@
 .summary-head text, .summary-item text { min-width: 0; padding: 10rpx 16rpx; text-align: center; }
 .summary-item { min-height: 66rpx; border-top: 1rpx solid #eadcc5; font-size: 24rpx; }
 .summary-item text:first-child { color: #4a3825; font-weight: 800; }
+.summary-item text:first-child { display: block; box-sizing: border-box; white-space: normal; overflow-wrap: anywhere; word-break: break-all; }
 .summary-item text:last-child { color: #74592d; font-weight: 850; white-space: nowrap; }
 .quota-table-scroll { width: 100%; max-width: 100%; box-sizing: border-box; border-radius: 14rpx; }
-.quota-grid { width: 100%; min-width: 680rpx; box-sizing: border-box; }
-.quota-table-head, .quota-card { display: grid; grid-template-columns: minmax(170rpx, 1.25fr) repeat(3, minmax(112rpx, .9fr)) minmax(88rpx, .65fr); align-items: center; }
-.quota-table-head { min-height: 42px; color: #6f604e; background: #f4e7d1; font-size: 24rpx; font-weight: 800; }
-.quota-table-head text, .quota-card > text { min-width: 0; padding: 8rpx; box-sizing: border-box; text-align: center; white-space: nowrap; }
-.quota-card { min-height: 52px; color: #4a3825; background: #fffaf3; border-top: 1px solid #eadcc5; font-size: 24rpx; }
+.quota-grid { display: table; table-layout: auto; border-collapse: collapse; width: 100%; min-width: 680rpx; box-sizing: border-box; }
+.quota-table-head, .quota-card { display: table-row; }
+.quota-table-head { height: 42px; color: #6f604e; background: #f4e7d1; font-size: 24rpx; font-weight: 800; }
+.quota-table-head text, .quota-card > text, .quota-action { display: table-cell; vertical-align: middle; padding: 8rpx 16rpx; box-sizing: border-box; text-align: center; white-space: nowrap; }
+.quota-card { height: 52px; color: #4a3825; background: #fffaf3; border-top: 1px solid #eadcc5; font-size: 24rpx; }
 .quota-project-name { font-weight: 800; }
-.quota-card .delete-configuration { width: auto !important; min-width: 72rpx; min-height: 40rpx; margin: 0 8rpx; padding: 0 10rpx; border-radius: 9rpx; font-size: 24rpx; line-height: 1; }
+.quota-card .delete-configuration { width: auto !important; min-width: 72rpx; min-height: 40rpx; margin: 0 auto; padding: 0 10rpx; border-radius: 9rpx; font-size: 24rpx; line-height: 1; }
 .forms-grid { display: grid; gap: 18rpx; margin-top: 26rpx; }
 .experience-operations-panel > .forms-grid { margin-top: 0; }
 .action-form { padding: 20rpx; background: #fff8ec; border: 1rpx solid #dfcfb4; border-radius: 20rpx; }
@@ -88,9 +89,8 @@
   .temporary-password-toggle { width: 64px !important; min-height: 50px; padding: 0 8px; border-radius: 12px; font-size: 14px; }
 
   .monthly-overview-grid { min-width: 680px; }
-  .monthly-overview-header, .monthly-overview-card { grid-template-columns: minmax(170px, 1.45fr) repeat(4, minmax(110px, 1fr)); }
   .monthly-overview-header { font-size: 14px; }
-  .monthly-project-head, .monthly-metric { padding: 7px 10px; font-size: 14px; }
+  .monthly-overview-header text, .monthly-project-head, .monthly-metric { padding: 7px 12px; font-size: 14px; }
   .monthly-overview-empty { min-height: 76px; }
 
   .experience-project-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
@@ -101,10 +101,10 @@
   .summary-head text, .summary-item text { padding: 7px 12px; }
   .summary-item { min-height: 46px; font-size: 14px; }
   .quota-grid { min-width: 680px; }
-  .quota-table-head, .quota-card { grid-template-columns: minmax(170px, 1.25fr) repeat(3, minmax(110px, .9fr)) minmax(82px, .65fr); }
+  .quota-table-head text, .quota-card > text, .quota-action { padding: 7px 12px; }
   .quota-table-head { font-size: 14px; }
   .quota-card { font-size: 14px; }
-  .quota-card .delete-configuration { min-width: 58px; min-height: 34px; margin: 0 8px; padding: 0 9px; border-radius: 8px; font-size: 14px; }
+  .quota-card .delete-configuration { min-width: 58px; min-height: 34px; margin: 0 auto; padding: 0 9px; border-radius: 8px; font-size: 14px; }
 
   .forms-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .action-form { padding: 16px; border-width: 1px; border-radius: 16px; }
