@@ -1,0 +1,438 @@
+{
+  "sourceCommit": "7f647bb4c03e3a69c9fcbce5616e6ee099967edf",
+  "repositoryTests": 898,
+  "photoTests": 38,
+  "failedTests": 0,
+  "nativeProfiles": [
+    {
+      "profile": "320x568",
+      "model": "iPhone 5",
+      "SDKVersion": "3.17.1"
+    },
+    {
+      "profile": "390x844",
+      "model": "iPhone 12/13 (Pro)",
+      "SDKVersion": "3.17.1"
+    },
+    {
+      "profile": "430x932",
+      "model": "iPhone 14 Pro Max",
+      "SDKVersion": "3.17.1"
+    },
+    {
+      "profile": "768x1024",
+      "model": "iPad",
+      "SDKVersion": "3.17.1"
+    },
+    {
+      "profile": "834x1112",
+      "model": "iPad Pro 10.5-inch",
+      "SDKVersion": "3.17.1"
+    },
+    {
+      "profile": "1024x1366",
+      "model": "iPad Pro 12.9-inch",
+      "SDKVersion": "3.17.1"
+    },
+    {
+      "profile": "1024x768",
+      "model": "iPad横屏验收",
+      "SDKVersion": "3.17.1"
+    },
+    {
+      "profile": "1112x834",
+      "model": "iPad 10.5横屏验收",
+      "SDKVersion": "3.17.1"
+    },
+    {
+      "profile": "1366x1024",
+      "model": "iPad 12.9横屏验收",
+      "SDKVersion": "3.17.1"
+    }
+  ],
+  "matrixFaceRequestCases": 18,
+  "photoFixtureCases": 9,
+  "independentlyDecodedJpegs": 50,
+  "aspectOrientationFourCorners": "pass",
+  "compliantJpegBytesPreserved": true,
+  "canvasPixelSize": {
+    "width": 1,
+    "height": 1
+  },
+  "frontCameraOnly": true,
+  "mainJpeg": {
+    "maxEdge": 4000,
+    "maxBytes": 3145728
+  },
+  "thumbnailJpeg": {
+    "maxEdge": 640,
+    "maxBytes": 358400
+  },
+  "failureAndSupplement": {
+    "failure": {
+      "ready": false,
+      "capture": null,
+      "message": "核销照片处理失败，请重新拍摄",
+      "faceCalls": 0
+    },
+    "supplementHasNoCamera": true
+  },
+  "protectedFilesUnchanged": 477,
+  "customerNormalizerNonCommentIdentical": true,
+  "productionWrites": 0,
+  "realFaceTransmissions": 0,
+  "physicalHarmonyDevice": "not-tested",
+  "actualFaceEndToEnd": "not-tested",
+  "imageOutputs": [
+    {
+      "file": "1024x1366-EXPERIENCE-fallback-portrait.jpg.main.jpg",
+      "width": 1500,
+      "height": 2000,
+      "bytes": 227462,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "1024x1366-EXPERIENCE-fallback-portrait.jpg.thumb.jpg",
+      "width": 480,
+      "height": 640,
+      "bytes": 32759,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "1024x1366-NORMAL-fallback-landscape.jpg.main.jpg",
+      "width": 2000,
+      "height": 1500,
+      "bytes": 227148,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "1024x1366-NORMAL-fallback-landscape.jpg.thumb.jpg",
+      "width": 640,
+      "height": 480,
+      "bytes": 32789,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "1024x768-EXPERIENCE-fallback-portrait.jpg.main.jpg",
+      "width": 1500,
+      "height": 2000,
+      "bytes": 227462,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "1024x768-EXPERIENCE-fallback-portrait.jpg.thumb.jpg",
+      "width": 480,
+      "height": 640,
+      "bytes": 32759,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "1024x768-NORMAL-fallback-landscape.jpg.main.jpg",
+      "width": 2000,
+      "height": 1500,
+      "bytes": 227148,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "1024x768-NORMAL-fallback-landscape.jpg.thumb.jpg",
+      "width": 640,
+      "height": 480,
+      "bytes": 32789,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "1112x834-EXPERIENCE-fallback-portrait.jpg.main.jpg",
+      "width": 1500,
+      "height": 2000,
+      "bytes": 227462,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "1112x834-EXPERIENCE-fallback-portrait.jpg.thumb.jpg",
+      "width": 480,
+      "height": 640,
+      "bytes": 32759,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "1112x834-NORMAL-fallback-landscape.jpg.main.jpg",
+      "width": 2000,
+      "height": 1500,
+      "bytes": 227148,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "1112x834-NORMAL-fallback-landscape.jpg.thumb.jpg",
+      "width": 640,
+      "height": 480,
+      "bytes": 32789,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "1366x1024-EXPERIENCE-fallback-portrait.jpg.main.jpg",
+      "width": 1500,
+      "height": 2000,
+      "bytes": 227462,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "1366x1024-EXPERIENCE-fallback-portrait.jpg.thumb.jpg",
+      "width": 480,
+      "height": 640,
+      "bytes": 32759,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "1366x1024-NORMAL-fallback-landscape.jpg.main.jpg",
+      "width": 2000,
+      "height": 1500,
+      "bytes": 227148,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "1366x1024-NORMAL-fallback-landscape.jpg.thumb.jpg",
+      "width": 640,
+      "height": 480,
+      "bytes": 32789,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "320x568-EXPERIENCE-fallback-portrait.jpg.main.jpg",
+      "width": 1500,
+      "height": 2000,
+      "bytes": 227462,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "320x568-EXPERIENCE-fallback-portrait.jpg.thumb.jpg",
+      "width": 480,
+      "height": 640,
+      "bytes": 32759,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "320x568-NORMAL-fallback-landscape.jpg.main.jpg",
+      "width": 2000,
+      "height": 1500,
+      "bytes": 227148,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "320x568-NORMAL-fallback-landscape.jpg.thumb.jpg",
+      "width": 640,
+      "height": 480,
+      "bytes": 32789,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "390x844-EXPERIENCE-fallback-portrait.jpg.main.jpg",
+      "width": 1500,
+      "height": 2000,
+      "bytes": 227462,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "390x844-EXPERIENCE-fallback-portrait.jpg.thumb.jpg",
+      "width": 480,
+      "height": 640,
+      "bytes": 32759,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "390x844-NORMAL-fallback-landscape.jpg.main.jpg",
+      "width": 2000,
+      "height": 1500,
+      "bytes": 227148,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "390x844-NORMAL-fallback-landscape.jpg.thumb.jpg",
+      "width": 640,
+      "height": 480,
+      "bytes": 32789,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "390x844-NORMAL-native-compliant.jpg.main.jpg",
+      "width": 1200,
+      "height": 1600,
+      "bytes": 143646,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "390x844-NORMAL-native-compliant.jpg.thumb.jpg",
+      "width": 480,
+      "height": 640,
+      "bytes": 30019,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "390x844-NORMAL-native-exif-6.jpg.main.jpg",
+      "width": 1500,
+      "height": 2000,
+      "bytes": 228212,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "390x844-NORMAL-native-exif-6.jpg.thumb.jpg",
+      "width": 480,
+      "height": 640,
+      "bytes": 32725,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "390x844-NORMAL-native-exif-8.jpg.main.jpg",
+      "width": 1500,
+      "height": 2000,
+      "bytes": 227081,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "390x844-NORMAL-native-exif-8.jpg.thumb.jpg",
+      "width": 480,
+      "height": 640,
+      "bytes": 32806,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "390x844-NORMAL-native-landscape.jpg.main.jpg",
+      "width": 4000,
+      "height": 3000,
+      "bytes": 776401,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "390x844-NORMAL-native-landscape.jpg.thumb.jpg",
+      "width": 640,
+      "height": 480,
+      "bytes": 33682,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "390x844-NORMAL-native-large.jpg.main.jpg",
+      "width": 2000,
+      "height": 1500,
+      "bytes": 1662490,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "390x844-NORMAL-native-large.jpg.thumb.jpg",
+      "width": 640,
+      "height": 480,
+      "bytes": 74209,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "390x844-NORMAL-native-portrait.jpg.main.jpg",
+      "width": 3000,
+      "height": 4000,
+      "bytes": 776585,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "390x844-NORMAL-native-portrait.jpg.thumb.jpg",
+      "width": 480,
+      "height": 640,
+      "bytes": 33793,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "390x844-NORMAL-native-portrait.png.main.jpg",
+      "width": 1500,
+      "height": 2000,
+      "bytes": 286135,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "390x844-NORMAL-native-portrait.png.thumb.jpg",
+      "width": 480,
+      "height": 640,
+      "bytes": 43599,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "430x932-EXPERIENCE-fallback-portrait.jpg.main.jpg",
+      "width": 1500,
+      "height": 2000,
+      "bytes": 227462,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "430x932-EXPERIENCE-fallback-portrait.jpg.thumb.jpg",
+      "width": 480,
+      "height": 640,
+      "bytes": 32759,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "430x932-NORMAL-fallback-landscape.jpg.main.jpg",
+      "width": 2000,
+      "height": 1500,
+      "bytes": 227148,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "430x932-NORMAL-fallback-landscape.jpg.thumb.jpg",
+      "width": 640,
+      "height": 480,
+      "bytes": 32789,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "768x1024-EXPERIENCE-fallback-portrait.jpg.main.jpg",
+      "width": 1500,
+      "height": 2000,
+      "bytes": 227462,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "768x1024-EXPERIENCE-fallback-portrait.jpg.thumb.jpg",
+      "width": 480,
+      "height": 640,
+      "bytes": 32759,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "768x1024-NORMAL-fallback-landscape.jpg.main.jpg",
+      "width": 2000,
+      "height": 1500,
+      "bytes": 227148,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "768x1024-NORMAL-fallback-landscape.jpg.thumb.jpg",
+      "width": 640,
+      "height": 480,
+      "bytes": 32789,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "834x1112-EXPERIENCE-fallback-portrait.jpg.main.jpg",
+      "width": 1500,
+      "height": 2000,
+      "bytes": 227462,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "834x1112-EXPERIENCE-fallback-portrait.jpg.thumb.jpg",
+      "width": 480,
+      "height": 640,
+      "bytes": 32759,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "834x1112-NORMAL-fallback-landscape.jpg.main.jpg",
+      "width": 2000,
+      "height": 1500,
+      "bytes": 227148,
+      "directionAspectCorners": true
+    },
+    {
+      "file": "834x1112-NORMAL-fallback-landscape.jpg.thumb.jpg",
+      "width": 640,
+      "height": 480,
+      "bytes": 32789,
+      "directionAspectCorners": true
+    }
+  ]
+}
