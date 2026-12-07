@@ -4,6 +4,6 @@
   "usingComponents": {
     "customer-picker": "/components/customer-picker/index",
     "store-search": "/components/store-search/index",
-    "camera-capture": "/components/camera-capture/index"
+    "camera-capture": "/components/verification-camera-capture/index"
   }
 }

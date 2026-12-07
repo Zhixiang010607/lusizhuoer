@@ -1,4 +1,4 @@
-// Customer enrolment only. Do not change the shared camera or verification photos.
+// Bounded photo processing for enrolment and the dedicated verification adapter.
 const MAX_BYTES = 3 * 1024 * 1024;
 const MAX_EDGE = { jpeg: 4000, png: 2000 };
 const QUALITIES = [92, 88, 80];
@@ -143,7 +143,7 @@ async function prepareCustomerCapture(capture, options = {}) {
       } catch (error) { lastError = error; }
     }
   }
-  // Only the customer page owns this fallback canvas. Every attempt uses the source.
+  // Each caller owns its fallback canvas. Every attempt uses the source.
   if (typeof options.getCanvas === "function") {
     for (const attempt of CANVAS_ATTEMPTS) {
       try {
