@@ -138,7 +138,7 @@ test("all three mini-program homes preserve business content in the refreshed br
     "the four store anchors must use a content-height view instead of a real-device default-height scroll-view");
   assert.doesNotMatch(wxml, /<scroll-view class="detail-anchor-nav"/,
     "the store anchor bar must not inherit WeChat scroll-view's device-only default height");
-  assert.match(wxml, /<project-summary[^>]*rows="\{\{hqProjectSummaryRows\}\}"/,
+  assert.match(read("miniprogram-app", "miniprogram", "components", "hq-business-dashboard", "index.wxml"), /<project-summary[^>]*rows="\{\{summaryRows\}\}"/,
     "HQ summary delegates geometry to the measured native component");
   const summaryComponent = read("miniprogram-app", "miniprogram", "components", "project-summary", "index.js");
   assert.match(summaryComponent, /boundingClientRect/,

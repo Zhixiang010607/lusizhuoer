@@ -1,0 +1,172 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const mini = path.resolve(__dirname, "../miniprogram-app/miniprogram");
+const dashboard = require(path.join(mini, "services/home-dashboard"));
+const clone = x => JSON.parse(JSON.stringify(x));
+function deferred() { let resolve, reject; const promise = new Promise((a,b) => {resolve=a;reject=b;}); return {promise,resolve,reject}; }
+const totals = { verification: 111, recharge: 222, experience: 333, refund: 444 };
+const projects = Array.from({length:18},(_,i)=>({entityId:String(i+1),entityName:`完整项目${i+1}`,verification:i,recharge:i+2,experience:0,refund:0}));
+const summary = rows => ({productSummary:{rows,total:rows.length,pageNumber:1,pageSize:500,totalPages:1}});
+const pageData = (rows=[],page=1,total=rows.length) => ({records:rows,total,page,pageSize:10,totalPages:Math.max(1,Math.ceil(total/10))});
+const record = (id="1") => ({id,recordCode:"HX/QA-"+id,customerCode:"C/QA",customerName:"合成客户",storeName:"合成门店",productName:"露思康辰-微循环调理",unitCount:7,submittedAt:"2026-12-09T01:00:00Z"});
+
+function fixture(overrides={}) {
+  const calls=[],navigations=[];let definition;
+  const staff=overrides.staff || (async(_a,p)=>p.mode==="overview"?{totals}:summary(projects));
+  const face=overrides.face || (async()=>pageData());
+  const session=overrides.session || {role:"hq"};
+  vm.runInNewContext(fs.readFileSync(path.join(mini,"components/hq-business-dashboard/index.js"),"utf8"),{
+    Component(value){definition=value;},
+    require(id){
+      if(id==="../../services/api")return {callStaff:async(a,p)=>{calls.push({source:"staff",action:a,payload:p});return staff(a,p);},callFace:async(a,p)=>{calls.push({source:"face",action:a,payload:p});return face(a,p);}};
+      if(id==="../../services/session")return {requireSession:allowed=>{assert.deepEqual(Array.from(allowed),["hq"]);return session;}};
+      if(id==="../../services/home-dashboard")return dashboard;
+      throw Error(id);
+    },wx:{navigateTo:x=>navigations.push(x.url)},console
+  });
+  const component={...definition.methods,data:clone(definition.data),_authorized:true,_attached:true,setData(patch){Object.assign(this.data,patch);}};
+  return {component,calls,navigations,definition};
+}
+
+test("HQ business overview lists every project, uses global unit totals and reads ten approved records",async()=>{
+  const r=fixture({face:async()=>pageData([record()],1,21)});await r.component.refresh();
+  assert.equal(r.component.data.summaryRows.length,18);assert.equal(r.component.data.summaryRows[17].productName,"完整项目18");
+  assert.deepEqual(r.component.data.totals,totals);assert.equal(r.component.data.businessTabs[0].total,111);
+  assert.equal(r.component.data.businessPage.total,21);assert.equal(r.component.data.businessRecords[0].unitCount,7);
+  const q=r.calls.find(x=>x.source==="face").payload;assert.equal(q.statusCategory,"APPROVED");assert.equal(q.pageSize,10);assert.equal(q.verificationType,"NORMAL");assert.equal(q.productId,"ALL");
+  assert(!("storeId" in q));assert(!("teacherId" in q));assert(!r.calls.some(x=>x.payload.mode==="ranking"));
+});
+
+test("all four detail tabs keep their distinct server filters and do not reload summaries",async()=>{
+  const r=fixture();await r.component.refresh();const staffReads=r.calls.filter(x=>x.source==="staff").length;
+  for(const [type,key,value] of [["VERIFICATION","verificationType","NORMAL"],["EXPERIENCE","verificationType","EXPERIENCE"],["RECHARGE","rechargeType","NEW"],["REFUND","rechargeType","REFUND"]]){
+    await r.component.selectBusinessType({currentTarget:{dataset:{type}}});const q=r.calls.at(-1).payload;assert.equal(q[key],value);assert.equal(q.statusCategory,"APPROVED");assert.equal(q.page,1);assert.equal(q.pageSize,10);
+  }
+  assert.equal(r.calls.filter(x=>x.source==="staff").length,staffReads);
+});
+
+test("ALL starts without a historical cutoff and ends at Shanghai today",async()=>{
+  const r=fixture();await r.component.chooseRange({currentTarget:{dataset:{preset:"ALL"}}});
+  for(const c of r.calls){assert(!("startDate" in c.payload));if(c.source==="staff"){assert(!("endDate" in c.payload));assert.equal(c.payload.allTime,true);}else assert.equal(c.payload.endDate,dashboard.today());}
+  assert.equal(r.component.data.rangeLabel,"全部时间");
+});
+
+test("a completed old date request cannot overwrite a newer date scope",async()=>{
+  const oldOverview=deferred(),oldSummary=deferred(),oldRecords=deferred();let first=true;
+  const r=fixture({staff:async(_a,p)=>first?(p.mode==="overview"?oldOverview.promise:oldSummary.promise):(p.mode==="overview"?{totals}:summary(projects)),face:async()=>first?oldRecords.promise:pageData([record("new")])});
+  const old=r.component.refresh();first=false;await r.component.chooseRange({currentTarget:{dataset:{preset:"MONTH"}}});
+  oldOverview.resolve({totals:{verification:999999}});oldSummary.resolve(summary([{entityId:"old",entityName:"旧日期项目"}]));oldRecords.resolve(pageData([record("old")]));await old;
+  assert.equal(r.component.data.summaryRows.length,18);assert.equal(r.component.data.totals.verification,111);assert.equal(r.component.data.businessRecords[0].id,"new");
+});
+
+test("a late response from the previous business type cannot replace the current tab",async()=>{
+  const old=deferred();const r=fixture({face:async(_a,p)=>p.verificationType==="NORMAL"?old.promise:pageData([record("refund")])});
+  const initial=r.component.refresh();await r.component.selectBusinessType({currentTarget:{dataset:{type:"REFUND"}}});old.resolve(pageData([record("normal")]));await initial;
+  assert.equal(r.component.data.businessType,"REFUND");assert.equal(r.component.data.businessRecords[0].id,"refund");
+});
+
+test("custom date drafts wait for Apply and detail tabs retain the currently applied scope",async()=>{
+  const r=fixture();await r.component.refresh();const original=r.calls.find(c=>c.source==="face").payload;
+  r.component.chooseRange({currentTarget:{dataset:{preset:"CUSTOM"}}});r.component.changeRangeStart({detail:{value:"2026-11-01"}});r.component.changeRangeEnd({detail:{value:"2026-11-30"}});
+  const count=r.calls.length;assert.equal(r.calls.length,count);await r.component.selectBusinessType({currentTarget:{dataset:{type:"RECHARGE"}}});assert.equal(r.calls.at(-1).payload.startDate,original.startDate);
+  await r.component.applyCustomRange();assert.equal(r.calls.filter(c=>c.source==="face").at(-1).payload.startDate,"2026-11-01");assert.equal(r.calls.filter(c=>c.source==="face").at(-1).payload.endDate,"2026-11-30");
+});
+
+test("invalid custom dates cancel pending data and never send an unbounded query",async()=>{
+  const r=fixture();await r.component.refresh();const count=r.calls.length;
+  r.component.data.rangePreset="CUSTOM";r.component.data.rangeStart="2026-12-10";r.component.data.rangeEnd="2026-12-01";await r.component.applyCustomRange();
+  assert.equal(r.calls.length,count);assert.equal(r.component.data.summaryRows.length,0);assert.equal(r.component.data.totalsReady,false);assert(r.component.data.businessError);assert.equal(r.component.data.businessRecords.length,0);
+});
+
+test("aggregate failure is an explicit error, never a confirmed zero total",async()=>{
+  const r=fixture({staff:async(_a,p)=>{if(p.mode==="overview")throw Error("合计读取失败");return summary(projects);}});await r.component.refresh();
+  assert.equal(r.component.data.totalsReady,false);assert.equal(r.component.data.summaryError,"合计读取失败");assert.equal(r.component.data.summaryRows.length,18);
+});
+
+test("missing detail records are an error rather than an empty business list",async()=>{
+  const r=fixture({face:async()=>({total:0})});await r.component.refresh();assert.match(r.component.data.businessError,/不完整/);assert.equal(r.component.data.businessLoading,false);
+});
+
+test("detail failure retries the failed page and uses the server-clamped page number",async()=>{
+  let fail=true;const r=fixture({face:async(_a,p)=>{if(p.page===2&&fail)throw Error("第二页失败");return pageData([record()],p.page===2?1:p.page,21);}});await r.component.refresh();await r.component.nextPage();assert.equal(r.component.data.businessError,"第二页失败");
+  fail=false;await r.component.retryRecords();assert.equal(r.calls.at(-1).payload.page,2);assert.equal(r.component.data.businessPage.page,1);assert.equal(r.component.data.businessPageInput,"1");
+  r.component.data.businessPageInput="99";const count=r.calls.length;await r.component.jumpPage();assert.equal(r.calls.length,count);assert.match(r.component.data.message,/页码/);
+});
+
+test("a failed later aggregate batch cannot leave a partial project table",async()=>{
+  let fail=true;const r=fixture({staff:async(_a,p)=>{if(p.mode==="overview")return {totals};if(p.pageNumber===2&&fail)throw Error("缺少第二批");return {productSummary:{rows:projects.slice((p.pageNumber-1)*10,p.pageNumber*10),total:18,pageNumber:p.pageNumber,pageSize:10,totalPages:2}};}});
+  await r.component.refresh();assert.equal(r.component.data.summaryRows.length,0);assert.equal(r.component.data.summaryError,"缺少第二批");fail=false;await r.component.retrySummary();assert.equal(r.component.data.summaryRows.length,18);assert.equal(r.component.data.summaryError,"");
+});
+
+test("detach and non-HQ sessions cannot produce a stale update or broaden read scope",async()=>{
+  const r=fixture({session:{role:"teacher"}});r.definition.lifetimes.attached.call(r.component);await Promise.resolve();assert.equal(r.calls.length,0);
+  const pending=deferred(),s=fixture({face:async()=>pending.promise});const request=s.component.refresh();s.definition.lifetimes.detached.call(s.component);pending.resolve(pageData([record()]));await request;assert.equal(s.component.data.businessRecords.length,0);
+});
+
+test("only returned order and customer identities can navigate and route parameters remain encoded",async()=>{
+  const r=fixture({face:async()=>pageData([record()])});await r.component.refresh();r.component.openCustomer({currentTarget:{dataset:{code:"forged"}}});r.component.openOrder({currentTarget:{dataset:{id:"forged"}}});assert.equal(r.navigations.length,0);
+  r.component.openCustomer({currentTarget:{dataset:{code:"C/QA"}}});r.component.openOrder({currentTarget:{dataset:{id:"1"}}});assert.equal(r.navigations[0],"/pages/customer-detail/index?customerCode=C%2FQA");assert.match(r.navigations[1],/type=verification&category=VERIFICATION&recordId=1&recordCode=HX%2FQA-1/);
+});
+
+function parentFixture(staff=async()=>({})) {
+  let definition,report;const calls=[],navigation=[],session={role:"hq"};let refreshes=0;
+  vm.runInNewContext(fs.readFileSync(path.join(mini,"pages/home/index.js"),"utf8"),{
+    Page(x){definition=x;},require(id){
+      if(id==="../../services/api")return {callFace:async()=>({}),callStaff:async(a,p)=>{calls.push({action:a,payload:p});return staff(a,p);}};
+      if(id==="../../services/home-dashboard")return dashboard;
+      if(id==="../../services/review-notifications")return {subscribe:()=>()=>{}};
+      if(id==="../../services/session")return {waitForStartupSession:async()=>{},requireSession:()=>session,getSelectedStore:()=>null};
+      if(id==="../../services/hq-dashboard-report")return {loadCjkFontBytes:async()=>new Uint8Array(),createReportPdf:value=>{report=value;return {bytes:new Uint8Array(),pages:1};},safeFilename:()=>"qa"};
+      throw Error(id);
+    },wx:{pageScrollTo(){},navigateTo:x=>navigation.push(x.url),env:{USER_DATA_PATH:"/qa"},getFileSystemManager:()=>({writeFile:o=>o.success()}),openDocument:o=>o.success()},console
+  });
+  const page={...definition,data:clone(definition.data),setData(patch,done){Object.assign(this.data,patch);done?.call(this);},selectComponent:()=>({refresh(){refreshes++;}})};page.data.session=session;
+  return {page,calls,get report(){return report;},get refreshes(){return refreshes;}};
+}
+
+test("initial HQ home shows business and leaves ranking reads lazy",async()=>{
+  const r=parentFixture();await r.page.onShow();assert.equal(r.page.data.hqDashboardTab,"business");assert.equal(r.calls.length,0);assert.equal(r.refreshes,1);
+});
+
+test("page tabs preserve each page's filters and read rankings only on first entry",async()=>{
+  const r=parentFixture();let reads=0;r.page.loadHqHome=async()=>{reads++;};const tap=tab=>r.page.selectHqDashboardTab({currentTarget:{dataset:{tab}}});
+  r.page.data.hqPeriod="MONTH";r.page.data.hqProductId="17";await tap("ranking");assert.equal(reads,1);await tap("business");await tap("ranking");assert.equal(reads,1);assert.equal(r.page.data.hqPeriod,"MONTH");assert.equal(r.page.data.hqProductId,"17");
+  r.page.data.hqExporting=true;await tap("business");assert.equal(r.page.data.hqDashboardTab,"ranking");r.page.data.hqExporting=false;r.page.data.session={role:"teacher"};await tap("business");assert.equal(r.page.data.hqDashboardTab,"ranking");
+});
+
+test("ranking PDF takes fresh totals and the complete report from one captured ranking scope",async()=>{
+  const wait=deferred();const r=parentFixture(async(_a,p)=>{
+    if(p.mode==="overview")return wait.promise;
+    if(p.mode==="product-summary")return summary(projects);
+    return {ranking:{dimension:p.dimension,rankingMetric:p.rankingMetric,productId:p.productId,rows:[],total:0,pageNumber:1,pageSize:500,totalPages:1}};
+  });Object.assign(r.page.data,{loading:false,hqPeriod:"CUSTOM",hqStart:"2026-11-01",hqEnd:"2026-11-30",hqProjectSummaryTotals:{recharge:999999},hqProductLabels:["全部项目"],hqProductIndex:0});
+  const exportRead=r.page.exportHqRanking();r.page.chooseHqPeriod({detail:{value:0}});assert.equal(r.page.data.hqPeriod,"CUSTOM");r.page.data.hqPeriod="ALL";wait.resolve({totals});await exportRead;
+  assert(r.report);assert.deepEqual(r.report.totals,totals);assert.equal(r.report.startDate,"2026-11-01");assert.equal(r.report.endDate,"2026-11-30");assert.equal(r.report.productRows.length,18);
+  assert(r.calls.every(c=>c.payload.startDate==="2026-11-01"&&c.payload.endDate==="2026-11-30"&&!c.payload.allTime));
+});
+
+
+test("multiple ranking projects apply together, cancel safely, and reset pagination",async()=>{
+  const r=parentFixture();Object.assign(r.page.data,{loading:false,hqRankingLoading:false,hqProducts:[{id:"",label:"全部项目"},{id:"2",label:"甲项目"},{id:"7",label:"乙项目（已封存）"}]});
+  const queries=[];r.page.loadHqRanking=async page=>queries.push({page,ids:clone(r.page.data.hqProductIds)});
+  const tap=id=>r.page.toggleHqDraftProduct({currentTarget:{dataset:{id}}});
+  r.page.openHqProductPicker();tap("7");tap("2");assert.equal(queries.length,0);r.page.cancelHqProductPicker();assert.deepEqual(r.page.data.hqProductIds,[]);
+  r.page.openHqProductPicker();tap("7");tap("2");await r.page.confirmHqProductPicker();assert.deepEqual(queries,[{page:1,ids:["2","7"]}]);assert.equal(r.page.data.hqProductLabel,"已选 2 个项目");assert.equal(r.page.data.hqProductScopeLabel,"甲项目、乙项目（已封存）");
+  r.page.openHqProductPicker();tap("7");tap("2");await r.page.confirmHqProductPicker();assert.match(r.page.data.hqProductDraftError,/请选择/);assert.equal(queries.length,1);
+  tap("");await r.page.confirmHqProductPicker();assert.deepEqual(queries.at(-1),{page:1,ids:[]});
+});
+
+test("ranking multi-project requests reject a stale or legacy all-project response",async()=>{
+  let echo=false;const r=parentFixture(async(_a,p)=>({ranking:{dimension:p.dimension,rankingMetric:p.rankingMetric,productId:"",...(echo?{productIds:["7","2"]}:{}),rows:[],total:0,pageNumber:p.pageNumber,pageSize:10,totalPages:1}}));
+  Object.assign(r.page.data,{hqProductIds:["2","7"],hqProductId:"",loading:false});await r.page.loadHqRanking(1);assert.match(r.page.data.hqRankingError,/范围未确认/);assert.deepEqual(clone(r.calls.at(-1).payload.productIds),["2","7"]);
+  echo=true;await r.page.retryHqRanking();assert.equal(r.page.data.hqRankingError,"");
+});
+
+test("PDF captures the complete selected project set and names before asynchronous reads",async()=>{
+  const wait=deferred();const r=parentFixture(async(_a,p)=>p.mode==="overview"?wait.promise:p.mode==="product-summary"?summary(projects):{ranking:{dimension:p.dimension,rankingMetric:p.rankingMetric,productIds:p.productIds,rows:[],total:0,pageNumber:1,pageSize:500,totalPages:1}});
+  Object.assign(r.page.data,{loading:false,hqProductIds:["2","7"],hqProductScopeLabel:"甲项目、乙项目"});const pending=r.page.exportHqRanking();r.page.data.hqProductIds=["99"];r.page.data.hqProductScopeLabel="其他项目";wait.resolve({totals});await pending;
+  assert(r.report);assert.equal(r.report.productLabel,"甲项目、乙项目");assert.deepEqual(clone(r.calls.find(c=>c.payload.mode==="ranking").payload.productIds),["2","7"]);
+});

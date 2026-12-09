@@ -3,6 +3,7 @@
   "enablePullDownRefresh": false,
   "backgroundColor": "#f3ede2",
   "usingComponents": {
-    "project-summary": "../../components/project-summary/index"
+    "project-summary": "../../components/project-summary/index",
+    "hq-business-dashboard": "../../components/hq-business-dashboard/index"
   }
 }

@@ -208,6 +208,15 @@
 .ranking-page-jump button, .hq-ranking-pagination > button { min-width: 108rpx; }
 .ranking-retry { grid-column: 1 / -1; justify-self: center; }
 .safe-bottom { height: calc(24rpx + env(safe-area-inset-bottom)); }
+.hq-dashboard-pane { min-width: 0; }
+.hq-dashboard-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6rpx; padding: 8rpx; margin-bottom: 24rpx; box-sizing: border-box; border: 1rpx solid #dfcfb4; border-radius: 22rpx; background: #eee3d2; }
+.hq-dashboard-tab { width: 100% !important; min-width: 0; min-height: 84rpx; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0 12rpx; box-sizing: border-box; border: 0; border-radius: 15rpx; color: #6f6457; background: transparent; font-size: 26rpx; font-weight: 600; line-height: 1; white-space: nowrap; }
+.hq-dashboard-tab::after { border: 0; }
+.hq-dashboard-tab.active { color: #fffdf8; background: #80602c; }
+@media (min-width: 700px) {
+  .hq-dashboard-tabs { gap: 6px; padding: 5px; margin-bottom: 16px; border-width: 1px; border-radius: 14px; }
+  .hq-dashboard-tab { min-height: 46px; padding: 0 12px; border-radius: 10px; font-size: 15px; }
+}
 
 @media (max-width: 360px) {
   .workspace-main, .role-teacher .workspace-main { width: calc(100% - 32rpx); }
@@ -437,3 +446,21 @@
 .review-nav-dot { position: absolute; top: -3px; right: -9px; width: 8px; height: 8px; border-radius: 50%; background: #c83d38; }
 .review-popover .popover-grid > view { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .review-menu-count { flex: none; min-width: 22px; height: 22px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; border-radius: 12px; background: #c83d38; color: #fff; font-size: 14px; line-height: 1; }
+
+.hq-product-select{display:flex;align-items:center;justify-content:space-between;gap:16rpx;box-sizing:border-box;}
+.hq-product-select .picker-value{min-width:0;flex:1;}
+.hq-select-arrow{flex:none;line-height:1;}
+.hq-project-backdrop{position:fixed;inset:0;z-index:120;background:rgba(36,29,21,.42);display:flex;align-items:center;justify-content:center;padding:28rpx;box-sizing:border-box;}
+.hq-project-dialog{width:100%;max-width:640px;max-height:82vh;box-sizing:border-box;padding:32rpx;background:#fffaf2;border:1rpx solid #dec9a6;border-radius:24rpx;display:flex;flex-direction:column;gap:20rpx;}
+.hq-project-title{font-size:32rpx;font-weight:700;text-align:center;}
+.hq-project-help{font-size:24rpx;color:#8b7e6c;text-align:center;}
+.hq-project-options{min-height:0;height:48vh;width:100%;box-sizing:border-box;}
+.hq-project-option{display:flex;align-items:center;gap:20rpx;min-height:88rpx;padding:16rpx 8rpx;box-sizing:border-box;border-bottom:1rpx solid #eadcc6;}
+.hq-project-check{width:36rpx;height:36rpx;flex:none;border:2rpx solid #bda57a;border-radius:8rpx;background:white;display:flex;align-items:center;justify-content:center;font-size:26rpx;line-height:1;box-sizing:border-box;}
+.hq-project-check.selected{background:#80602c;border-color:#80602c;color:white;}
+.hq-project-name{min-width:0;flex:1;font-size:28rpx;line-height:1.5;word-break:break-all;}
+.hq-project-error{font-size:24rpx;color:#a23b2b;text-align:center;}
+.hq-project-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20rpx;}
+.hq-project-actions button{width:100%;min-width:0;height:80rpx;margin:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;line-height:1;font-size:28rpx;border:1rpx solid #d8c29c;border-radius:14rpx;background:white;color:#4e3d29;}
+.hq-project-actions .primary{background:#80602c;color:white;}
+@media(min-width:700px){.hq-project-dialog{padding:24px;gap:16px;border-radius:18px;}.hq-project-title{font-size:20px;}.hq-project-help,.hq-project-error{font-size:14px;}.hq-project-option{min-height:52px;padding:12px 4px;gap:14px;}.hq-project-check{width:24px;height:24px;font-size:18px;border-width:1px;}.hq-project-name{font-size:16px;}.hq-project-actions{gap:16px;}.hq-project-actions button{height:46px;font-size:16px;border-radius:10px;}}

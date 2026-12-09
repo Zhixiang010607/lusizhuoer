@@ -1,10 +1,12 @@
 # staffAccount 云函数
 
+2026-12-09 **v109** 增加总部多个项目合计排名，只改变已授权总部只读统计参数和查询。旧单项目请求及团队看板兼容；无SQL迁移，不改项目配置、设备协议、魔法柔肤、短信发送或两个Timer。升级只原地部署本函数并核对health v109、九个根文件回下载，再上传小程序0.3.73；不重传其余函数。以下日期段落均为历史记录。
+
 2026-11-28 **v108** 仅增加短信Timer身份诊断。保持原TRIGGER_SRC／函数名／触发器名／事件时间校验、SDK身份读取和非空UID否决，保留月度额度路径原行为。不修订权限或SQL，不新建发送入口、不发送验收短信、不修改接收偏好。SDK 3.18.3的getUserInfo每次读取运行时上下文，不能把缓存auth对象当作缓存UID；诊断用于区分当次身份来源，不作为绕过鉴权的依据。部署验证状态见docs/reviews/2026-11-28-review-sms-delivery-audit.md。
 
 诊断仅在短信路径通过现有Timer外层校验后执行：记录固定决策枚举、SDK／process.env／当前context中UID是否存在、来源／函数／环境匹配布尔值、context格式和事件时间有效性／两分钟内标记。绝不输出UID、手机号、request_id、任意action值、环境值、凭据或完整事件；日志失败不改变原鉴权决定。允许和拒绝仍按同一个原SDK UID判断，context字段只用于观察、绝不覆盖或授权。
 
-097已于2026-11-28备份启用；签名、四模板、套餐、通知报备及无数量频控已由控制台确认，Auth验证码使用独立default通道。此次不重跑094—097，不改总开关或四类偏好。仅原地部署`staffAccount-v108.zip`，核对health v108和全部九个根文件回下载；保留两个Timer、运行时和环境变量，不重传其他函数或客户端。取得新证据前，不宣称四类真实业务端到端或手机送达通过。
+097已于2026-11-28备份启用；签名、四模板、套餐、通知报备及无数量频控已由控制台确认，Auth验证码使用独立default通道。此次不重跑094—097，不改总开关或四类偏好。当时仅原地部署`staffAccount-v108.zip`，核对health v108和全部九个根文件回下载；保留两个Timer、运行时和环境变量，不重传其他函数或客户端。取得新证据前，不宣称四类真实业务端到端或手机送达通过。
 
 2026-11-23 新增项目自动沿用 HC-08：当前联动为 `faceRecognition v146`、`verificationPhoto v14`、`staffAccount v107`、`teacherCreate v9`、`customerRating v10`。从已验收 v145 升级只部署 faceRecognition v146，再更新小程序；无新增 SQL，不重跑历史迁移，不重新上传其余四个函数，不改运行时、环境变量或业务权限。源码包不代表已经部署。以下旧日期的说明是历史功能记录，不是本次升级步骤。
 
@@ -12,7 +14,7 @@
 
 历史v107发布说明（开关与签名状态已被下述2026-11-28记录取代）：096已按完整备份门禁执行并验收，本版不再执行SQL。原地部署 staffAccount v107，核对运行时及所有根文件回下载。仅本函数有代码变更，不重传其他函数、Web或小程序；发送总开关保持关闭，签名可用、执行角色权限和实际收信验收完成前不能宣称短信上线。094／095已执行，不重复。
 
-当前版本：`v108`
+当前版本：`v109`
 
 本版只读导出：产品查询同时包含购买和充值赠送；总部及当前有效组长的每日考勤／日报读取支持 exportAll=true，单次最多1000条，组长仍仅限当前分配成员。日报在同一条查询读取正文，避免逐人请求；产品按来源＋明细行识别，不按父工单合并。无新 SQL。
 
@@ -119,6 +121,10 @@ Saga，不保留旧发布兼容入口，也不读取或写入 `teacher_face_oper
 
 非老师能力包括会话与总部引导、门店建档和账号管理、项目与回执模板、独立产品主档、审核队列、人员密码和状态、总部统计，以及运营身份下线维护。
 
+## 总部多个项目汇总排名（v109）
+
+`getHqDashboard({ mode: "ranking", productIds: [...] })` 支持最多 500 个真实项目 ID，去重后先按所选项目集合过滤已通过业务，再合计四类次数并按所选指标统一排序。空列表代表全部项目；单项列表代表只统计该项目。项目过滤同时覆盖充值、退费、正常／补录核销和体验，分页校正、排名合计和导出分页使用同一范围。响应回显规范化的 `productIds`，客户端需核对后展示，避免旧服务忽略多选而显示全部项目。旧 `productId` 单选请求继续兼容；若同时提供两个字段则必须为一致的单项范围。团队看板仍保留原接口。无数据库迁移，不改变任何项目配置或设备指令。
+
 ## 项目与产品边界
 
 `v81` 将两个概念明确分开：
@@ -187,7 +193,7 @@ Saga，不保留旧发布兼容入口，也不读取或写入 `teacher_face_oper
 
 ## 部署与验收
 
-上传包文件名必须为 `staffAccount-v108.zip`。ZIP 根目录直接包含：
+上传包文件名必须为 `staffAccount-v109.zip`。ZIP 根目录直接包含：
 
 ```text
 index.js
@@ -201,12 +207,12 @@ package.json
 README.md
 ```
 
-不得在 ZIP 中再套 `staffAccount/` 目录。平台按根目录 `package.json` 安装依赖；交付前必须回读 ZIP 根目录的 `README.md`，确认其显示当前版本 `v108`，并确认 ZIP 内 `index.js` 的运行时版本同样为 `v108`。
+不得在 ZIP 中再套 `staffAccount/` 目录。平台按根目录 `package.json` 安装依赖；交付前必须回读 ZIP 根目录的 `README.md`，确认其显示当前版本 `v109`，并确认 ZIP 内 `index.js` 的运行时版本同样为 `v109`。
 
 历史首次升级切换顺序（2026-11-28 v108诊断包不重跑以下SQL、不重发其他函数或客户端）：
 
 1. 在 CloudBase 身份源中配置类型 `WX_MICRO_APP` 并绑定正确小程序 AppID；设置 `On=TRUE`、`AutoSignInWhenPhoneNumberMatch=TRUE`、`TransparentMode=FALSE`、`ReuseUserId=FALSE`，同时保留现有手机号＋密码登录方式。全托管持久身份模式可能固定回显 `AutoSignUpWithProviderUser=TRUE`；这只建立 Auth 身份，业务会话仍只认既有 UID 映射，未绑定身份必须拒绝。
-2. 核对既有迁移 060—090 已执行，不重复执行历史破坏性迁移。完整备份后执行并验收 [091 组长迁移](../../database/cloudbase-console/091-README.md)，再部署 v107。091 不删除或改写现有人员及业务记录，也不自动任命任何老师。既有培训私有桶 `training-materials` 保持原配置。打包上传 `staffAccount-v108.zip`，使用 Node.js 20，保留上述环境变量和已登录非匿名用户安全规则。v81 的精确充值工单详情和统一产品查询继续读取 061 中不可变的赠品明细，并通过 062 的独立函数审核产品购买单。
+2. 核对既有迁移 060—090 已执行，不重复执行历史破坏性迁移。完整备份后执行并验收 [091 组长迁移](../../database/cloudbase-console/091-README.md)，再部署 v107。091 不删除或改写现有人员及业务记录，也不自动任命任何老师。既有培训私有桶 `training-materials` 保持原配置。打包上传 `staffAccount-v109.zip`，使用 Node.js 20，保留上述环境变量和已登录非匿名用户安全规则。v81 的精确充值工单详情和统一产品查询继续读取 061 中不可变的赠品明细，并通过 062 的独立函数审核产品购买单。
 3. 联动部署 `customerRating v10`，保留 `verificationPhoto v14`、`teacherCreate v9` 及其私有桶、密钥和定时任务；本轮客户运营补充包含组长本人，并新增组长专用评价只读接口；照片与老师创建函数无需重复部署。`staffAccount v107` 不签发或写入客户评价。
 4. 删除 `staffAccount` 上的旧人脸补偿 Timer，只保留月度额度 Timer。
 5. 部署后先调用 `{ "action": "health" }`，确认版本和配置就绪；再分别用现有已登录会话和微信手机号授权后的会话调用无参数 `{ "action": "session" }`，确认返回的 UID、角色和门店与旧密码账号完全一致。
@@ -217,7 +223,7 @@ README.md
 ```json
 {
   "ok": true,
-  "version": "v108",
+  "version": "v109",
   "managerNodeInstalled": true,
   "teacherExperienceResetTimerTriggerName": "reset-teacher-experience-quotas-monthly",
   "teacherCreationService": "teacherCreate"

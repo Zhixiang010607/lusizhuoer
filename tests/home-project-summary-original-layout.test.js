@@ -12,7 +12,9 @@ test("Mini Program home summary fully expands the original five-column table wit
   assert.match(web, /hq-project-summary-total/);
   assert.doesNotMatch(web, /序号|跳至第|productSummaryPageInput|productSummaryJump/);
   const home = read("miniprogram-app/miniprogram/pages/home/index.wxml");
-  const mini = home.split('<view class="web-panel hq-project-summary-panel">')[1].split('<view class="web-panel ranking-panel">')[0];
+  const hqBusiness = read("miniprogram-app/miniprogram/components/hq-business-dashboard/index.wxml");
+  const mini = hqBusiness.split('<view class="web-panel hq-project-summary-panel">')[1].split('<view class="web-panel business-panel">')[0];
+  assert.match(home, /<hq-business-dashboard id="hqBusinessDashboard"/);
   assert.match(mini, /<project-summary id="hq-project-summary"/);
   assert.doesNotMatch(mini, /list-row-number|跳至第|jumpHqProductSummaryPage/);
   assert.doesNotMatch(mini, /hq-project-summary-pagination|上一页|下一页|跳至/);

@@ -59,14 +59,14 @@ test("HQ home exposes the complete web mobile rail and isolated ranking interact
   assert.match(wxml, /排名对象/);
   assert.match(wxml, /排序指标/);
   assert.match(wxml, /项目范围/);
-  const hqFilterCard = wxml.slice(wxml.indexOf('<view class="web-panel hq-filters">'), wxml.indexOf('<view class="web-panel hq-project-summary-panel">'));
+  const hqFilterCard = wxml.slice(wxml.indexOf('<view class="web-panel hq-filters">'), wxml.indexOf('<view class="web-panel ranking-panel">'));
   assert.ok(hqFilterCard.indexOf("时间周期") < hqFilterCard.indexOf("排名对象")
     && hqFilterCard.indexOf("排名对象") < hqFilterCard.indexOf("项目范围")
     && hqFilterCard.indexOf("项目范围") < hqFilterCard.indexOf("排序指标"),
   "time, ranking object, project scope, and sorting metric must stay together in their exact query order");
   assert.match(js, /hqPeriod:\s*"TODAY", hqPeriodIndex:\s*0/,
     "HQ first entry must default to today");
-  assert.match(js, /resetHqRange\(\)[\s\S]*hqPeriod:\s*"TODAY"[\s\S]*hqDimension:\s*"store"[\s\S]*hqProductId:\s*""[\s\S]*hqRankingMetric:\s*"recharge"/,
+  assert.match(js, /resetHqRange\(\)[\s\S]*hqPeriod:\s*"TODAY"[\s\S]*hqDimension:\s*"store"[\s\S]*hqProjectSelection\(this.data.hqProducts, \[\]\)[\s\S]*hqRankingMetric:\s*"recharge"/,
     "HQ reset must restore today, store, all products, and recharge");
   assert.equal(dashboard.HQ_PERIOD_OPTIONS[0].value, "TODAY");
   assert.deepEqual(dashboard.HQ_PERIOD_OPTIONS, dashboard.RANGE_OPTIONS,
@@ -76,8 +76,8 @@ test("HQ home exposes the complete web mobile rail and isolated ranking interact
     "HQ all-time selection must use the dedicated server contract rather than a fake one-year range");
   assert.match(wxml, /class="hq-dimension-tabs"/);
   assert.match(wxml, /class="hq-ranking-list"/);
-  assert.match(wxml, /项目汇总/);
-  assert.match(wxml, /当前时间范围内的全部项目/);
+  assert.match(wxml, /hq-business-dashboard id="hqBusinessDashboard"/);
+  assert.match(read("components", "hq-business-dashboard", "index.wxml"), /业务汇总/);
   for (const label of ["项目", "充值", "核销", "体验", "退费", "合计"]) assert.match(wxml + read("components", "project-summary", "index.wxml"), new RegExp(label));
   assert.doesNotMatch(wxml, /previousHqProductSummaryPage|nextHqProductSummaryPage|hq-project-summary-pagination/);
   assert.match(js, /dashboard\.readAllProjectSummaryPages/,

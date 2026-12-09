@@ -1,0 +1,176 @@
+{
+  "fullRegressionPassed": 922,
+  "nativeProfileCount": 9,
+  "nativeDevices": [
+    {
+      "width": 1024,
+      "height": 1366,
+      "checks": [
+        {
+          "allProjects": 18,
+          "recordsPerPage": 10,
+          "allFourTypes": true,
+          "independentFilters": true,
+          "multiProjectRanking": true,
+          "serverPagination": true,
+          "emptyAndError": true,
+          "noProductionWrites": true,
+          "recordHeight": 566
+        }
+      ]
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "checks": [
+        {
+          "allProjects": 18,
+          "recordsPerPage": 10,
+          "allFourTypes": true,
+          "independentFilters": true,
+          "multiProjectRanking": true,
+          "serverPagination": true,
+          "emptyAndError": true,
+          "noProductionWrites": true,
+          "recordHeight": 566
+        }
+      ]
+    },
+    {
+      "width": 1112,
+      "height": 834,
+      "checks": [
+        {
+          "allProjects": 18,
+          "recordsPerPage": 10,
+          "allFourTypes": true,
+          "independentFilters": true,
+          "multiProjectRanking": true,
+          "serverPagination": true,
+          "emptyAndError": true,
+          "noProductionWrites": true,
+          "recordHeight": 566
+        }
+      ]
+    },
+    {
+      "width": 1366,
+      "height": 1024,
+      "checks": [
+        {
+          "allProjects": 18,
+          "recordsPerPage": 10,
+          "allFourTypes": true,
+          "independentFilters": true,
+          "multiProjectRanking": true,
+          "serverPagination": true,
+          "emptyAndError": true,
+          "noProductionWrites": true,
+          "recordHeight": 566
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "checks": [
+        {
+          "allProjects": 18,
+          "recordsPerPage": 10,
+          "allFourTypes": true,
+          "independentFilters": true,
+          "multiProjectRanking": true,
+          "serverPagination": true,
+          "emptyAndError": true,
+          "noProductionWrites": true,
+          "recordHeight": 327
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "checks": [
+        {
+          "allProjects": 18,
+          "recordsPerPage": 10,
+          "allFourTypes": true,
+          "independentFilters": true,
+          "multiProjectRanking": true,
+          "serverPagination": true,
+          "emptyAndError": true,
+          "noProductionWrites": true,
+          "recordHeight": 403
+        }
+      ]
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "checks": [
+        {
+          "allProjects": 18,
+          "recordsPerPage": 10,
+          "allFourTypes": true,
+          "independentFilters": true,
+          "multiProjectRanking": true,
+          "serverPagination": true,
+          "emptyAndError": true,
+          "noProductionWrites": true,
+          "recordHeight": 446
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "checks": [
+        {
+          "allProjects": 18,
+          "recordsPerPage": 10,
+          "allFourTypes": true,
+          "independentFilters": true,
+          "multiProjectRanking": true,
+          "serverPagination": true,
+          "emptyAndError": true,
+          "noProductionWrites": true,
+          "recordHeight": 566
+        }
+      ]
+    },
+    {
+      "width": 834,
+      "height": 1112,
+      "checks": [
+        {
+          "allProjects": 18,
+          "recordsPerPage": 10,
+          "allFourTypes": true,
+          "independentFilters": true,
+          "multiProjectRanking": true,
+          "serverPagination": true,
+          "emptyAndError": true,
+          "noProductionWrites": true,
+          "recordHeight": 566
+        }
+      ]
+    }
+  ],
+  "originalProtectedFileCount": 916,
+  "unchangedOriginalProtectedFileCount": 908,
+  "intentionallyChangedProtectedFiles": [
+    "cloudfunctions/customerRating/README.md",
+    "cloudfunctions/faceRecognition/README.md",
+    "cloudfunctions/staffAccount/README.md",
+    "cloudfunctions/staffAccount/index.js",
+    "cloudfunctions/staffAccount/package-lock.json",
+    "cloudfunctions/staffAccount/package.json",
+    "cloudfunctions/teacherCreate/README.md",
+    "cloudfunctions/verificationPhoto/README.md"
+  ],
+  "productionDatabaseWrites": 0,
+  "magicConfigurationOrBleChanged": false,
+  "backendVersion": "v109",
+  "developmentVersion": "0.3.73",
+  "deploymentComplete": false
+}

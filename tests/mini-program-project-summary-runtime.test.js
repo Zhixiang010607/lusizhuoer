@@ -32,7 +32,8 @@ test('headquarters, store, and teacher summaries share the centered native compo
   const storeConfig = fs.readFileSync(path.join(repo, 'miniprogram-app/miniprogram/pages/store-detail/index.json'), 'utf8');
   const style = fs.readFileSync(path.join(root, 'index.wxss'), 'utf8');
   assert.match(home, /<project-summary id="role-project-summary"/);
-  assert.match(home, /<project-summary id="hq-project-summary"/);
+  assert.match(home, /<hq-business-dashboard id="hqBusinessDashboard"/);
+  assert.match(fs.readFileSync(path.join(repo, 'miniprogram-app/miniprogram/components/hq-business-dashboard/index.wxml'), 'utf8'), /<project-summary id="hq-project-summary"/);
   assert.match(store, /<project-summary id="store-project-summary"/);
   assert.match(storeConfig, /"project-summary":\s*"\.\.\/\.\.\/components\/project-summary\/index"/);
   assert.match(style, /\.summary-row > \.summary-name\s*\{[^}]*text-align:\s*center;/s);

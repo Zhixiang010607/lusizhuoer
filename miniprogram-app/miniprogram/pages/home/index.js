@@ -95,11 +95,27 @@ function hqChart(source, dimension, title, badge, rankingMetric = "recharge") {
   });
   return { dimension, title, badge, rankingMetric, rows, axis: chart.axis };
 }
-function hqRankingMatches(ranking, dimension, rankingMetric, productId) {
-  return String(ranking?.dimension || "") === dimension
-    && String(ranking?.rankingMetric || "") === rankingMetric
-    && String(ranking?.productId || "") === String(productId || "");
+function canonicalProductIds(ids = []) {
+  return [...new Set(ids.map(String))].sort((a, b) => Number(a) - Number(b));
 }
+function hqSelectedProductIds(data) {
+  return canonicalProductIds(data.hqProductIds?.length ? data.hqProductIds : (data.hqProductId ? [data.hqProductId] : []));
+}
+function hqRankingMatches(ranking, dimension, rankingMetric, productId, productIds = productId ? [productId] : []) {
+  if (String(ranking?.dimension || "") !== dimension || String(ranking?.rankingMetric || "") !== rankingMetric) return false;
+  if (Array.isArray(ranking.productIds)) return JSON.stringify(canonicalProductIds(ranking.productIds)) === JSON.stringify(productIds);
+  return productIds.length <= 1 && String(ranking?.productId || "") === String(productId || "");
+}
+function hqProjectSelection(products, ids) {
+  const labels = ids.map(id => products.find(p => p.id === id)?.label || `项目 ${id}`);
+  return {
+    hqProductIds: ids, hqProductId: ids.length === 1 ? ids[0] : "",
+    hqProductIndex: ids.length === 1 ? Math.max(0, products.findIndex(p => p.id === ids[0])) : 0,
+    hqProductLabel: ids.length > 1 ? `已选 ${ids.length} 个项目` : (labels[0] || "全部项目"),
+    hqProductScopeLabel: labels.join("、") || "全部项目"
+  };
+}
+
 function hqProductSummaryRows(items = []) {
   return (Array.isArray(items) ? items : []).map((row) => ({
     productId: String(row.entityId || row.entity_id || row.productId || ""),
@@ -152,6 +168,7 @@ Page({
     businessPage: pageView({}), businessPageInput: "1", businessScrollLeft: 0, summaryScrollLeft: 0, businessLoading: false,
     activeCustomers: customerView(dashboard.customerGroup()), archivedCustomers: customerView(dashboard.customerGroup()),
     activeCustomerScrollLeft: 0, archivedCustomerScrollLeft: 0, customerStatus: "ACTIVE",
+    hqDashboardTab: "business",
     hqPeriodOptions: dashboard.HQ_PERIOD_OPTIONS, hqPeriodLabels: dashboard.HQ_PERIOD_OPTIONS.map((item) => item.label),
     hqPeriod: "TODAY", hqPeriodIndex: 0, hqStart: "", hqEnd: "",
     hqMetrics: [], hqCharts: [], hqDimensions: DIMENSIONS,
@@ -160,7 +177,8 @@ Page({
     hqDimensionLabels: DIMENSIONS.map((item) => item.label), hqDimension: "store", hqDimensionIndex: 0,
     hqRankingMetrics: RANKING_METRICS, hqRankingMetricLabels: RANKING_METRICS.map((item) => item.label),
     hqRankingMetric: "recharge", hqRankingMetricIndex: 0,
-    hqProducts: [{ id: "", label: "全部项目" }], hqProductLabels: ["全部项目"], hqProductId: "", hqProductIndex: 0,
+    hqProducts: [{ id: "", label: "全部项目" }], hqProductLabels: ["全部项目"], hqProductId: "", hqProductIndex: 0, hqProductIds: [], hqProductLabel: "全部项目", hqProductScopeLabel: "全部项目",
+    hqProductPickerOpen: false, hqProductDraftIds: [], hqProductDraftAll: true, hqProductDraftOptions: [], hqProductDraftError: "",
     ...rankingView([]), hqRankingPage: pageView({ pageSize: RANKING_PAGE_SIZE }), hqRankingInput: "1", hqRankingScrollLeft: 0,
     hqRankingLoading: false, hqRankingError: "", hqExporting: false, hqLoadedAt: "—"
   },
@@ -185,7 +203,14 @@ Page({
       ? reviewNotifications.subscribe(state => this.onReviewNotificationUpdate({ detail: state })) : null;
     if (session.role === "teacher") { this.loadTeamAccess(startupEpoch); this.loadTeacherHome(); }
     else if (session.role === "store") this.loadStoreHome();
-    else this.loadHqHome();
+    else if (this.data.hqDashboardTab === "ranking") {
+      this._hqBusinessRefreshPending = true;
+      this.loadHqHome();
+    }
+    else {
+      this.setData({ loading: false });
+      this.selectComponent("#hqBusinessDashboard")?.refresh();
+    }
   },
 
   onUnload() {
@@ -436,7 +461,8 @@ Page({
     this._hqRankingRetryPage = pageNumber;
     const dimension = this.data.hqDimension;
     const rankingMetric = this.data.hqRankingMetric;
-    const productId = this.data.hqProductId;
+    const productIds = hqSelectedProductIds(this.data);
+    const productId = productIds.length === 1 ? productIds[0] : "";
     const range = dashboard.hqRange(this.data.hqPeriod, { startDate: this.data.hqStart, endDate: this.data.hqEnd });
     const summaryRange = hqRangePayload(this.data.hqPeriod, range);
     this.setData({
@@ -450,7 +476,7 @@ Page({
     const [overviewResult, rankingResult, productResult, productSummaryResult] = await Promise.allSettled([
       callStaff("getHqDashboard", { mode: "overview", ...hqRangePayload(this.data.hqPeriod, range) }),
       callStaff("getHqDashboard", {
-        mode: "ranking", dimension, rankingMetric, productId, pageNumber, pageSize: RANKING_PAGE_SIZE,
+        mode: "ranking", dimension, rankingMetric, productId, productIds, pageNumber, pageSize: RANKING_PAGE_SIZE,
         ...hqRangePayload(this.data.hqPeriod, range)
       }),
       callStaff("listProducts"),
@@ -497,15 +523,13 @@ Page({
       })).filter((item) => item.id)];
       changes.hqProducts = products;
       changes.hqProductLabels = products.map((item) => item.label);
-      const selectedProductIndex = Math.max(0, products.findIndex((item) => item.id === productId));
-      changes.hqProductIndex = selectedProductIndex;
-      changes.hqProductId = products[selectedProductIndex]?.id || "";
+      Object.assign(changes, hqProjectSelection(products, productIds));
     }
     const currentRankingRequest = rankingRequestEpoch === this._hqRankingRequestEpoch
-      && dimension === this.data.hqDimension && rankingMetric === this.data.hqRankingMetric && productId === this.data.hqProductId;
+      && dimension === this.data.hqDimension && rankingMetric === this.data.hqRankingMetric && JSON.stringify(productIds) === JSON.stringify(hqSelectedProductIds(this.data));
     if (currentRankingRequest) changes.hqRankingLoading = false;
     if (currentRankingRequest && rankingResult.status === "fulfilled"
-      && hqRankingMatches(rankingResult.value.ranking, dimension, rankingMetric, productId)) {
+      && hqRankingMatches(rankingResult.value.ranking, dimension, rankingMetric, productId, productIds)) {
       const ranking = rankingResult.value.ranking || {};
       const rows = dashboard.hqRows(ranking.rows, dimension);
       Object.assign(changes, rankingView(rows.map((row, index) => ({
@@ -522,7 +546,7 @@ Page({
     } else if (currentRankingRequest) {
       changes.hqRankingError = rankingResult.status === "rejected"
         ? rankingResult.reason?.message || "总部排名读取失败，请单独重试"
-        : "总部排名服务版本过旧，请先部署 staffAccount v76";
+        : "排名项目范围未确认，请更新服务后重新读取";
     }
     const message = overviewResult.status === "rejected"
       ? overviewResult.reason?.message || "总部首页读取失败"
@@ -531,13 +555,31 @@ Page({
     this.setData(changes);
   },
 
+  selectHqDashboardTab(event) {
+    const tab = String(event.currentTarget.dataset.tab || "");
+    if (this.data.session.role !== "hq" || !["business", "ranking"].includes(tab)
+      || tab === this.data.hqDashboardTab || this.data.hqExporting) return;
+    this.closeMenus({ hqDashboardTab: tab, message: "", error: false });
+    wx.pageScrollTo({ scrollTop: 0, duration: 0 });
+    if (tab === "ranking" && !this._hqRankingOpened) {
+      this._hqRankingOpened = true;
+      return this.loadHqHome();
+    }
+    if (tab === "business") this.selectComponent("#hqBusinessDashboard")?.reveal?.();
+    if (tab === "business" && this._hqBusinessRefreshPending) {
+      this._hqBusinessRefreshPending = false;
+      return this.selectComponent("#hqBusinessDashboard")?.refresh();
+    }
+  },
+
   async loadHqRanking(pageNumber = 1) {
     const requestEpoch = Number(this._hqRankingRequestEpoch || 0) + 1;
     this._hqRankingRequestEpoch = requestEpoch;
     this._hqRankingRetryPage = pageNumber;
     const dimension = this.data.hqDimension;
     const rankingMetric = this.data.hqRankingMetric;
-    const productId = this.data.hqProductId;
+    const productIds = hqSelectedProductIds(this.data);
+    const productId = productIds.length === 1 ? productIds[0] : "";
     const range = dashboard.hqRange(this.data.hqPeriod, { startDate: this.data.hqStart, endDate: this.data.hqEnd });
     if (this.data.hqPeriod !== "ALL"
       && (!range.startDate || !range.endDate || range.startDate > range.endDate || dashboard.rangeDays(range.startDate, range.endDate) > 366)) {
@@ -554,14 +596,14 @@ Page({
     });
     try {
       const value = await callStaff("getHqDashboard", {
-        mode: "ranking", dimension, rankingMetric, productId, pageNumber, pageSize: RANKING_PAGE_SIZE,
+        mode: "ranking", dimension, rankingMetric, productId, productIds, pageNumber, pageSize: RANKING_PAGE_SIZE,
         ...hqRangePayload(this.data.hqPeriod, range)
       });
       if (requestEpoch !== this._hqRankingRequestEpoch || dimension !== this.data.hqDimension
-        || rankingMetric !== this.data.hqRankingMetric || productId !== this.data.hqProductId) return;
+        || rankingMetric !== this.data.hqRankingMetric || JSON.stringify(productIds) !== JSON.stringify(hqSelectedProductIds(this.data))) return;
       const ranking = value.ranking || {};
-      if (!hqRankingMatches(ranking, dimension, rankingMetric, productId)) {
-        throw new Error("总部排名服务版本过旧，请先部署 staffAccount v76");
+      if (!hqRankingMatches(ranking, dimension, rankingMetric, productId, productIds)) {
+        throw new Error("排名项目范围未确认，请更新服务后重新读取");
       }
       const rows = dashboard.hqRows(ranking.rows, dimension);
       const page = pageView({ total: ranking.total, page: ranking.pageNumber, pageSize: ranking.pageSize, totalPages: ranking.totalPages });
@@ -576,12 +618,12 @@ Page({
       if (page.page === 1) this.setData({ hqCharts: [hqChart(ranking.rows, dimension, "分类统计", DIMENSIONS[this.data.hqDimensionIndex]?.label || "分类", rankingMetric)] });
     } catch (error) {
       if (requestEpoch === this._hqRankingRequestEpoch && dimension === this.data.hqDimension
-        && rankingMetric === this.data.hqRankingMetric && productId === this.data.hqProductId) {
+        && rankingMetric === this.data.hqRankingMetric && JSON.stringify(productIds) === JSON.stringify(hqSelectedProductIds(this.data))) {
         this.setData({ hqRankingError: error.message || "总部排名读取失败，请单独重试" });
       }
     } finally {
       if (requestEpoch === this._hqRankingRequestEpoch && dimension === this.data.hqDimension
-        && rankingMetric === this.data.hqRankingMetric && productId === this.data.hqProductId) {
+        && rankingMetric === this.data.hqRankingMetric && JSON.stringify(productIds) === JSON.stringify(hqSelectedProductIds(this.data))) {
         this.setData({ hqRankingLoading: false });
       }
     }
@@ -750,6 +792,7 @@ Page({
     return this.loadCustomerPage(status, page);
   },
   chooseHqPeriod(event) {
+    if (this.data.hqExporting) return;
     const index = Number(event.detail.value);
     const period = dashboard.HQ_PERIOD_OPTIONS[index]?.value || "TODAY";
     const range = dashboard.hqRange(period, { startDate: this.data.hqStart, endDate: this.data.hqEnd });
@@ -780,7 +823,7 @@ Page({
     this.setData({
       hqPeriod: "TODAY", hqPeriodIndex: 0, hqStart: range.startDate, hqEnd: range.endDate,
       hqDimension: "store", hqDimensionIndex: 0,
-      hqProductId: "", hqProductIndex: 0,
+      ...hqProjectSelection(this.data.hqProducts, []), hqProductPickerOpen: false,
       hqRankingMetric: "recharge", hqRankingMetricIndex: 0
     }, () => this.loadHqHome(1));
   },
@@ -842,7 +885,37 @@ Page({
     if (this.data.hqRankingLoading || this.data.hqExporting) return;
     const index = Number(event.detail.value || 0);
     const product = this.data.hqProducts[index] || this.data.hqProducts[0] || { id: "" };
-    this.setData({ hqProductIndex: index, hqProductId: product.id || "" }, () => this.loadHqRanking(1));
+    this.setData(hqProjectSelection(this.data.hqProducts, product.id ? [product.id] : []), () => this.loadHqRanking(1));
+  },
+  openHqProductPicker() {
+    if (this.data.session?.role !== "hq" || this.data.loading || this.data.hqRankingLoading || this.data.hqExporting) return;
+    const ids = hqSelectedProductIds(this.data);
+    this.setData({ hqProductPickerOpen: true, hqProductDraftIds: ids, hqProductDraftAll: !ids.length,
+      hqProductDraftOptions: this.data.hqProducts.filter(p => p.id).map(p => ({ ...p, selected: ids.includes(p.id) })), hqProductDraftError: "" });
+  },
+  cancelHqProductPicker() { this.setData({ hqProductPickerOpen: false, hqProductDraftError: "" }); },
+  toggleHqDraftProduct(event) {
+    if (!this.data.hqProductPickerOpen) return;
+    const id = String(event.currentTarget.dataset.id || "");
+    if (!id) {
+      this.setData({ hqProductDraftAll: true, hqProductDraftIds: [], hqProductDraftError: "",
+        hqProductDraftOptions: this.data.hqProductDraftOptions.map(p => ({ ...p, selected: false })) });
+      return;
+    }
+    if (!this.data.hqProducts.some(p => p.id === id)) return;
+    const ids = canonicalProductIds(this.data.hqProductDraftIds.includes(id)
+      ? this.data.hqProductDraftIds.filter(x => x !== id) : [...this.data.hqProductDraftIds, id]);
+    this.setData({ hqProductDraftAll: false, hqProductDraftIds: ids, hqProductDraftError: "",
+      hqProductDraftOptions: this.data.hqProductDraftOptions.map(p => ({ ...p, selected: ids.includes(p.id) })) });
+  },
+  confirmHqProductPicker() {
+    if (!this.data.hqProductPickerOpen || this.data.hqRankingLoading || this.data.hqExporting) return;
+    const ids = canonicalProductIds(this.data.hqProductDraftIds);
+    if (!this.data.hqProductDraftAll && !ids.length) { this.setData({ hqProductDraftError: "请选择项目或全部项目" }); return; }
+    if (ids.length > 500) { this.setData({ hqProductDraftError: "单次最多选择 500 个项目" }); return; }
+    const changed = JSON.stringify(ids) !== JSON.stringify(hqSelectedProductIds(this.data));
+    this.setData({ ...hqProjectSelection(this.data.hqProducts, ids), hqProductPickerOpen: false, hqProductDraftError: "" });
+    if (changed) return this.loadHqRanking(1);
   },
   previousHqPage() { if (!this.data.hqRankingPage.previousDisabled) this.loadHqRanking(this.data.hqRankingPage.page - 1); },
   nextHqPage() { if (!this.data.hqRankingPage.nextDisabled) this.loadHqRanking(this.data.hqRankingPage.page + 1); },
@@ -882,13 +955,25 @@ Page({
   noop() {},
   async exportHqRanking() {
     if (this.data.loading || this.data.hqRankingLoading || this.data.hqExporting || this.data.hqRankingError) return;
+    const period = this.data.hqPeriod;
     const range = dashboard.hqRange(this.data.hqPeriod, { startDate: this.data.hqStart, endDate: this.data.hqEnd });
+    if (period !== "ALL" && (!range.startDate || !range.endDate || range.startDate > range.endDate || dashboard.rangeDays(range.startDate, range.endDate) > 366)) {
+      this.setData({ message: "请选择不超过 366 天的有效日期范围", error: true });
+      return;
+    }
+    const reportRange = hqRangePayload(period, range);
     const dimension = this.data.hqDimension;
     const rankingMetric = this.data.hqRankingMetric;
-    const productId = this.data.hqProductId;
+    const productIds = hqSelectedProductIds(this.data);
+    const productId = productIds.length === 1 ? productIds[0] : "";
     const dimensionLabel = this.data.hqDimensionLabels[this.data.hqDimensionIndex] || "分类";
+    const metricLabel = this.data.hqRankingMetricLabels[this.data.hqRankingMetricIndex] || "业务";
+    const productLabel = this.data.hqProductScopeLabel || this.data.hqProductLabels[this.data.hqProductIndex] || "全部项目";
     this.setData({ hqExporting: true, message: "正在读取项目汇总与完整排名…", error: false });
     try {
+      const overview = await callStaff("getHqDashboard", { mode: "overview", ...reportRange });
+      if (!overview?.totals) throw new Error("报表业务合计读取失败，请重新导出");
+      const reportTotals = dashboard.totals(overview.totals);
       const productRows = [];
       let productPageNumber = 1;
       let productTotalPages = 1;
@@ -896,7 +981,7 @@ Page({
         this.setData({ message: `正在读取项目汇总 ${productPageNumber} / ${productTotalPages}…`, error: false });
         const result = await callStaff("getHqDashboard", {
           mode: "product-summary", pageNumber: productPageNumber, pageSize: REPORT_EXPORT_PAGE_SIZE,
-          ...hqRangePayload(this.data.hqPeriod, range)
+          ...reportRange
         });
         const summary = hqProductSummaryView(result);
         if (summary.page.total > REPORT_EXPORT_MAX_ROWS) throw new Error(`项目汇总共有 ${summary.page.total} 项，单次 PDF 最多绘制 ${REPORT_EXPORT_MAX_ROWS} 项`);
@@ -913,13 +998,13 @@ Page({
       do {
         this.setData({ message: `正在读取完整排名 ${pageNumber} / ${totalPages}…`, error: false });
         const result = await callStaff("getHqDashboard", {
-          mode: "ranking", dimension, rankingMetric, productId,
+          mode: "ranking", dimension, rankingMetric, productId, productIds,
           pageNumber, pageSize: REPORT_EXPORT_PAGE_SIZE,
-          ...hqRangePayload(this.data.hqPeriod, range)
+          ...reportRange
         });
         const ranking = result.ranking || {};
-        if (!hqRankingMatches(ranking, dimension, rankingMetric, productId)) {
-          throw new Error("总部排名服务版本过旧，请先部署 staffAccount v76");
+        if (!hqRankingMatches(ranking, dimension, rankingMetric, productId, productIds)) {
+          throw new Error("排名项目范围未确认，请更新服务后重新读取");
         }
         const total = dashboard.count(ranking.total);
         if (total > REPORT_EXPORT_MAX_ROWS) throw new Error(`当前${dimensionLabel}排名共有 ${total} 条；请缩小统计日期范围后再导出（单次最多 ${REPORT_EXPORT_MAX_ROWS} 条）`);
@@ -932,18 +1017,16 @@ Page({
       } while (pageNumber <= totalPages);
 
       this.setData({ message: "正在绘制矢量 PDF…", error: false });
-      const metricLabel = this.data.hqRankingMetricLabels[this.data.hqRankingMetricIndex] || "业务";
-      const productLabel = this.data.hqProductLabels[this.data.hqProductIndex] || "全部项目";
-      const reportStartDate = this.data.hqPeriod === "ALL" ? "最早记录" : range.startDate;
-      const reportEndDate = this.data.hqPeriod === "ALL" ? "今天" : range.endDate;
+      const reportStartDate = period === "ALL" ? "最早记录" : range.startDate;
+      const reportEndDate = period === "ALL" ? "今天" : range.endDate;
       const cjkFontBytes = await hqReport.loadCjkFontBytes();
       const output = hqReport.createReportPdf({
         cjkFontBytes,
         startDate: reportStartDate, endDate: reportEndDate, dimensionLabel,
         metric: rankingMetric, metricLabel, productLabel, generatedAt: reportTimestamp(),
-        productRows, totals: this.data.hqProjectSummaryTotals, rankingRows, rankingTotal
+        productRows, totals: reportTotals, rankingRows, rankingTotal
       });
-      const baseName = hqReport.safeFilename(`露思卓儿总部-${this.data.hqPeriod === "ALL" ? "全部时间" : `${range.startDate}至${range.endDate}`}-${dimensionLabel}-${metricLabel}排名`);
+      const baseName = hqReport.safeFilename(`露思卓儿总部-${period === "ALL" ? "全部时间" : `${range.startDate}至${range.endDate}`}-${dimensionLabel}-${metricLabel}排名`);
       const filePath = `${wx.env.USER_DATA_PATH}/${baseName}.pdf`;
       const bytes = output.bytes;
       const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);

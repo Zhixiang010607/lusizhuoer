@@ -10,7 +10,7 @@ const crypto = require("node:crypto");
 const ROLES = new Set(["hq", "store", "teacher"]);
 // Change this whenever the function contract changes. It is intentionally
 // non-sensitive and lets the CloudBase console confirm the deployed source.
-const FUNCTION_VERSION = "v108";
+const FUNCTION_VERSION = "v109";
 // Keep every synchronous dashboard response well below CloudBase's 6 MB
 // response-body limit.  The overview returns summary metrics and these small
 // chart samples; the ranking endpoint returns one bounded page at a time.
@@ -1271,6 +1271,31 @@ function dashboardRankingRequest(event = {}) {
   };
 }
 
+// HQ accepts a set of project IDs; the team dashboard keeps its legacy contract.
+function hqDashboardRankingRequest(event = {}) {
+  if (!Object.prototype.hasOwnProperty.call(event, "productIds")) {
+    const request = dashboardRankingRequest(event);
+    return { ...request, productIds: request.productId ? [String(request.productId)] : [] };
+  }
+  if (!Array.isArray(event.productIds) || event.productIds.length > 500) {
+    fail("排名项目须为最多 500 项的列表", "BAD_REQUEST");
+  }
+  const productIds = [...new Set(event.productIds.map((value) => {
+    if (!["string", "number"].includes(typeof value) || !/^[1-9]\d*$/.test(String(value))) {
+      fail("排名项目无效", "BAD_REQUEST");
+    }
+    return String(numericId(value, "排名项目"));
+  }))].sort((a, b) => Number(a) - Number(b));
+  const legacyId = String(event.productId || "").trim();
+  if (legacyId && (productIds.length !== 1 || String(numericId(legacyId, "排名项目")) !== productIds[0])) {
+    fail("排名项目范围不一致", "BAD_REQUEST");
+  }
+  return {
+    ...dashboardRankingRequest({ ...event, productId: productIds.length === 1 ? productIds[0] : "" }),
+    productIds
+  };
+}
+
 function dashboardProductSummaryRequest(event = {}) {
   return {
     pageNumber: strictDashboardPositiveInteger(
@@ -1320,8 +1345,9 @@ function hqDashboardDateSql(requestedRange) {
 // classify whether teacher_id has a valid store/teacher source; they never
 // filter an event. Presentation master tables are joined after aggregation, so
 // archive status never removes historical facts from the headquarters totals.
-function hqBusinessEventsCte(startDateSql, endDateSql, productId = null) {
+function hqBusinessEventsCte(startDateSql, endDateSql, productId = null, productIds = []) {
   const productIdSql = productId ? `${productId}::bigint` : "NULL::bigint";
+  const productSetSql = productIds.length ? productIds.map((id) => `${numericId(id, "排名项目")}::bigint`).join(", ") : "";
   return `WITH date_bounds AS (
     SELECT ${startDateSql} AS start_date,
            ${endDateSql} AS end_date
@@ -1354,7 +1380,7 @@ function hqBusinessEventsCte(startDateSql, endDateSql, productId = null) {
         ON submitting_teacher.staff_account_id = submitter.id
      WHERE r.record_status = 'APPROVED'
        AND r.recharge_type IN ('NEW', 'REFUND')
-       AND (${productIdSql} IS NULL OR r.product_id = ${productIdSql})
+       AND ${productSetSql ? `r.product_id IN (${productSetSql})` : `(${productIdSql} IS NULL OR r.product_id = ${productIdSql})`}
        AND r.submitted_at >= b.start_at
        AND r.submitted_at < b.end_at
     UNION ALL
@@ -1380,7 +1406,7 @@ function hqBusinessEventsCte(startDateSql, endDateSql, productId = null) {
         ON submitting_teacher.staff_account_id = submitter.id
      WHERE v.record_status = 'APPROVED'
        AND v.verification_type IN ('NORMAL', 'SUPPLEMENT', 'EXPERIENCE')
-       AND (${productIdSql} IS NULL OR v.product_id = ${productIdSql})
+       AND ${productSetSql ? `v.product_id IN (${productSetSql})` : `(${productIdSql} IS NULL OR v.product_id = ${productIdSql})`}
        AND v.submitted_at >= b.start_at
        AND v.submitted_at < b.end_at
   )`;
@@ -4819,10 +4845,10 @@ function hqDashboardRankingMetricColumn(metric) {
   }[metric] || "recharge_count";
 }
 
-function hqDashboardRankingSql(startDateSql, endDateSql, dimension, rankingMetric, productId, pageSize, pageOffset) {
+function hqDashboardRankingSql(startDateSql, endDateSql, dimension, rankingMetric, productId, pageSize, pageOffset, productIds = []) {
   const projection = hqDashboardRankingProjection(dimension);
   const rankingColumn = hqDashboardRankingMetricColumn(rankingMetric);
-  return `${hqBusinessEventsCte(startDateSql, endDateSql, productId)},
+  return `${hqBusinessEventsCte(startDateSql, endDateSql, productId, productIds)},
     ranked AS (
       ${projection}
     ), ranked_with_totals AS (
@@ -4845,7 +4871,7 @@ function hqDashboardRankingSql(startDateSql, endDateSql, dimension, rankingMetri
 }
 
 async function getHqDashboardRanking(requestedRange, event) {
-  const request = dashboardRankingRequest(event);
+  const request = hqDashboardRankingRequest(event);
   const { startDateSql, endDateSql } = hqDashboardDateSql(requestedRange);
   let rows;
   try {
@@ -4857,7 +4883,8 @@ async function getHqDashboardRanking(requestedRange, event) {
         request.rankingMetric,
         request.productId,
         request.pageSize,
-        (request.pageNumber - 1) * request.pageSize
+        (request.pageNumber - 1) * request.pageSize,
+        request.productIds
       )
     );
   } catch (error) {
@@ -4876,7 +4903,7 @@ async function getHqDashboardRanking(requestedRange, event) {
     let totalRows;
     try {
       totalRows = await executeSql(
-        `${hqBusinessEventsCte(startDateSql, endDateSql, request.productId)},
+        `${hqBusinessEventsCte(startDateSql, endDateSql, request.productId, request.productIds)},
          ranked AS (
            ${hqDashboardRankingProjection(request.dimension)}
          )
@@ -4903,7 +4930,8 @@ async function getHqDashboardRanking(requestedRange, event) {
             request.rankingMetric,
             request.productId,
             request.pageSize,
-            (pageNumber - 1) * request.pageSize
+            (pageNumber - 1) * request.pageSize,
+            request.productIds
           )
         );
       } catch (error) {
@@ -4917,6 +4945,7 @@ async function getHqDashboardRanking(requestedRange, event) {
       dimension: request.dimension,
       rankingMetric: request.rankingMetric,
       productId: request.productId ? String(request.productId) : "",
+      productIds: request.productIds,
       pageNumber,
       pageSize: request.pageSize,
       total,

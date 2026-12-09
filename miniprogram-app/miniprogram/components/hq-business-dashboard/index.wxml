@@ -1,0 +1,35 @@
+<view class="web-panel overview-panel">
+  <view class="panel-heading"><text class="panel-title">时间范围</text><text class="scope-note">汇总与明细共用</text></view>
+  <view class="range-presets">
+    <block wx:for="{{rangeOptions}}" wx:key="value"><button wx:if="{{index < 3}}" class="range-button {{item.active ? 'active' : ''}}" data-preset="{{item.value}}" bindtap="chooseRange">{{item.label}}</button></block>
+    <picker class="range-more" range="{{rangeMoreOptions}}" range-key="label" value="{{rangeMoreIndex}}" bindchange="chooseMoreRange"><view class="range-button {{rangeMoreLabel !== '更多' ? 'active' : ''}}"><text>{{rangeMoreLabel}}</text><text class="range-chevron">⌄</text></view></picker>
+  </view>
+  <view wx:if="{{customRangeVisible}}" class="custom-range">
+    <label class="range-field"><text class="range-field-label">开始日期</text><picker mode="date" value="{{rangeStart}}" bindchange="changeRangeStart"><view class="date-picker">{{rangeStart}}</view></picker></label>
+    <label class="range-field"><text class="range-field-label">结束日期</text><picker mode="date" value="{{rangeEnd}}" bindchange="changeRangeEnd"><view class="date-picker">{{rangeEnd}}</view></picker></label>
+    <button class="apply-range" bindtap="applyCustomRange">应用时间</button>
+  </view>
+  <text class="range-label">{{rangeLabel}}</text>
+</view>
+<view class="web-panel hq-project-summary-panel">
+  <view class="panel-heading"><text class="panel-title">业务汇总</text><text wx:if="{{!summaryLoading && !summaryError}}" class="web-badge">共 {{summaryRows.length}} 个项目</text></view>
+  <project-summary id="hq-project-summary" rows="{{summaryRows}}" totals="{{totals}}" totals-ready="{{totalsReady}}" loading="{{summaryLoading}}" error="{{summaryError}}" bindretry="retrySummary" />
+</view>
+<view class="web-panel business-panel">
+  <view class="panel-heading"><text class="panel-title">业务明细</text><text wx:if="{{!businessLoading && !businessError}}" class="web-badge">共 {{businessPage.total}} 条</text></view>
+  <view class="record-tabs {{totals.verification >= 10000 || totals.recharge >= 10000 || totals.experience >= 10000 || totals.refund >= 10000 ? 'large-counts' : ''}}">
+    <button wx:for="{{businessTabs}}" wx:key="type" class="record-tab {{item.active ? 'active' : ''}}" data-type="{{item.type}}" bindtap="selectBusinessType"><text>{{item.label}}</text><text class="record-count">{{totalsReady ? item.total : '—'}} 次</text></button>
+  </view>
+  <text wx:if="{{message}}" class="table-notice">{{message}}</text>
+  <scroll-view wx:if="{{businessRecords.length && !businessError}}" class="table-scroll record-scroll visible-rows-{{businessTabletVisibleRows}}" data-visible-rows="{{businessTabletVisibleRows}}" scroll-x enhanced show-scrollbar="{{false}}" style="height: {{businessViewportHeight}}rpx" scroll-left="{{businessScrollLeft}}" bindscroll="rememberScroll">
+    <view class="record-table">
+      <view class="table-row table-head"><view class="table-cell">序号</view><view class="table-cell">单号</view><view class="table-cell">门店</view><view class="table-cell">客户</view><view class="table-cell">项目</view><view class="table-cell">次数</view><view class="table-cell">提交时间</view></view>
+      <view wx:for="{{businessRecords}}" wx:key="id" class="table-row"><view class="table-cell">{{index + 1}}</view><view class="table-cell table-link" data-id="{{item.id}}" bindtap="openOrder">{{item.recordCode}}</view><view class="table-cell">{{item.storeName}}</view><view class="table-cell table-link" data-code="{{item.customerCode}}" bindtap="openCustomer">{{item.customerName}}</view><view class="table-cell">{{item.productName}}</view><view class="table-cell">{{item.unitCount}} 次</view><view class="table-cell">{{item.submittedAt}}</view></view>
+    </view>
+  </scroll-view>
+  <view wx:else class="table-notice"><text class="notice-text">{{businessLoading ? '正在读取业务明细…' : (businessError || '当前分类暂无有效记录')}}</text><button wx:if="{{businessError && !businessLoading}}" class="retry-button" bindtap="retryRecords">重新读取</button></view>
+  <view wx:if="{{!businessError && businessPage.totalPages > 1}}" class="table-pagination">
+    <button class="pagination-button {{businessPage.previousDisabled || businessLoading ? 'disabled' : ''}}" disabled="{{businessPage.previousDisabled || businessLoading}}" bindtap="previousPage">上一页</button><text>第 {{businessPage.page}} / {{businessPage.totalPages}} 页</text><button class="pagination-button {{businessPage.nextDisabled || businessLoading ? 'disabled' : ''}}" disabled="{{businessPage.nextDisabled || businessLoading}}" bindtap="nextPage">下一页</button>
+    <view class="page-jump"><text>跳至第</text><input class="page-input" type="number" value="{{businessPageInput}}" bindinput="inputPage" bindconfirm="jumpPage" confirm-type="done" aria-label="总部业务明细跳转页码" /><text>页</text><button class="pagination-button {{businessLoading ? 'disabled' : ''}}" disabled="{{businessLoading}}" bindtap="jumpPage">跳转</button></view>
+  </view>
+</view>

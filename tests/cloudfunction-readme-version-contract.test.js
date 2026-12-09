@@ -24,6 +24,11 @@ assert.equal(`v${JSON.parse(read("cloudfunctions/staffAccount/package.json")).ve
 assert.match(staffReadme, new RegExp(`当前版本：\`${staffVersion}\``),
   "staffAccount README must match its runtime version");
 
+assert.match(staffReadme, new RegExp(`staffAccount-${staffVersion}\\.zip`));
+assert.equal(JSON.parse(read("cloudfunctions/staffAccount/package-lock.json")).version, JSON.parse(read("cloudfunctions/staffAccount/package.json")).version);
+
+assert.match(staffReadme, new RegExp(`"version": "${staffVersion}"`));
+
 const teacherSource = read("cloudfunctions/teacherCreate/index.js");
 const teacherReadme = read("cloudfunctions/teacherCreate/README.md");
 const teacherVersion = /const FUNCTION_VERSION = "teacher-create-(v\d+)"/.exec(teacherSource)?.[1];
