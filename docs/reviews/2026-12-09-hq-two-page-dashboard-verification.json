@@ -1,5 +1,5 @@
 {
-  "fullRegressionPassed": 922,
+  "fullRegressionPassed": 924,
   "nativeProfileCount": 9,
   "nativeDevices": [
     {
@@ -157,7 +157,7 @@
     }
   ],
   "originalProtectedFileCount": 916,
-  "unchangedOriginalProtectedFileCount": 908,
+  "unchangedOriginalProtectedFileCount": 907,
   "intentionallyChangedProtectedFiles": [
     "cloudfunctions/customerRating/README.md",
     "cloudfunctions/faceRecognition/README.md",
@@ -166,11 +166,57 @@
     "cloudfunctions/staffAccount/package-lock.json",
     "cloudfunctions/staffAccount/package.json",
     "cloudfunctions/teacherCreate/README.md",
-    "cloudfunctions/verificationPhoto/README.md"
+    "cloudfunctions/verificationPhoto/README.md",
+    "miniprogram-app/miniprogram/services/hq-dashboard-report.js"
   ],
   "productionDatabaseWrites": 0,
   "magicConfigurationOrBleChanged": false,
   "backendVersion": "v109",
   "developmentVersion": "0.3.73",
-  "deploymentComplete": false
+  "deploymentComplete": false,
+  "backendDeployment": {
+    "version": "v109",
+    "officialDeploySuccess": true,
+    "officialPackageFiles": 9,
+    "runtimeHealthVerified": true,
+    "downloadedRootFilesMatch": 9,
+    "archiveSha256": "23022a854b4973632869dba8770938e5d4a6b40fa5afcba19af45a5b3704e037",
+    "preservedConfigurationFields": [
+      "Runtime",
+      "Timeout",
+      "MemorySize",
+      "Role",
+      "Environment",
+      "VpcConfig",
+      "PublicNetConfig",
+      "Triggers",
+      "Handler",
+      "Type"
+    ],
+    "preservedConfigurationUnchanged": true,
+    "productionSqlExecuted": false
+  },
+  "pdfSelectionVerification": {
+    "pages": 47,
+    "selectedProjects": 500,
+    "all500IdentifiersExtracted": true,
+    "allCharactersInsidePage": true,
+    "characters": 11117
+  },
+  "captionVerification": [
+    {
+      "width": 320,
+      "selected": 5,
+      "visibleNames": 3,
+      "fullSelectionPreserved": true,
+      "scope": "露思康辰-脑龄五维、露思康辰-神经平衡、露思康辰-腺体综合等共 5 个项目"
+    },
+    {
+      "width": 390,
+      "selected": 5,
+      "visibleNames": 3,
+      "fullSelectionPreserved": true,
+      "scope": "露思康辰-脑龄五维、露思康辰-神经平衡、露思康辰-腺体综合等共 5 个项目"
+    }
+  ]
 }

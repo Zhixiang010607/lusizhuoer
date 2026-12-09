@@ -112,7 +112,8 @@ function hqProjectSelection(products, ids) {
     hqProductIds: ids, hqProductId: ids.length === 1 ? ids[0] : "",
     hqProductIndex: ids.length === 1 ? Math.max(0, products.findIndex(p => p.id === ids[0])) : 0,
     hqProductLabel: ids.length > 1 ? `已选 ${ids.length} 个项目` : (labels[0] || "全部项目"),
-    hqProductScopeLabel: labels.join("、") || "全部项目"
+    hqProductScopeLabel: labels.slice(0, 3).join("、") + (labels.length > 3 ? `等共 ${labels.length} 个项目` : "") || "全部项目",
+    hqProductScopeFullLabel: labels.join("、") || "全部项目"
   };
 }
 
@@ -177,7 +178,7 @@ Page({
     hqDimensionLabels: DIMENSIONS.map((item) => item.label), hqDimension: "store", hqDimensionIndex: 0,
     hqRankingMetrics: RANKING_METRICS, hqRankingMetricLabels: RANKING_METRICS.map((item) => item.label),
     hqRankingMetric: "recharge", hqRankingMetricIndex: 0,
-    hqProducts: [{ id: "", label: "全部项目" }], hqProductLabels: ["全部项目"], hqProductId: "", hqProductIndex: 0, hqProductIds: [], hqProductLabel: "全部项目", hqProductScopeLabel: "全部项目",
+    hqProducts: [{ id: "", label: "全部项目" }], hqProductLabels: ["全部项目"], hqProductId: "", hqProductIndex: 0, hqProductIds: [], hqProductLabel: "全部项目", hqProductScopeLabel: "全部项目", hqProductScopeFullLabel: "",
     hqProductPickerOpen: false, hqProductDraftIds: [], hqProductDraftAll: true, hqProductDraftOptions: [], hqProductDraftError: "",
     ...rankingView([]), hqRankingPage: pageView({ pageSize: RANKING_PAGE_SIZE }), hqRankingInput: "1", hqRankingScrollLeft: 0,
     hqRankingLoading: false, hqRankingError: "", hqExporting: false, hqLoadedAt: "—"
@@ -968,7 +969,8 @@ Page({
     const productId = productIds.length === 1 ? productIds[0] : "";
     const dimensionLabel = this.data.hqDimensionLabels[this.data.hqDimensionIndex] || "分类";
     const metricLabel = this.data.hqRankingMetricLabels[this.data.hqRankingMetricIndex] || "业务";
-    const productLabel = this.data.hqProductScopeLabel || this.data.hqProductLabels[this.data.hqProductIndex] || "全部项目";
+    const selectedProjectNames = productIds.map(id => this.data.hqProducts.find(p => p.id === id)?.label || `项目 ${id}`);
+    const productLabel = this.data.hqProductScopeFullLabel || this.data.hqProductScopeLabel || this.data.hqProductLabels[this.data.hqProductIndex] || "全部项目";
     this.setData({ hqExporting: true, message: "正在读取项目汇总与完整排名…", error: false });
     try {
       const overview = await callStaff("getHqDashboard", { mode: "overview", ...reportRange });
@@ -1023,7 +1025,7 @@ Page({
       const output = hqReport.createReportPdf({
         cjkFontBytes,
         startDate: reportStartDate, endDate: reportEndDate, dimensionLabel,
-        metric: rankingMetric, metricLabel, productLabel, generatedAt: reportTimestamp(),
+        metric: rankingMetric, metricLabel, productLabel, selectedProjectNames, generatedAt: reportTimestamp(),
         productRows, totals: reportTotals, rankingRows, rankingTotal
       });
       const baseName = hqReport.safeFilename(`露思卓儿总部-${period === "ALL" ? "全部时间" : `${range.startDate}至${range.endDate}`}-${dimensionLabel}-${metricLabel}排名`);

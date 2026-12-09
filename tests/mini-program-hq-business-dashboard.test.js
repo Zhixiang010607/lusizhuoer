@@ -170,3 +170,10 @@ test("PDF captures the complete selected project set and names before asynchrono
   Object.assign(r.page.data,{loading:false,hqProductIds:["2","7"],hqProductScopeLabel:"甲项目、乙项目"});const pending=r.page.exportHqRanking();r.page.data.hqProductIds=["99"];r.page.data.hqProductScopeLabel="其他项目";wait.resolve({totals});await pending;
   assert(r.report);assert.equal(r.report.productLabel,"甲项目、乙项目");assert.deepEqual(clone(r.calls.find(c=>c.payload.mode==="ranking").payload.productIds),["2","7"]);
 });
+
+
+test("ranking caption shows at most three names without narrowing the applied scope",async()=>{
+  const r=parentFixture();r.page.loadHqRanking=async()=>{};Object.assign(r.page.data,{loading:false,hqProducts:[{id:"",label:"全部项目"},...[1,2,3,4,5].map(i=>({id:String(i),label:`项目${i}`}))]});
+  r.page.openHqProductPicker();for(const id of ["1","2","3","4","5"])r.page.toggleHqDraftProduct({currentTarget:{dataset:{id}}});await r.page.confirmHqProductPicker();
+  assert.equal(r.page.data.hqProductScopeLabel,"项目1、项目2、项目3等共 5 个项目");assert.equal(r.page.data.hqProductScopeFullLabel,"项目1、项目2、项目3、项目4、项目5");assert.deepEqual(clone(r.page.data.hqProductIds),["1","2","3","4","5"]);
+});

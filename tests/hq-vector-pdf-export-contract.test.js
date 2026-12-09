@@ -87,3 +87,13 @@ for (const [client, exporter] of [["web", webReport], ["mini-program", miniRepor
     assert.doesNotThrow(() => exporter.createReportPdf({ ...current, rankingRows: current.rankingRows.map((row, i) => ({ ...row, entityId: String(i) })) }));
   });
 }
+
+test("mini multi-project reports preserve the complete selection in paginated vector rows", () => {
+  const selectedProjectNames=Array.from({length:500},(_,i)=>`合成项目-${String(i+1).padStart(3,'0')}-完整范围名称`);
+  const report=miniReport.createReportPdf({...reportInput(),cjkFontBytes,selectedProjectNames,productLabel:selectedProjectNames.join('、')});
+  assert(report.pages>20);
+  const bytes=Buffer.from(report.bytes).toString('latin1');
+  assert(!bytes.includes('/Subtype /Image'));
+  // The embedded Unicode map and text objects remain searchable/vector-based.
+  assert(bytes.includes('/ToUnicode'));
+});

@@ -51,8 +51,10 @@ function createPdfBytes(commands, fontBytes) {
 }
 function overviewPages(summaryRows, rankingRows, report) {
   const pages=[];
-  const metadata=[`${clean(report.startDate)} 至 ${clean(report.endDate)} · 北京时间`, `${clean(report.dimensionLabel)}排名 · ${clean(report.productLabel)} · 按${clean(report.metricLabel)}次数降序`];
-  function fresh(continued=false){const commands=[];addFillRect(commands,0,0,PAGE_WIDTH,PAGE_HEIGHT,COLORS.white);addFillRect(commands,42,32,4,24,COLORS.band);addText(commands,"总部业务总览",56,29,21);metadata.forEach((v,i)=>addText(commands,v,42,66+i*18,11,{color:COLORS.muted}));return{commands,top:119};}
+  const selectedProjectNames = Array.isArray(report.selectedProjectNames) ? report.selectedProjectNames.map(name => clean(name)) : [];
+  const scopeLabel = selectedProjectNames.length > 1 ? `已选 ${selectedProjectNames.length} 个项目` : clean(report.productLabel);
+  const metadata=[`${clean(report.startDate)} 至 ${clean(report.endDate)} · 北京时间`, `${clean(report.dimensionLabel)}排名 · ${scopeLabel} · 按${clean(report.metricLabel)}次数降序`];
+  function fresh(continued=false){const commands=[];addFillRect(commands,0,0,PAGE_WIDTH,PAGE_HEIGHT,COLORS.white);addFillRect(commands,42,32,4,24,COLORS.band);addText(commands,"总部业务总览",56,29,21);metadata.forEach((v,i)=>addText(commands,v,42,66+i*18,11,{color:COLORS.muted,width:PAGE_WIDTH-84}));return{commands,top:119};}
   function lines(value,width){const out=[];let line="";for(const ch of Array.from(clean(value))){if(line&&visualUnits(line+ch)*13>width-20){out.push(line);line=ch;}else line+=ch;}out.push(line);return out;}
   let page=fresh();
   function section(title,columns,rows){
@@ -73,6 +75,7 @@ function overviewPages(summaryRows, rankingRows, report) {
     }while(index<rows.length);
     page.top+=24;
   }
+  if (selectedProjectNames.length > 1) section("排名项目范围", [{key:"name",label:"所选项目",width:PAGE_WIDTH-84}], selectedProjectNames.map(name => ({name})));
   const metricColumns=[{key:"verification",label:"核销",width:75,numeric:true},{key:"recharge",label:"充值",width:75,numeric:true},{key:"experience",label:"体验",width:75,numeric:true},{key:"refund",label:"退费",width:75,numeric:true}];
   section("项目汇总",[{key:"name",label:"项目",width:185},...metricColumns],summaryRows);
   section(`完整排名（${rankingRows.length}位）`,[{key:"rank",label:"名次",width:50,numeric:true},{key:"name",label:clean(report.dimensionLabel,"分类对象"),width:190},...metricColumns,{key:"share",label:`${clean(report.metricLabel,"业务")}占比`,width:98,numeric:true}],rankingRows.length?rankingRows:[{name:"暂无数据"}]);
