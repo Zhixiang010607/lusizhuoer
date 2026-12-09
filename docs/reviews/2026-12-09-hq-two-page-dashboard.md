@@ -12,4 +12,4 @@
 
 原生截图：[手机业务总览](assets/2026-12-09-hq-two-page-dashboard/390x844-business-top.png)、[多选项目](assets/2026-12-09-hq-two-page-dashboard/390x844-multi-select.png)、[完整排名翻页](assets/2026-12-09-hq-two-page-dashboard/390x844-ranking-end.png)、[iPad日期对齐](assets/2026-12-09-hq-two-page-dashboard/1112x834-custom.png)、[iPad明细末尾](assets/2026-12-09-hq-two-page-dashboard/1366x1024-business-end.png)。
 
-staffAccount v109已由官方DevTools以明确路径原地部署，九个根文件逐项回下载一致，独立health返回v109，10项原运行配置及两个Timer均保持原状；小程序上传结果待官方回执后补充。源码提交与推送本身不表示正式发布。已准备本地deployments/staffAccount-v109.zip，九个根文件逐项与源码一致，运行时／README／包版本和文件名一致。ZIP按既有仓库规则忽略，不包含任何生产数据。
+staffAccount v109已由官方DevTools以明确路径原地部署，九个根文件逐项回下载一致，独立health返回v109，10项原运行配置及两个Timer均保持原状；小程序开发版0.3.73已取得官方最终上传回执及同一任务后端完成事件，311份发布文件前后散列一致。详见[发布记录](../../miniprogram-app/releases/0.3.73.md)。未关联验收体验版、未提交审核、未正式发布。源码提交与推送本身不表示正式发布。已准备本地deployments/staffAccount-v109.zip，九个根文件逐项与源码一致，运行时／README／包版本和文件名一致。ZIP按既有仓库规则忽略，不包含任何生产数据。

@@ -1,0 +1,230 @@
+{
+  "verifiedAt": "2026-12-09T16:58:23.818351+11:00",
+  "appid": "wxb053c1bd6c684d8b",
+  "version": "0.3.73",
+  "sourceCommit": "9ea95f8f19c7b1c66e7cef223bad90406d1e0d3b",
+  "officialCliFinalReceipt": true,
+  "officialBackendSuccess": true,
+  "backendFinalEvents": [
+    {
+      "timestamp": "2026-12-09T13:58:05.937000+08:00",
+      "sydneyTime": "2026-12-09T16:58:05.937000+11:00",
+      "event": "progressSuccess"
+    },
+    {
+      "timestamp": "2026-12-09T13:58:05.937000+08:00",
+      "sydneyTime": "2026-12-09T16:58:05.937000+11:00",
+      "event": "reportNewRemoteDebug"
+    }
+  ],
+  "packageSizesBytes": {
+    "total": 3630486,
+    "packages": [
+      {
+        "name": "TOTAL",
+        "size": 3630486
+      },
+      {
+        "name": "main",
+        "size": 1787586
+      },
+      {
+        "name": "/packages/report-font/",
+        "size": 764275
+      },
+      {
+        "name": "/pages/attendance-tracking/",
+        "size": 25198
+      },
+      {
+        "name": "/pages/attendance/",
+        "size": 45442
+      },
+      {
+        "name": "/pages/customer-create/",
+        "size": 9438
+      },
+      {
+        "name": "/pages/customer-detail/",
+        "size": 48013
+      },
+      {
+        "name": "/pages/customers/",
+        "size": 23704
+      },
+      {
+        "name": "/pages/daily-report-tracking/",
+        "size": 21699
+      },
+      {
+        "name": "/pages/daily-report/",
+        "size": 17491
+      },
+      {
+        "name": "/pages/hq-directory/",
+        "size": 21768
+      },
+      {
+        "name": "/pages/hq-sms-settings/",
+        "size": 7002
+      },
+      {
+        "name": "/pages/inactive-customers/",
+        "size": 30325
+      },
+      {
+        "name": "/pages/low-balance-customers/",
+        "size": 32562
+      },
+      {
+        "name": "/pages/order-detail/",
+        "size": 82691
+      },
+      {
+        "name": "/pages/product-create/",
+        "size": 6199
+      },
+      {
+        "name": "/pages/product-detail/",
+        "size": 38365
+      },
+      {
+        "name": "/pages/product-management/",
+        "size": 6992
+      },
+      {
+        "name": "/pages/product-purchase-detail/",
+        "size": 8570
+      },
+      {
+        "name": "/pages/product-purchase/",
+        "size": 15672
+      },
+      {
+        "name": "/pages/project-intro/",
+        "size": 213203
+      },
+      {
+        "name": "/pages/rating-analysis/",
+        "size": 42460
+      },
+      {
+        "name": "/pages/recharge/",
+        "size": 28530
+      },
+      {
+        "name": "/pages/records/",
+        "size": 27010
+      },
+      {
+        "name": "/pages/retail-product-create/",
+        "size": 5546
+      },
+      {
+        "name": "/pages/retail-product-management/",
+        "size": 9821
+      },
+      {
+        "name": "/pages/reviews/",
+        "size": 33788
+      },
+      {
+        "name": "/pages/store-detail/",
+        "size": 28453
+      },
+      {
+        "name": "/pages/teacher-customer-query/",
+        "size": 13800
+      },
+      {
+        "name": "/pages/teacher-customers/",
+        "size": 11547
+      },
+      {
+        "name": "/pages/teacher-detail/",
+        "size": 78334
+      },
+      {
+        "name": "/pages/team-dashboard/",
+        "size": 25696
+      },
+      {
+        "name": "/pages/team-operations/",
+        "size": 10978
+      },
+      {
+        "name": "/pages/training-materials/",
+        "size": 35199
+      },
+      {
+        "name": "/pages/verification/",
+        "size": 51871
+      },
+      {
+        "name": "/pages/work-calendar/",
+        "size": 21258
+      }
+    ]
+  },
+  "releaseFiles": 311,
+  "releaseFilesUnchanged": true,
+  "trackedRuntimeFilesMatchingCommit": 263,
+  "sourceMismatches": [],
+  "localProjectConfigHash": "660dcae5b58f952efeed03fe49096147c72ec1d110844f71d80cab588ba22bef",
+  "stagingLocalSdkVersion": "3.17.1",
+  "stagingSdkSettingIncludedInPackage": false,
+  "originalProtectedFiles": 916,
+  "unchangedOriginalProtectedFiles": 907,
+  "intentionalOriginalProtectedFileChanges": [
+    "cloudfunctions/customerRating/README.md",
+    "cloudfunctions/faceRecognition/README.md",
+    "cloudfunctions/staffAccount/README.md",
+    "cloudfunctions/staffAccount/index.js",
+    "cloudfunctions/staffAccount/package-lock.json",
+    "cloudfunctions/staffAccount/package.json",
+    "cloudfunctions/teacherCreate/README.md",
+    "cloudfunctions/verificationPhoto/README.md",
+    "miniprogram-app/miniprogram/services/hq-dashboard-report.js"
+  ],
+  "fullRegressionPassed": 924,
+  "nativeSimulatorProfiles": 9,
+  "threeNameCaptionProfiles": [
+    320,
+    390
+  ],
+  "pdfSelectedProjectStressCount": 500,
+  "pdfStressPages": 47,
+  "syntheticApiAdapters": true,
+  "liveProductionBusinessAcceptance": false,
+  "magicConfigurationOrBleChanged": false,
+  "productionDatabaseWrites": 0,
+  "sqlRequired": false,
+  "backendDeployment": {
+    "version": "v109",
+    "officialDeploySuccess": true,
+    "officialPackageFiles": 9,
+    "runtimeHealthVerified": true,
+    "downloadedRootFilesMatch": 9,
+    "archiveSha256": "23022a854b4973632869dba8770938e5d4a6b40fa5afcba19af45a5b3704e037",
+    "preservedConfigurationFields": [
+      "Runtime",
+      "Timeout",
+      "MemorySize",
+      "Role",
+      "Environment",
+      "VpcConfig",
+      "PublicNetConfig",
+      "Triggers",
+      "Handler",
+      "Type"
+    ],
+    "preservedConfigurationUnchanged": true,
+    "productionSqlExecuted": false
+  },
+  "webDeploymentRequired": false,
+  "serializedUploadAttempts": 1,
+  "developmentUploadComplete": true,
+  "experienceVersionIndependentlyVerified": false,
+  "reviewSubmitted": false,
+  "formalReleaseVerified": false
+}

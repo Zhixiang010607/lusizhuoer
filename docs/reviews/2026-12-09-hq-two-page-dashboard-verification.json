@@ -173,7 +173,7 @@
   "magicConfigurationOrBleChanged": false,
   "backendVersion": "v109",
   "developmentVersion": "0.3.73",
-  "deploymentComplete": false,
+  "deploymentComplete": true,
   "backendDeployment": {
     "version": "v109",
     "officialDeploySuccess": true,
@@ -218,5 +218,8 @@
       "fullSelectionPreserved": true,
       "scope": "露思康辰-脑龄五维、露思康辰-神经平衡、露思康辰-腺体综合等共 5 个项目"
     }
-  ]
+  ],
+  "developmentRelease": "0.3.73",
+  "formalReleaseVerified": false,
+  "sourceCommit": "9ea95f8f19c7b1c66e7cef223bad90406d1e0d3b"
 }
