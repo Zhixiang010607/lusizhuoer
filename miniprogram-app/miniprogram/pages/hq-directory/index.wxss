@@ -119,3 +119,10 @@ page { min-height: 100%; color: #302a22; background: #f3ede2; }
   .region-all { min-width: 96px; min-height: 42px; padding: 0 14px; font-size: 14px; }.region-scope { margin-top: 16px; font-size: 14px; }
   .region-counts { gap: 12px; margin-top: 12px; }.region-counts > text { padding: 12px 8px; border-radius: 10px; font-size: 15px; }
 }
+
+.directory-tabs { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.all-stores-panel .section-heading { margin-bottom:0; }
+
+.all-stores-panel .section-heading { width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto; }
+.all-stores-panel .region-all { justify-self:end;margin:0 0 0 auto;min-height:74rpx;border-radius:14rpx;font-weight:800; }
+@media (min-width:700px) { .all-stores-panel .region-all { min-height:48px; padding:0 12px; border-radius:12px; font-size:15px; } }

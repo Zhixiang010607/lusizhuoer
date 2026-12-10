@@ -292,3 +292,4 @@
 .teacher-edit-actions { justify-self: end; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12rpx; }
 .teacher-edit-actions .team-role-button { width: 140rpx !important; height: 64rpx; min-height: 64rpx; padding: 0 8rpx; }
 @media(min-width:700px) { .teacher-edit-actions { gap: 8px; } .teacher-edit-actions .team-role-button { width: 100px !important; height: 42px; min-height: 42px; padding: 0 12px; } }
+@media(min-width:700px) { .teacher-edit-actions .teacher-edit-entry { width:100px !important; height:42px; min-height:42px; padding:0 12px; border-width:1px; border-radius:9px; font-size:14px; } }

@@ -43,7 +43,7 @@ Page({
     activePage: 1, archivedPage: 1, searchPage: 1,
     activePages: 1, archivedPages: 1, searchPages: 1,
     activePageInput: "1", archivedPageInput: "1", searchPageInput: "1",
-    storePage: "query", regionQueried: false,
+    storePage: "all", regionQueried: false,
     regionProvince: "", regionCity: "", regionDistrict: "", provinceIndex: 0, cityIndex: 0, districtIndex: 0,
     provinceOptions: ["全部省份"], cityOptions: ["全部城市"], districtOptions: ["全部区县"], regionScopeLabel: "全部门店", regionTotal: 0, regionDataReady: false
   },
@@ -119,7 +119,7 @@ Page({
   },
   switchStorePage(event) {
     const page = event.currentTarget.dataset.page;
-    if (this.data.type !== "store" || !["query", "region"].includes(page) || page === this.data.storePage) return;
+    if (this.data.type !== "store" || !["query", "region", "all"].includes(page) || page === this.data.storePage) return;
     this.setData({ storePage: page, message: "", error: false }, () => this.refreshRegion());
   },
   runRegionSearch() {
