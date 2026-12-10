@@ -10,7 +10,7 @@ const crypto = require("node:crypto");
 const ROLES = new Set(["hq", "store", "teacher"]);
 // Change this whenever the function contract changes. It is intentionally
 // non-sensitive and lets the CloudBase console confirm the deployed source.
-const FUNCTION_VERSION = "v109";
+const FUNCTION_VERSION = "v110";
 // Keep every synchronous dashboard response well below CloudBase's 6 MB
 // response-body limit.  The overview returns summary metrics and these small
 // chart samples; the ranking endpoint returns one bounded page at a time.
@@ -5558,6 +5558,10 @@ async function main(event = {}, context = {}) {
     };
   }
   const caller = await currentUser(false);
+  if (["getStoreEditableProfile", "saveStoreProfile", "recoverStoreProfileChange"].includes(action)) {
+    requireHq(caller);
+    return require("./store-profile").createStoreProfiles({ executeSql, sqlText, numericId, manager }).handle(action, caller, event);
+  }
 
   if (action === "session") {
     if (!caller.profile && String(caller.uid) === String(process.env.BOOTSTRAP_HQ_UID || "")) {

@@ -67,6 +67,8 @@ Page({
     wx.setNavigationBarTitle({ title: "露思卓儿" });
     this.load();
   },
+  onShow() { if (this._needsProfileRefresh) { this._needsProfileRefresh = false; this.load(); } },
+  editProfile() { if (this.data.storeId && !this.data.statusLoading) wx.navigateTo({ url: `/pages/store-edit/index?storeId=${encodeURIComponent(this.data.storeId)}` }); },
   onUnload() {
     this._unloaded = true;
     REQUEST_EPOCH_KEYS.forEach((key) => bump(this, key));

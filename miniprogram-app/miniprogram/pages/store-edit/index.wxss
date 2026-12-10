@@ -1,0 +1,18 @@
+@import "../store-create/index.wxss";
+.page, .panel, .edit-heading, .edit-fields, .field, .edit-actions, .edit-actions button { box-sizing: border-box; }
+.edit-heading { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; margin: 8rpx 6rpx 20rpx; }
+.edit-heading > text { min-width: 0; font-size: 34rpx; font-weight: 800; white-space: nowrap; }
+.edit-heading button { flex: none; width: 112rpx; min-height: 72rpx; margin: 0; padding: 0 16rpx; display: flex; align-items: center; justify-content: center; font-size: 26rpx; line-height: 1; white-space: nowrap; }
+.edit-fields { display: grid; grid-template-columns: minmax(0,1fr); gap: 20rpx; }
+.edit-fields .field { min-width: 0; margin-top: 0; }
+.field > text { white-space: nowrap; }
+.edit-help { margin-top: 22rpx; color: #7c7062; font-size: 24rpx; line-height: 1.6; }
+.edit-actions { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.4fr); gap: 14rpx; margin-top: 24rpx; }
+.edit-actions button { min-width: 0; width: 100% !important; min-height: 84rpx; margin: 0; padding: 0 12rpx; display: flex; align-items: center; justify-content: center; font-size: 25rpx; line-height: 1; white-space: nowrap; }
+.retry { width: 100%; }.loading { font-size: 26rpx; }
+@media (min-width: 700px) {
+  .edit-heading { gap: 16px; margin: 4px 4px 16px; }
+  .edit-heading > text { font-size: 25px; }.edit-heading button { width: 88px; min-height: 44px; padding: 0 14px; font-size: 15px; }
+  .panel { padding: 22px; }.edit-fields { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }.field-wide { grid-column: 1/-1; }
+  .edit-help { margin-top: 16px; font-size: 14px; }.edit-actions { max-width: 500px; margin: 20px auto 0; gap: 12px; }.edit-actions button { min-height: 46px; padding: 0 16px; font-size: 15px; }
+}

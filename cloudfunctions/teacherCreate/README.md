@@ -1,6 +1,6 @@
 # teacherCreate v11
 
-当前联动：teacherCreate v11、faceRecognition v147、staffAccount v109、verificationPhoto v14、customerRating v10。
+当前联动：teacherCreate v11、faceRecognition v147、staffAccount v110、verificationPhoto v14、customerRating v10。
 迁移100及权限收紧已执行，勿重复运行。本次仅部署并回下载核验 teacherCreate v11，再上传客户端；faceRecognition v147和其他函数不重传，无新增SQL。源码ZIP不代表线上已部署。
 
 v11修复真实SDK返回相对照片签名地址的兼容，只允许当前环境、精确私有桶和原照片对象的HTTPS短链接，保留签名字节。照片不可读仍返回真实已录入状态；权限失败不能降级为未录入。

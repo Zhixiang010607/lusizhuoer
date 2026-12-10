@@ -1,7 +1,9 @@
 # staffAccount 云函数
 
-2026-12-10 当前版本联动：`teacherCreate v11`、`faceRecognition v147`、`staffAccount v109`、`verificationPhoto v14`、`customerRating v10`。faceRecognition-v147.zip的版本契约保持；只读核对既有服务时确认 `v147`。历史日期及旧版本说明不代表当前部署顺序。
-本次照片读取兼容修复只重新部署teacherCreate v11；迁移100已执行，不重复运行，无新增SQL。其他函数仅同步本行联动说明，不重新打包或上传。
+2026-12-10 当前版本联动：`teacherCreate v11`、`faceRecognition v147`、`staffAccount v110`、`verificationPhoto v14`、`customerRating v10`。faceRecognition-v147.zip的版本契约保持；只读核对既有服务时确认 `v147`。历史日期及旧版本说明不代表当前部署顺序。
+本次门店编辑先通过完整备份门禁执行101，再原地部署staffAccount v110与小程序0.3.77；其余函数仅同步联动说明，不部署。迁移100不重跑。
+
+2026-12-10 **v110** 新增总部门店主页“修改资料”：名称、地区、地址、联系人及登录手机号。改绑保留同一Auth UID、密码、状态、门店和历史业务；迁移101保存请求与前后审计，结果不确定只核对原请求，不重复调用Auth。旧创建接口及Web现有行为兼容。
 
 2026-12-09 **v109** 增加总部多个项目合计排名，只改变已授权总部只读统计参数和查询。旧单项目请求及团队看板兼容；无SQL迁移，不改项目配置、设备协议、魔法柔肤、短信发送或两个Timer。升级只原地部署本函数并核对health v109、九个根文件回下载，再上传小程序0.3.73；不重传其余函数。以下日期段落均为历史记录。
 
@@ -17,7 +19,7 @@
 
 历史v107发布说明（开关与签名状态已被下述2026-11-28记录取代）：096已按完整备份门禁执行并验收，本版不再执行SQL。原地部署 staffAccount v107，核对运行时及所有根文件回下载。仅本函数有代码变更，不重传其他函数、Web或小程序；发送总开关保持关闭，签名可用、执行角色权限和实际收信验收完成前不能宣称短信上线。094／095已执行，不重复。
 
-当前版本：`v109`
+当前版本：`v110`
 
 本版只读导出：产品查询同时包含购买和充值赠送；总部及当前有效组长的每日考勤／日报读取支持 exportAll=true，单次最多1000条，组长仍仅限当前分配成员。日报在同一条查询读取正文，避免逐人请求；产品按来源＋明细行识别，不按父工单合并。无新 SQL。
 
@@ -196,10 +198,11 @@ Saga，不保留旧发布兼容入口，也不读取或写入 `teacher_face_oper
 
 ## 部署与验收
 
-上传包文件名必须为 `staffAccount-v109.zip`。ZIP 根目录直接包含：
+上传包文件名必须为 `staffAccount-v110.zip`。ZIP 根目录直接包含：
 
 ```text
 index.js
+store-profile.js
 teacher-team.js
 teacher-team-dashboard.js
 hq-review-sms.js
@@ -210,12 +213,12 @@ package.json
 README.md
 ```
 
-不得在 ZIP 中再套 `staffAccount/` 目录。平台按根目录 `package.json` 安装依赖；交付前必须回读 ZIP 根目录的 `README.md`，确认其显示当前版本 `v109`，并确认 ZIP 内 `index.js` 的运行时版本同样为 `v109`。
+不得在 ZIP 中再套 `staffAccount/` 目录。平台按根目录 `package.json` 安装依赖；交付前必须回读 ZIP 根目录的 `README.md`，确认其显示当前版本 `v110`，并确认 ZIP 内 `index.js` 的运行时版本同样为 `v110`。
 
 历史首次升级切换顺序（2026-11-28 v108诊断包不重跑以下SQL、不重发其他函数或客户端）：
 
 1. 在 CloudBase 身份源中配置类型 `WX_MICRO_APP` 并绑定正确小程序 AppID；设置 `On=TRUE`、`AutoSignInWhenPhoneNumberMatch=TRUE`、`TransparentMode=FALSE`、`ReuseUserId=FALSE`，同时保留现有手机号＋密码登录方式。全托管持久身份模式可能固定回显 `AutoSignUpWithProviderUser=TRUE`；这只建立 Auth 身份，业务会话仍只认既有 UID 映射，未绑定身份必须拒绝。
-2. 核对既有迁移 060—090 已执行，不重复执行历史破坏性迁移。完整备份后执行并验收 [091 组长迁移](../../database/cloudbase-console/091-README.md)，再部署 v107。091 不删除或改写现有人员及业务记录，也不自动任命任何老师。既有培训私有桶 `training-materials` 保持原配置。打包上传 `staffAccount-v109.zip`，使用 Node.js 20，保留上述环境变量和已登录非匿名用户安全规则。v81 的精确充值工单详情和统一产品查询继续读取 061 中不可变的赠品明细，并通过 062 的独立函数审核产品购买单。
+2. 核对既有迁移 060—090 已执行，不重复执行历史破坏性迁移。完整备份后执行并验收 [091 组长迁移](../../database/cloudbase-console/091-README.md)，再部署 v107。091 不删除或改写现有人员及业务记录，也不自动任命任何老师。既有培训私有桶 `training-materials` 保持原配置。打包上传 `staffAccount-v110.zip`，使用 Node.js 20，保留上述环境变量和已登录非匿名用户安全规则。v81 的精确充值工单详情和统一产品查询继续读取 061 中不可变的赠品明细，并通过 062 的独立函数审核产品购买单。
 3. 联动部署 `customerRating v10`，保留 `verificationPhoto v14`、`teacherCreate v9` 及其私有桶、密钥和定时任务；本轮客户运营补充包含组长本人，并新增组长专用评价只读接口；照片与老师创建函数无需重复部署。`staffAccount v107` 不签发或写入客户评价。
 4. 删除 `staffAccount` 上的旧人脸补偿 Timer，只保留月度额度 Timer。
 5. 部署后先调用 `{ "action": "health" }`，确认版本和配置就绪；再分别用现有已登录会话和微信手机号授权后的会话调用无参数 `{ "action": "session" }`，确认返回的 UID、角色和门店与旧密码账号完全一致。
@@ -226,7 +229,7 @@ README.md
 ```json
 {
   "ok": true,
-  "version": "v109",
+  "version": "v110",
   "managerNodeInstalled": true,
   "teacherExperienceResetTimerTriggerName": "reset-teacher-experience-quotas-monthly",
   "teacherCreationService": "teacherCreate"

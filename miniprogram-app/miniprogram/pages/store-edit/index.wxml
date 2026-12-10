@@ -1,0 +1,22 @@
+<view class="page">
+  <view class="edit-heading"><text>修改门店资料</text><button class="ghost" bindtap="back">返回</button></view>
+  <view wx:if="{{message}}" class="message {{error ? 'error' : 'success'}}">{{message}}</view>
+  <view wx:if="{{loading}}" class="panel loading">正在读取门店资料…</view>
+  <view wx:elif="{{revision}}" class="panel">
+    <view class="edit-fields">
+      <view class="field"><text>门店名称</text><input value="{{form.storeName}}" data-field="storeName" bindinput="input" maxlength="100" disabled="{{busy || pending || otherPending}}" placeholder="填写门店名称" /></view>
+      <view class="field"><text>省市区</text><picker mode="region" value="{{form.region}}" bindchange="chooseRegion" disabled="{{busy || pending || otherPending}}"><view class="picker">{{form.regionText}}</view></picker></view>
+      <view class="field field-wide"><text>详细地址</text><input value="{{form.addressDetail}}" data-field="addressDetail" bindinput="input" maxlength="255" disabled="{{busy || pending || otherPending}}" placeholder="填写街道、门牌等详细地址" /></view>
+      <view class="field"><text>联系人</text><input value="{{form.contactName}}" data-field="contactName" bindinput="input" maxlength="64" disabled="{{busy || pending || otherPending}}" placeholder="填写联系人姓名" /></view>
+      <view class="field"><text>登录手机号／联系电话</text><input value="{{form.contactPhone}}" data-field="contactPhone" bindinput="input" type="number" maxlength="11" disabled="{{busy || pending || otherPending}}" placeholder="11位中国大陆手机号" /></view>
+    </view>
+    <view class="edit-help">联系电话与门店登录手机号同步修改，原密码继续使用。</view>
+    <view class="edit-actions">
+      <button class="ghost" bindtap="load" disabled="{{busy}}">重新读取</button>
+      <button wx:if="{{pending}}" class="primary" bindtap="recover" loading="{{busy}}" disabled="{{busy}}">核对保存结果</button>
+      <button wx:else class="primary" bindtap="save" loading="{{busy}}" disabled="{{busy || otherPending}}">保存资料</button>
+    </view>
+  </view>
+  <button wx:else class="ghost retry" bindtap="load">重新读取</button>
+  <view class="safe-bottom"></view>
+</view>
