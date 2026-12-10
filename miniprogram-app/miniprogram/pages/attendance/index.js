@@ -151,6 +151,7 @@ Page({
     await this.loadMonth(today.slice(0, 7), today);
   },
   onShow() {
+    if (this._returnFromFace && this.data.authorized) { this._returnFromFace = false; this.loadMonth(this.data.visibleMonth, this.data.selectedDate); return; }
     if (!this._resumeLocationAfterSettings) return;
     this._resumeLocationAfterSettings = false;
     setTimeout(() => {
@@ -160,6 +161,12 @@ Page({
   onUnload() { this._unloaded = true; this._epoch = (this._epoch || 0) + 1; },
   onPullDownRefresh() { this.loadMonth(this.data.visibleMonth, this.data.selectedDate).finally(() => wx.stopPullDownRefresh()); },
   back() { if (getCurrentPages().length > 1) wx.navigateBack(); else wx.reLaunch({ url: "/pages/home/index" }); },
+  openTeacherFace() { this._returnFromFace = true; wx.navigateTo({ url: "/pages/teacher-face/index" }); },
+  requireFaceProfile() {
+    if (this.data.faceEnrolled) return true;
+    this.setData({ message: "请先录入人脸，再进行打卡。", error: true });
+    return false;
+  },
   captureChanged(event) { this.setData({ captureReady: event.detail.ready === true, message: "", error: false }); },
   photoConsentChanged(event) { this.setData({ photoConsent: (event.detail.value || []).includes("save") }); },
   async loadMonth(month, preferredDate) {
@@ -234,6 +241,7 @@ Page({
   openLocation(event) { const kind = String(event.currentTarget.dataset.kind || "clockIn"), row = this.data.selectedAttendance?.[kind]; if (row) wx.openLocation({ latitude: row.latitude, longitude: row.longitude, scale: 18, name: row.placeName || row.typeLabel, address: row.formattedAddress || `定位精度约 ${row.accuracy} 米` }); },
   openPreviewLocation() { const row = this.data.locationPreview; if (row) wx.openLocation({ latitude: row.latitude, longitude: row.longitude, scale: 18, name: row.placeName || "待确认打卡位置", address: row.formattedAddress || `定位精度约 ${row.accuracy} 米` }); },
   async prepareCheckIn() {
+    if (!this.requireFaceProfile()) return;
     const pendingAttendanceType = availablePunchType(this.data);
     if (!pendingAttendanceType || this.data.locating || this.data.clocking) return;
     const pendingAttendanceLabel = pendingAttendanceType === "CLOCK_OUT" ? "下班打卡" : "上班打卡";
@@ -275,6 +283,7 @@ Page({
     } finally { if (!this._unloaded) this.setData({ locating: false }); }
   },
   confirmCheckInContext() {
+    if (!this.requireFaceProfile()) return;
     if (!availablePunchType(this.data) || availablePunchType(this.data) !== this.data.pendingAttendanceType) return;
     const preview = this.data.locationPreview;
     if (!preview || Date.now() - Number(preview.capturedAtMs || 0) > 120000) {
@@ -284,6 +293,7 @@ Page({
   },
   resetCheckInContext() { if (!this.data.clocking) this.setData({ checkInStage: "idle", locationPreview: null, captureReady: false, message: `请重新获取并确认${this.data.pendingAttendanceLabel || "打卡"}的当前时间地点。`, error: false }); },
   async clockIn() {
+    if (!this.requireFaceProfile()) return;
     if (this.data.clocking || this.data.todayAttendance?.completed) return;
     const availableType = availablePunchType(this.data);
     if (!availableType || availableType !== this.data.pendingAttendanceType) return;

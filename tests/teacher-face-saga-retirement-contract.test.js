@@ -12,9 +12,9 @@ for (const retired of ["teacher_face_operations", "delegateTeacherFace", "upsert
   "getTeacherFaceOperationStatus", "teacherProvisionWorker", "reconcile-teacher-face-operations"]) {
   assert.equal((teacher + staff + face + browser).includes(retired), false, `retired teacher-face Saga token must stay absent: ${retired}`);
 }
-assert.match(teacher, /const FUNCTION_VERSION = "teacher-create-v9"/);
+assert.match(teacher, /const FUNCTION_VERSION = "teacher-create-v10"/);
 assert.match(teacher, /if \(action === "createTeacher"\) return await createTeacher\(event\)/);
-assert.match(browser, /CloudBasePhoneAuth\.createTeacher\(/);
+assert.match(browser, /CloudBasePhoneAuth\.createTeacherAccount\(/);
 assert.match(teacher, /teacher_attendance_face_profiles/,
   "the new profile is attendance-only and must not restore legacy business face columns");
 assert.doesNotMatch(teacher, /user\.modifyUser\(|createBlockedAuthentication|operationId|poll/i);

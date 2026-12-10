@@ -86,7 +86,7 @@
 
     <block wx:if="{{session.role === 'teacher'}}">
       <view class="web-panel detail-section teacher-profile-panel">
-        <view class="panel-heading"><view><text class="panel-title">我的基础信息</text></view></view>
+        <view class="panel-heading"><view><text class="panel-title">我的基础信息</text></view><button class="secondary teacher-face-entry" bindtap="openTeacherFace">人脸档案</button></view>
         <view class="detail-info-grid teacher-profile-row">
           <view wx:for="{{profileFacts}}" wx:key="label" class="detail-info-item"><text>{{item.label}}</text><text>{{item.value}}</text></view>
         </view>

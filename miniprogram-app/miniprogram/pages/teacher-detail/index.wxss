@@ -263,3 +263,5 @@
 .teacher-leader-line > text:first-child { flex: none; white-space: nowrap; }
 .teacher-leader-line > text:last-child { min-width: 0; color: #4a3825; overflow-wrap: anywhere; white-space: normal; }
 @media (min-width: 700px) { .teacher-leader-line { gap: 10px; margin-top: 8px; font-size: 14px; } }
+
+.teacher-face-profile-panel{margin-top:24rpx}.teacher-face-photo{display:block;max-width:100%;width:240rpx;height:320rpx;margin:0 auto 16rpx;background:#f3ede2;border-radius:12rpx}.teacher-face-profile-panel .panel-heading button{box-sizing:border-box;margin:0;display:flex;align-items:center;justify-content:center;min-height:72rpx;line-height:1.2;font-size:26rpx}.teacher-face-profile-panel>.panel-note{display:block;text-align:center}@media(min-width:700px){.teacher-face-profile-panel{margin-top:18px}.teacher-face-photo{width:150px;height:200px;margin-bottom:12px}.teacher-face-profile-panel .panel-heading button{min-height:40px;font-size:16px}}

@@ -4,7 +4,7 @@ const crypto = require("node:crypto");
 const cloudbase = require("@cloudbase/node-sdk");
 const CloudBaseManager = require("@cloudbase/manager-node");
 
-const FUNCTION_VERSION = "teacher-create-v9";
+const FUNCTION_VERSION = "teacher-create-v10";
 const FACE_MODEL_VERSION = "3.0";
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 let cloudApp = null;
@@ -530,7 +530,7 @@ function successResponse({ uid, shell }) {
       teacherStatus: "ACTIVE",
       accountStatus: "ACTIVE",
       authStatus: "ACTIVE",
-      attendanceFaceStatus: "ENROLLED"
+      attendanceFaceStatus: shell.face_person_id ? "ENROLLED" : "NOT_ENROLLED"
     }
   };
 }
@@ -649,137 +649,111 @@ async function readAttendanceFaceReplacementProof(teacherId, clientRequestId, ne
   return rows?.[0] || null;
 }
 
-async function replaceTeacherAttendanceFace(event) {
-  const hq = await requireHq();
-  const teacherId = String(event.teacherId || "").trim();
-  if (!/^\d+$/.test(teacherId) || Number(teacherId) <= 0) fail("老师编号无效。", "BAD_REQUEST");
-  if (event.consent !== true) fail("必须取得老师明确授权后才能重新采集考勤面容。", "CONSENT_REQUIRED");
-  const clientRequestId = requestKey(event.clientRequestId);
-  const { base64, buffer } = cleanImage(event.imageBase64);
-  const newPersonId = replacementPersonId(teacherId, clientRequestId);
-  const original = await readAttendanceFaceTarget(teacherId);
-  if (!original) fail("未找到该老师。", "NOT_FOUND");
-  if (String(original.teacher_status) !== "ACTIVE" || String(original.account_status) !== "ACTIVE") {
-    fail("封存老师不能重新录入考勤人脸，请先激活老师。", "ARCHIVED");
+async function signTeacherPhoto(reference) {
+  const photo = attendancePhotoReference(reference);
+  const bucketId = String(process.env.CUSTOMER_PHOTO_BUCKET_ID || "customer-photos");
+  if (!photo || photo.bucketId !== bucketId || !/^attendance-teachers\/[A-Za-z0-9_-]+\/\d+\.jpg$/.test(photo.objectName)) {
+    fail("人脸照片引用无效，请联系总部核对。", "FACE_PHOTO_REFERENCE_INVALID");
   }
-  if (!original.profile_id) fail("该老师尚无考勤人脸档案，不能执行替换。", "ATTENDANCE_FACE_PROFILE_MISSING");
-  if (String(original.face_person_id || "") === newPersonId) {
-    return { ok: true, replaced: true, idempotent: true, teacherId, attendanceFaceEnrolled: true };
-  }
-
-  const api = faceClient();
-  const groupId = required("FACE_GROUP_ID");
-  let storedPhoto = null;
-  let createdPerson = false;
-  let committed = false;
-  let cleanupSafe = true;
-  try {
-    // A retry with the same request id may have left only external resources.
-    // They are never authoritative unless the profile points at newPersonId.
-    await deleteAttendancePhotoPrefix(newPersonId);
-    await deleteFacePerson(api, groupId, newPersonId);
-    const quality = await inspectFaceImage(api, base64);
-    const liveness = await inspectLiveness(api, base64);
-    const faceResult = await api.CreatePerson({
-      GroupId: groupId, PersonId: newPersonId, PersonName: String(original.teacher_name || "老师"),
-      Image: base64, UniquePersonControl: 0, QualityControl: 3, NeedRotateDetection: 0
-    });
-    if (!faceResult?.FaceId) fail("人脸服务没有返回有效 FaceId，原考勤人脸保持不变。", "FACE_ENROLLMENT_INCOMPLETE");
-    createdPerson = true;
-    storedPhoto = await uploadAttendancePhoto(newPersonId, buffer);
-    const requestId = faceResult.RequestId || quality.requestId || "";
-    let rows = [];
-    let writeError = null;
-    try {
-      rows = await executeSql(
-        `WITH target AS (
-         SELECT profile.id, profile.teacher_id, profile.staff_account_id,
-                profile.face_person_id AS previous_face_person_id,
-                profile.profile_photo_file_id AS previous_profile_photo_file_id
-           FROM public.teacher_attendance_face_profiles AS profile
-           JOIN public.teachers AS teacher ON teacher.id = profile.teacher_id
-           JOIN public.staff_accounts AS account ON account.id = profile.staff_account_id
-          WHERE profile.teacher_id = ${Number(teacherId)}::bigint
-            AND profile.staff_account_id = ${Number(original.staff_account_id)}::bigint
-            AND profile.face_person_id = ${sqlText(original.face_person_id)}
-            AND teacher.teacher_status = 'ACTIVE'
-            AND account.account_status = 'ACTIVE'
-          FOR UPDATE
-       ), updated AS (
-         UPDATE public.teacher_attendance_face_profiles AS profile
-            SET face_person_id = ${sqlText(newPersonId)},
-                face_id = ${sqlText(faceResult.FaceId)},
-                profile_photo_file_id = ${sqlText(storedPhoto.reference)},
-                enrolled_by_account_id = ${Number(hq.staffId)}::bigint,
-                consent_at = CLOCK_TIMESTAMP(),
-                quality_score = ${Number(quality.qualityScore)}::numeric,
-                liveness_score = ${liveness.score === null ? "NULL" : `${Number(liveness.score)}::numeric`},
-                face_request_id = ${sqlText(requestId)},
-                replacement_count = profile.replacement_count + 1
-           FROM target
-          WHERE profile.id = target.id
-          RETURNING profile.teacher_id, profile.staff_account_id, profile.face_person_id,
-                    profile.profile_photo_file_id, target.previous_face_person_id,
-                    target.previous_profile_photo_file_id
-       ), audit AS (
-         INSERT INTO public.teacher_attendance_face_replacements
-           (teacher_id, staff_account_id, replaced_by_account_id, client_request_id,
-            previous_face_person_id, new_face_person_id,
-            previous_profile_photo_file_id, new_profile_photo_file_id,
-            quality_score, liveness_score, face_request_id)
-         SELECT updated.teacher_id, updated.staff_account_id, ${Number(hq.staffId)}::bigint,
-                ${sqlText(clientRequestId)}, updated.previous_face_person_id,
-                updated.face_person_id, updated.previous_profile_photo_file_id,
-                updated.profile_photo_file_id, ${Number(quality.qualityScore)}::numeric,
-                ${liveness.score === null ? "NULL" : `${Number(liveness.score)}::numeric`}, ${sqlText(requestId)}
-           FROM updated
-         RETURNING id
-       )
-         SELECT updated.*, audit.id AS audit_id FROM updated CROSS JOIN audit`
-      );
-    } catch (error) {
-      writeError = error;
-    }
-    let replaced = rows?.[0] || null;
-    if (!replaced) {
-      try {
-        replaced = await readAttendanceFaceReplacementProof(teacherId, clientRequestId, newPersonId);
-      } catch (readError) {
-        cleanupSafe = false;
-        const uncertain = writeError || readError;
-        uncertain.code = "FACE_REPLACEMENT_RESULT_UNCERTAIN";
-        uncertain.submissionUncertain = true;
-        uncertain.message = "考勤人脸替换结果暂时无法从数据库确认，请勿重新提交；稍后使用同一请求继续确认。";
-        throw uncertain;
+  const args = { ...photo, expiresIn: 120, accessToken: serviceRoleKey(), envId: envId() };
+  const findUrl = (value, depth = 0) => {
+    if (!value || depth > 4) return "";
+    if (typeof value === "object") {
+      for (const key of ["signedURL", "signedUrl", "SignedUrl", "url"]) {
+        if (typeof value[key] === "string" && /^https:\/\//.test(value[key])) return value[key];
       }
+      for (const child of Object.values(value)) { const url = findUrl(child, depth + 1); if (url) return url; }
     }
-    if (!replaced && writeError) throw writeError;
-    if (!replaced?.audit_id || String(replaced.face_person_id || "") !== newPersonId
-        || String(replaced.profile_photo_file_id || "") !== storedPhoto.reference) {
-      fail("考勤人脸替换未能完成数据库回读，原档案保持不变。", "DATABASE_ERROR");
-    }
-    committed = true;
-    const cleanup = [];
-    await deleteFacePerson(api, groupId, String(replaced.previous_face_person_id || "")).catch((error) => {
-      cleanup.push({ stage: "OLD_FACE_DELETE", code: error?.code || "CLEANUP_FAILED" });
-    });
-    const oldPhoto = attendancePhotoReference(replaced.previous_profile_photo_file_id);
-    await deleteAttendancePhoto(oldPhoto).catch((error) => {
-      cleanup.push({ stage: "OLD_PHOTO_DELETE", code: error?.code || "CLEANUP_FAILED" });
-    });
-    return {
-      ok: true,
-      replaced: true,
-      teacherId,
-      attendanceFaceEnrolled: true,
-      cleanupPending: cleanup.length > 0,
-      cleanup
-    };
+    return "";
+  };
+  let url = findUrl(await manager().storage.signObject(args));
+  if (!url && typeof manager().storage.signObjects === "function") {
+    url = findUrl(await manager().storage.signObjects({ bucketId, paths: [photo.objectName],
+      expiresIn: 120, accessToken: serviceRoleKey(), envId: envId() }));
+  }
+  if (!url) fail("人脸照片暂时无法读取，请重试。", "FACE_PHOTO_UNAVAILABLE");
+  return url;
+}
+const teacherFace = require("./teacher-face")({
+  currentUid: () => app().auth().getUserInfo().uid,
+  executeSql, sqlText, fail, requestKey, cleanImage, faceClient,
+  inspectFaceImage, inspectLiveness, uploadAttendancePhoto, deleteAttendancePhoto,
+  deleteFacePerson, required, signPhoto: signTeacherPhoto
+});
+async function replaceTeacherAttendanceFace(event) {
+  return teacherFace.save(event, { hqOnly: true });
+}
+
+async function accountCreationProof(hq, key) {
+  const rows = await executeSql(`SELECT t.id AS teacher_id, t.teacher_code, t.teacher_status,
+    a.auth_uid, a.account_status, a.phone, p.face_person_id
+    FROM public.teachers t JOIN public.staff_accounts a ON a.id = t.staff_account_id
+    LEFT JOIN public.teacher_attendance_face_profiles p ON p.teacher_id = t.id
+    WHERE t.creation_request_id = ${sqlText(key)} AND t.created_by_account_id = ${sqlText(hq.staffId)}::bigint
+      AND a.role_code = 'teacher' LIMIT 1`);
+  const row = rows[0];
+  if (!row) return null;
+  const auth = await exactAuthByPhone(row.phone);
+  if (!auth || String(auth.Uid) !== String(row.auth_uid)
+      || String(auth.UserStatus || "ACTIVE") !== "ACTIVE"
+      || row.account_status !== "ACTIVE" || row.teacher_status !== "ACTIVE") {
+    fail("已找到老师主档，但账号状态需要总部核对。", "TEACHER_CREATE_RESULT_UNCERTAIN");
+  }
+  return successResponse({ uid: row.auth_uid, shell: row });
+}
+async function finishAccountCreation(hq, key, phone, name, uid) {
+  await executeSql(`WITH actor AS (
+    SELECT id FROM public.staff_accounts WHERE id = ${sqlText(hq.staffId)}::bigint
+      AND auth_uid = ${sqlText(hq.uid)} AND role_code = 'hq' AND account_status = 'ACTIVE'
+  ), account AS (
+    INSERT INTO public.staff_accounts (auth_uid, phone, staff_name, role_code, account_status)
+    SELECT ${sqlText(uid)}, ${sqlText(phone)}, ${sqlText(name)}, 'teacher', 'ACTIVE' FROM actor RETURNING id
+  ) INSERT INTO public.teachers
+    (teacher_code, teacher_name, staff_account_id, teacher_status, creation_request_id, created_by_account_id)
+    SELECT 'TCHF' || id::text, ${sqlText(name)}, id, 'ACTIVE', ${sqlText(key)}, ${sqlText(hq.staffId)}::bigint FROM account`);
+  const proof = await accountCreationProof(hq, key);
+  if (!proof) fail("老师创建结果需要核对，请勿重复新建。", "TEACHER_CREATE_RESULT_UNCERTAIN");
+  return proof;
+}
+async function recoverTeacherAccountCreation(event) {
+  const hq = await requireHq();
+  if (!event.clientRequestId) fail("缺少待核对请求编号。", "BAD_REQUEST");
+  const key = requestKey(event.clientRequestId), phone = phoneNumber(event.phone);
+  const proof = await accountCreationProof(hq, key);
+  if (proof) return proof;
+  const auth = await exactAuthByPhone(phone);
+  if (!auth) return { ok: true, completed: false, cleaned: true };
+  const description = String(auth.Description ?? auth.description ?? "");
+  if (description !== `teacher-create:account-${hq.staffId}-${key}` || await readBusinessByPhone(phone)) {
+    fail("该手机号已有账号，请在老师管理核对，系统未删除任何账号。", "RECOVERY_REVIEW_REQUIRED");
+  }
+  const name = teacherName(auth.NickName || auth.nickName);
+  try { return await finishAccountCreation(hq, key, phone, name, String(auth.Uid)); }
+  catch (error) {
+    const completed = await accountCreationProof(hq, key).catch(() => null);
+    if (completed) return completed;
+    fail("创建结果仍需核对，请保留本次请求并重新核对。", "TEACHER_CREATE_RESULT_UNCERTAIN");
+  }
+}
+async function createTeacherAccount(event) {
+  const hq = await requireHq();
+  if (!event.clientRequestId) fail("缺少创建请求编号。", "BAD_REQUEST");
+  const key = requestKey(event.clientRequestId), phone = phoneNumber(event.phone);
+  const name = teacherName(event.staffName), password = passwordValue(event.initialPassword);
+  const proof = await accountCreationProof(hq, key);
+  if (proof) return proof;
+  if (await readBusinessByPhone(phone) || await exactAuthByPhone(phone)) {
+    fail("该手机号已存在账号，请先在管理页核对。", "PHONE_ALREADY_PROVISIONED");
+  }
+  const lifecycle = {};
+  try {
+    const { uid } = await createActiveAuthentication({ phone, name, password,
+      clientRequestId: `account-${hq.staffId}-${key}`, lifecycle });
+    return await finishAccountCreation(hq, key, phone, name, uid);
   } catch (error) {
-    if (!committed && cleanupSafe) {
-      if (storedPhoto) await deleteAttendancePhoto(storedPhoto).catch(() => {});
-      if (createdPerson) await deleteFacePerson(api, groupId, newPersonId).catch(() => {});
-    }
+    const completed = await accountCreationProof(hq, key).catch(() => null);
+    if (completed) return completed;
+    if (lifecycle.authAttempted) fail("创建结果需要核对，请保留本次请求并重新核对。", "TEACHER_CREATE_RESULT_UNCERTAIN");
     throw error;
   }
 }
@@ -789,7 +763,7 @@ function health() {
   return {
     ok: true,
     version: FUNCTION_VERSION,
-    actions: ["health", "createTeacher", "recoverTeacherCreation", "replaceTeacherAttendanceFace"],
+    actions: ["health", "createTeacher", "recoverTeacherCreation", "replaceTeacherAttendanceFace", "createTeacherAccount", "recoverTeacherAccountCreation", "getTeacherFaceProfile", "saveOwnTeacherFace"],
     configured: {
       cloudbaseEnv: hasEnv("CLOUDBASE_ENV_ID") || hasEnv("TCB_ENV"),
       face: hasEnv("FACE_SECRET_ID") && hasEnv("FACE_SECRET_KEY") && hasEnv("FACE_GROUP_ID"),
@@ -802,6 +776,15 @@ exports.main = async (event = {}) => {
   try {
     const action = String(event.action || "health").trim();
     if (action === "health") return health();
+    if (action === "createTeacherAccount") return await createTeacherAccount(event);
+    if (action === "recoverTeacherAccountCreation") return await recoverTeacherAccountCreation(event);
+    if (action === "getTeacherFaceProfile") return await teacherFace.get(event);
+    if (action === "saveOwnTeacherFace") {
+      // Explicit self action must not accept a HQ target or another teacher.
+      const caller = await teacherFace.target({});
+      if (caller.actor_role !== "teacher" || event.teacherId && String(event.teacherId) !== String(caller.teacher_id)) fail("只能录入本人的人脸。", "FORBIDDEN");
+      return await teacherFace.save({ ...event, teacherId: String(caller.teacher_id) });
+    }
     if (action === "createTeacher") return await createTeacher(event);
     if (action === "recoverTeacherCreation") return await recoverTeacherCreation(event);
     if (action === "replaceTeacherAttendanceFace") return await replaceTeacherAttendanceFace(event);

@@ -22,10 +22,10 @@ for (const html of [createHtml, detailHtml, read("teacher-detail.html")]) {
 assert.match(managementHtml, /styles\.css\?v=0\.15\.58/, "teacher directory must refresh the horizontal phone table layout");
 assert.match(managementHtml, /<meta\s+name="viewport"/, "teacher directory must declare a mobile viewport");
 assert.match(managementHtml, /teacher-management\.js\?v=0\.14\.29/, "teacher directory behavior must be cache-busted");
-assert.match(createHtml, /teacher-create\.js\?v=0\.6\.0/, "teacher creation behavior must be cache-busted");
-assert.match(createHtml, /cloudbase-phone-auth\.js\?v=0\.20\.12/,
+assert.match(createHtml, /teacher-create\.js\?v=0\.7\.0/, "teacher creation behavior must be cache-busted");
+assert.match(createHtml, /cloudbase-phone-auth\.js\?v=0\.20\.13/,
   "teacher creation must refresh the attendance-enrollment API wrapper");
-assert.match(detailHtml, /staff-detail\.js\?v=0\.15\.18/, "teacher home behavior must be cache-busted");
+assert.match(detailHtml, /staff-detail\.js\?v=0\.15\.19/, "teacher home behavior must be cache-busted");
 
 for (const label of ["老师姓名", "联系电话", "状态"]) {
   assert.ok(management.includes(`data-label="${label}"`), `mobile teacher cards must expose the ${label} field label`);
@@ -38,21 +38,18 @@ assert.match(tabletCss, /body\[data-management="teacher"\] \.teacher-directory-t
 assert.match(management, /const authoritative = \[teacher\.account_status, teacher\.teacher_status\][\s\S]{0,260}if \(authoritative\.length\) return authoritative\.includes\("ARCHIVED"\)/, "teacher list status must prefer account and teacher master fields over a stale compatibility status");
 assert.doesNotMatch(management, /data-teacher-status-ref|setMasterStatus|setStaffStatus/,
   "teacher list must keep status mutations on the teacher profile rather than duplicating them in the directory");
-assert.match(createHtml, /考勤人脸录入[\s\S]{0,900}打卡现场照按本人授权保存为考勤凭证/,
-  "new-teacher UI must explain the attendance-only enrollment and consented private clock-in photo boundary");
-assert.match(`${createHtml}\n${create}`,
-  /teacherFaceConsent[\s\S]*teacherFaceCamera[\s\S]*capturedFace/,
-  "teacher creation must expose the one-time camera, consent and attendance enrollment payload");
+assert.match(createHtml, /老师创建后即可登录[\s\S]*自行录入和更新人脸/);
+assert.doesNotMatch(`${createHtml}\n${create}`, /teacherFaceConsent|teacherFaceCamera|capturedFace/);
 assert.match(create,
   /Boolean\(\$\("personCreateName"\)\.value\.trim\(\)\)[\s\S]{0,180}Boolean\(\$\("personPhone"\)\.value\.trim\(\)\)[\s\S]{0,180}passwordIsValid/,
   "teacher submit readiness must depend only on name, phone and password");
-assert.match(create, /await window\.CloudBasePhoneAuth\.createTeacher\(\{[\s\S]{0,260}staffName,[\s\S]{0,120}phone,[\s\S]{0,120}initialPassword,[\s\S]{0,220}consent:\s*true,[\s\S]{0,120}imageBase64:\s*capturedFace/,
-  "the page must await one synchronous account and attendance-face creation request");
+assert.match(create, /await window\.CloudBasePhoneAuth\.createTeacherAccount\(\{[\s\S]{0,260}staffName,[\s\S]{0,120}phone,[\s\S]{0,120}initialPassword/,
+  "the page awaits one synchronous account and teacher master creation request");
 assert.match(create,
   /function completedTeacherCreation\(result\)[\s\S]{0,1200}proof\?\.complete[\s\S]{0,1000}teacherStatus !== "ACTIVE"[\s\S]{0,240}accountStatus !== "ACTIVE"[\s\S]{0,240}authStatus !== "ACTIVE"/,
   "visible success must require the server's complete proof and all three active states");
-assert.match(create, /attendanceFaceEnrolled[\s\S]{0,180}attendanceFaceStatus !== "ENROLLED"/,
-  "visible success must require the attendance face enrollment readback");
+assert.doesNotMatch(create, /attendanceFaceStatus !== "ENROLLED"/,
+  "creation no longer requires a face enrollment proof");
 assert.match(create,
   /function setFormLocked\(locked\)[\s\S]{0,300}personCreateName[\s\S]{0,160}personPhone[\s\S]{0,160}personInitialPassword/,
   "the single in-flight request must lock all three identity fields");

@@ -193,14 +193,9 @@ for (const laterWrite of [
   assert.ok(index > teacherCreationReject,
     `TEACHER_CREATE_SERVICE_REQUIRED must be raised before ${laterWrite} can touch identity or PostgreSQL`);
 }
-assert.match(read("teacher-create.html"), /考勤人脸录入[\s\S]*打卡现场照仅本人和总部可查看/,
-  "new-teacher page must state the attendance-only enrollment and transient clock-in photo rule");
-assert.match(`${read("teacher-create.html")}\n${createUi}`,
-  /teacherFaceConsent[\s\S]*teacherFaceCamera[\s\S]*capturedFace/,
-  "new-teacher UI must keep the required attendance enrollment capture path");
-assert.match(createUi,
-  /await window\.CloudBasePhoneAuth\.createTeacher\(\{[\s\S]{0,300}staffName,[\s\S]{0,120}phone,[\s\S]{0,120}initialPassword/,
-  "new-teacher UI must await one dedicated account-and-profile request");
+assert.match(read("teacher-create.html"), /老师创建后即可登录/);
+assert.doesNotMatch(read("teacher-create.html"), /teacherFaceConsent|teacherFaceCamera/);
+assert.match(createUi, /await window\.CloudBasePhoneAuth\.createTeacherAccount\(\{[\s\S]{0,300}staffName,[\s\S]{0,120}phone,[\s\S]{0,120}initialPassword/);
 assert.match(phoneAuth,
   /async createTeacher\(\{ staffName, phone, initialPassword, clientRequestId, consent, imageBase64 \}\)[\s\S]{0,800}action: "createTeacher"/,
   "shared auth client must expose the dedicated one-call attendance-enrollment creation API");

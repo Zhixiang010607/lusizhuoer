@@ -31,13 +31,13 @@ function pageFixture() {
     }
   });
   const camera = { getCapture: () => ({ imageBase64: "live-photo" }), reset() {} };
-  const p = { ...definition, data: { ...definition.data, serverToday: "2026-11-01", selectedDate: "2026-11-01", pendingAttendanceType: "CLOCK_IN", faceEnrolled: false,
+  const p = { ...definition, data: { ...definition.data, serverToday: "2026-11-01", selectedDate: "2026-11-01", pendingAttendanceType: "CLOCK_IN", faceEnrolled: true,
     todayAttendance: { completed: false }, photoConsent: true, loading: false,
     locationPreview: { capturedAtMs: Date.now(), latitude: 30, longitude: 120, accuracy: 10 } },
     setData(d) { Object.assign(this.data, d); }, selectComponent: () => camera, loadMonth: async () => {} };
   return { p, calls };
 }
-test("unenrolled teacher confirms location and submits a live photo without face flags", async () => {
+test("enrolled teacher confirms location and submits a live photo without face flags", async () => {
   const { p, calls } = pageFixture(); p.confirmCheckInContext();
   assert.equal(p.data.checkInStage, "photo");
   await p.clockIn(); assert.equal(calls.length, 1);
@@ -77,4 +77,10 @@ test("default enrollment/customer camera behavior remains unchanged", async () =
   const { c, calls } = await captureFixture(false);
   assert.equal(c.data.captureReady, true); assert.equal(calls.includes("COMPRESS"), true);
   assert.ok(c.getCapture().thumbnailBase64); assert.match(c.data.message, /质量、活体与人脸检查/);
+});
+
+test("unenrolled teacher cannot locate, confirm or submit a new punch", async () => {
+ const {p,calls}=pageFixture();p.data.faceEnrolled=false;
+ await p.prepareCheckIn();p.confirmCheckInContext();await p.clockIn();
+ assert.equal(calls.length,0);assert.equal(p.data.checkInStage,"idle");assert.match(p.data.message,/请先录入人脸/);
 });

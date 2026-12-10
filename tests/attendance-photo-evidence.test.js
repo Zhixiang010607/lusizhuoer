@@ -30,6 +30,7 @@ function harness(options = {}) {
       calls.push(sql);
       if (/INSERT INTO public.teacher_attendance_records/.test(sql)) { writes++; return options.emptyReturning ? [] : [row]; }
       if (/AS photo_taken_at/.test(sql)) return [{ photo_taken_at: "2026-10-15T01:02:03Z" }];
+      if (/SELECT id FROM public.teacher_attendance_face_profiles/.test(sql)) return options.unenrolled ? [] : [{ id: "profile" }];
       if (/SELECT face_person_id/.test(sql)) return [{ face_person_id: "test-profile" }];
       if (/WHERE staff_account_id/.test(sql)) return options.existing || (/client_request_id =/.test(sql) && writes ? [row] : []);
       if (/JOIN public.staff_accounts AS actor/.test(sql)) return options.denied ? [] : [options.legacy ? { ...row, photo_object_ref: null } : row];
@@ -72,7 +73,7 @@ function harness(options = {}) {
 const event = { attendanceType: "CLOCK_IN", clientRequestId: "attendance_request_123", photoEvidenceConsent: true,
   latitude: 30, longitude: 120, accuracy: 10, locationToken: "test" };
 
-test("new photo-only punch binds the capture after private readback without any IAI or profile lookup", async () => {
+test("new photo-only punch binds the capture after private readback with an enrolled profile and without IAI", async () => {
   const h = harness(); const result = await h.clockInTeacherAttendance(event);
   assert.equal(result.attendance.id, "31");
   assert.deepEqual(h.calls.find(Array.isArray), ["PREPARE", "same-verified-capture", "2026-10-15T01:02:03Z", "CLOCK_IN"]);
@@ -83,7 +84,7 @@ test("new photo-only punch binds the capture after private readback without any 
   assert.equal(result.attendance.attendanceMethod, "PHOTO");
   assert.match(insert, /attendance_method[\s\S]*'PHOTO'[\s\S]*NULL, NULL, NULL, NULL/);
   assert.equal(h.calls.includes("IAI"), false);
-  assert.equal(h.calls.some(s => typeof s === "string" && /teacher_attendance_face_profiles/.test(s)), false);
+  assert.equal(h.calls.some(s => typeof s === "string" && /teacher_attendance_face_profiles/.test(s)), true);
 });
 for (const [name, options] of [["upload failure", { uploadFailure: true }], ["corrupt object", { corrupt: true }], ["archived caller", { inactive: true }]]) {
   test(`${name} never inserts a punch`, async () => {
@@ -214,4 +215,9 @@ test("tablet attendance places address and photo in equal columns without changi
   const component = read("miniprogram-app/miniprogram/components/attendance-photo/index.wxss");
   assert.match(component, /\.fill \.photo-button \{[^}]*height: 44px/);
   assert.match(read("miniprogram-app/miniprogram/components/attendance-photo/index.wxml"), /mode="aspectFit"/);
+});
+
+test("missing face profile blocks a new punch before photo processing or writes", async () => {
+ const h=harness({unenrolled:true});await assert.rejects(h.clockInTeacherAttendance(event),/请先录入人脸/);
+ assert.equal(h.calls.includes("UPLOAD"),false);assert.equal(h.calls.some(s=>Array.isArray(s)&&s[0]==="PREPARE"),false);
 });

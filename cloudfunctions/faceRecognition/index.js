@@ -7,7 +7,7 @@ const https = require("https");
 const { parseTeacherLookup, lookupCustomerCondition } = require("./teacher-customer-lookup");
 
 const PHOTO_ONLY_FUNCTION = String(process.env.VERIFICATION_PHOTO_ONLY_FUNCTION || "").trim() === "1";
-const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v13" : "v146";
+const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v13" : "v147";
 const OPERATIONAL_EXPORT_MAX_ROWS = 1000;
 const CLEANUP_TIMER_TRIGGER_NAME = PHOTO_ONLY_FUNCTION
   ? "cleanup-verification-photo-uploads-hourly"
@@ -6717,6 +6717,9 @@ async function clockInTeacherAttendance(event) {
       LIMIT 1`
   );
   if (existingRows[0]) return { ok: true, idempotentReplay: true, attendance: attendanceRecord(existingRows[0]) };
+  const profiles = await executeSql(`SELECT id FROM public.teacher_attendance_face_profiles
+    WHERE teacher_id = ${teacherId}::bigint AND staff_account_id = ${staffId}::bigint LIMIT 1`);
+  if (!profiles[0]) fail("请先录入人脸，再进行打卡。", "ATTENDANCE_FACE_PROFILE_REQUIRED");
   if (event.photoEvidenceConsent !== true) fail("请更新客户端并同意保存本次打卡照片。", "ATTENDANCE_PHOTO_CONSENT_REQUIRED");
 
   if (type === "CLOCK_OUT") {
@@ -6742,7 +6745,7 @@ async function clockInTeacherAttendance(event) {
     fail("现场照片不得超过 3MB，请重新拍摄。", "PHOTO_TOO_LARGE");
   }
   // Photo-only attendance: decode/validate the submitted capture, not a face.
-  // Never call IAI here or require an enrollment; customer verification is separate.
+  // Enrollment is a prerequisite; the daily photo is not sent to IAI. Customer verification is separate.
   // DB time is shared by the baked-in stamp and the immutable punch timestamp.
   const [clock] = await executeSql("SELECT CLOCK_TIMESTAMP() AS photo_taken_at");
   if (!clock?.photo_taken_at) fail("无法确认打卡时间，请稍后重试。", "ATTENDANCE_TIME_UNAVAILABLE");

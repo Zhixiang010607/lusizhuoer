@@ -19,7 +19,7 @@ function fixture(initialRecords = []) {
       if (name.endsWith("business-time")) return require(path.join(root, "services/business-time"));
       if (name.endsWith("session")) return { waitForStartupSession: async () => {}, requireSession: () => ({ role: "teacher" }) };
       return {
-        callStaff: async () => ({ month: today.slice(0, 7), serverToday: today, records }),
+        callStaff: async () => ({ faceEnrolled: true, month: today.slice(0, 7), serverToday: today, records }),
         callFace: async (action, payload) => {
           calls.push({ action, payload });
           if (action === "resolveTeacherAttendanceLocation") return { placeName: "合成位置", locationToken: "isolated-location" };
@@ -32,7 +32,7 @@ function fixture(initialRecords = []) {
     }
   });
   const p = { ...page, data: JSON.parse(JSON.stringify(page.data)), setData(v) { Object.assign(this.data, v); }, selectComponent: () => camera };
-  Object.assign(p.data, { loading: false, serverToday: today, selectedDate: today, pendingDate: today, visibleMonth: today.slice(0, 7) });
+  Object.assign(p.data, { faceEnrolled: true, loading: false, serverToday: today, selectedDate: today, pendingDate: today, visibleMonth: today.slice(0, 7) });
   return { p, calls, scrolls, resets: () => resets };
 }
 const inRecord = { id: "isolated-in", attendanceDate: today, attendanceType: "CLOCK_IN", checkedInAt: "2026-11-01T01:00:00Z", latitude: 30, longitude: 120 };

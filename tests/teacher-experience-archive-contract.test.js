@@ -228,11 +228,9 @@ assert.doesNotMatch(functionSource(faceCloud, "getTeacherExperienceEntitlements"
 assert.match(verificationQualification, /TEACHER_EXPERIENCE_QUOTA_EXHAUSTED/,
   "the verification endpoint must surface an exhausted teacher quota distinctly from customer balance exhaustion");
 
-assert.match(teacherCreate, /考勤人脸录入[\s\S]*打卡现场照仅本人和总部可查看/,
-  "teacher creation UI must state that only an attendance face is enrolled");
-assert.match(teacherCreateScript,
-  /capturedFace[\s\S]*consent:\s*true[\s\S]*imageBase64:\s*capturedFace/i,
-  "teacher creation submitter must pass the consented attendance enrollment image");
+assert.match(teacherCreate, /老师创建后即可登录[\s\S]*自行录入和更新人脸/);
+assert.match(teacherCreateScript, /CloudBasePhoneAuth\.createTeacherAccount/);
+assert.doesNotMatch(teacherCreateScript, /capturedFace|imageBase64/);
 assert.doesNotMatch(phoneAuth, /validateTeacherCreateCapture|createTeacherWithFace/,
   "the browser client must expose no teacher-face creation API");
 assert.match(staffCloud, /if \(role === "teacher"\)[\s\S]{0,180}fail\(/,
@@ -261,10 +259,10 @@ assert.doesNotMatch(`${staffCloud}\n${faceCloud}`, /delegateTeacherFace|upsertDe
   "retired staff and face services must contain no cross-function teacher Saga");
 
 // Teacher creation is a lightweight dedicated account-and-profile boundary.
-assert.match(teacherCreateScript, /CloudBasePhoneAuth\.createTeacher\(/,
+assert.match(teacherCreateScript, /CloudBasePhoneAuth\.createTeacherAccount\(/,
   "new-teacher UI must use the dedicated authoritative attendance-enrollment creation path");
-assert.match(teacherCreateScript, /personCreateName[\s\S]{0,260}personPhone[\s\S]{0,260}personInitialPassword[\s\S]{0,420}capturedFace[\s\S]{0,120}teacherFaceConsent/,
-  "new-teacher submit enablement must require identity fields, attendance capture and consent");
+assert.match(teacherCreateScript, /personCreateName[\s\S]{0,260}personPhone[\s\S]{0,260}personInitialPassword/);
+assert.doesNotMatch(teacherCreateScript, /capturedFace|teacherFaceConsent/);
 assert.doesNotMatch(phoneAuth, /upsertTeacherFace|replaceTeacherFace/,
   "shared client must expose no later teacher-face write path");
 assert.match(staffCloud, /if \(role === "teacher"\) \{[\s\S]{0,200}TEACHER_CREATE_SERVICE_REQUIRED/,

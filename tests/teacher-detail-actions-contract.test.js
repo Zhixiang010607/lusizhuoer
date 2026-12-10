@@ -38,12 +38,11 @@ assert.match(staffDetail, /backToManagement[\s\S]{0,120}textContent = `返回\$\
   "shared staff detail must use a role-correct management link");
 assert.match(staffDetail, /staffSecurityTitle[\s\S]{0,100}textContent = `\$\{labels\[role\]\}账号管理`/,
   "shared staff detail must not label HQ account controls as teacher controls");
-assert.match(teacherCreateHtml, /考勤人脸录入[\s\S]*打卡现场照仅本人和总部可查看/,
-  "teacher creation must visibly collect only the attendance enrollment face and disclose photo retention");
-assert.match(teacherCreateScript, /capturedFace[\s\S]*consent:\s*true[\s\S]*imageBase64:\s*capturedFace/,
-  "teacher creation must submit the consented attendance enrollment image in the one synchronous request");
-assert.match(teacherCreateScript, /CloudBasePhoneAuth\.createTeacher\(\{/,
-  "teacher creation must use the lightweight account-and-profile service");
+assert.match(teacherCreateHtml, /老师创建后即可登录[\s\S]*自行录入和更新人脸/);
+assert.doesNotMatch(teacherCreateHtml, /teacherFaceCamera|teacherFaceConsent/);
+assert.match(teacherCreateScript, /CloudBasePhoneAuth\.createTeacherAccount\(\{/);
+assert.match(staffDetail, /getTeacherFaceProfile/);
+assert.match(staffDetailHtml, /teacherProfileFace/);
 
 assert.match(staffDetail, /Promise\.allSettled\(\[/,
   "quota read and product catalog read must not fail together");
@@ -75,13 +74,13 @@ for (const file of ["query.js", "management.js", "detail.js"]) {
     `${file} must no longer point users to the retired mock teacher page`);
 }
 
-assert.match(staffDetailHtml, /cloudbase-phone-auth\.js\?v=0\.20\.12/,
+assert.match(staffDetailHtml, /cloudbase-phone-auth\.js\?v=0\.20\.13/,
   "teacher home must refresh the shared cloud-function client");
-assert.match(staffDetailHtml, /staff-detail\.js\?v=0\.15\.18/,
+assert.match(staffDetailHtml, /staff-detail\.js\?v=0\.15\.19/,
   "teacher home must refresh its action handlers");
 assert.match(staffDetailHtml, /web-tablet-parity\.css\?v=1\.0\.15" data-web-tablet-parity/,
   "teacher home must load the compact iPad-parity layer before the shared navigation script");
-assert.match(teacherCreateHtml, /teacher-create\.js\?v=0\.6\.0/,
+assert.match(teacherCreateHtml, /teacher-create\.js\?v=0\.7\.0/,
   "teacher creation must refresh the attendance-enrollment UI");
 assert.match(teacherManagementHtml, /teacher-management\.js\?v=0\.14\.29/,
   "teacher directory must refresh links into the current home");

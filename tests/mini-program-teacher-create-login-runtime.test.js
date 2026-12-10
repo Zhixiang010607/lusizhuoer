@@ -79,6 +79,7 @@ function harness({ tokenLag = false, sessionFailures = 0, currentUid = uid, empt
     } },
     require(name) {
       if (name === "node:crypto") return crypto;
+      if (name === "./teacher-face") return require("../cloudfunctions/teacherCreate/teacher-face");
       if (name === "@cloudbase/node-sdk") return { init: () => ({ auth: () => ({ getUserInfo: () => ({ uid: "fixture-hq" }) }) }) };
       if (name === "@cloudbase/manager-node") return { init: () => manager };
       if (name === "tencentcloud-sdk-nodejs") return { iai: { v20200303: { Client: FaceClient } } };

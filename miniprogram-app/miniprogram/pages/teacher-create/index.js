@@ -45,13 +45,13 @@ Page({
     if (this.data.recoveryBusy || !pending?.requestId) return;
     this.setData({ locked: true, recoveryBusy: true, recoveryCode: "", message: "正在核对上一笔创建结果并清理未完成残留…", error: false });
     try {
-      const result = await callTeacherCreate({ action: "recoverTeacherCreation", clientRequestId: pending.requestId, phone: pending.phone || "" });
+      const result = await callTeacherCreate({ action: pending.kind === "account" ? "recoverTeacherAccountCreation" : "recoverTeacherCreation", clientRequestId: pending.requestId, phone: pending.phone || "" });
       wx.removeStorageSync(PENDING_KEY);
       if (result.completed === true) {
         this.setData({ locked: false, recoveryBusy: false, recoveryCode: "", message: "上一笔老师创建已经完成，正在返回老师管理。", error: false });
         return wx.redirectTo({ url: "/pages/hq-directory/index?type=teacher" });
       }
-      this.setData({ locked: false, recoveryBusy: false, recoveryCode: "", message: "上一笔未完成创建已安全清理，现在可以重新填写并打开摄像头。", error: false });
+      this.setData({ locked: false, recoveryBusy: false, recoveryCode: "", message: "上一笔创建已核对，现在可以重新填写。", error: false });
     } catch (error) {
       const code = text(error.code) || "RECOVERY_REQUEST_FAILED";
       this.setData({ locked: true, recoveryBusy: false, recoveryCode: code, message: error.message || "上一笔创建结果仍无法确认，请重新核对。", error: true });
@@ -99,27 +99,19 @@ Page({
       this.setData({ validationField: validation[0], message: validation[1], error: true });
       return;
     }
-    if (!this.data.consent) return this.setData({ message: "必须取得老师明确授权后才能录入考勤面容。", error: true });
-    const camera = this.selectComponent("#teacherCamera");
-    const capture = camera && camera.getCapture();
-    if (!capture) return this.setData({ message: "必须现场拍摄老师正脸照片。", error: true });
     const clientRequestId = requestId();
-    wx.setStorageSync(PENDING_KEY, { requestId: clientRequestId, phone, createdAt: Date.now() });
-    this.setData({ submitting: true, passwordVisible: false, validationField: "", recoveryCode: "", message: "正在检测照片并创建账号、老师主档和考勤人脸档案…", error: false });
+    wx.setStorageSync(PENDING_KEY, { kind: "account", requestId: clientRequestId, phone, createdAt: Date.now() });
+    this.setData({ submitting: true, passwordVisible: false, validationField: "", recoveryCode: "", message: "正在创建登录账号和老师主档…", error: false });
     try {
-      const result = await callTeacherCreate({ staffName, phone, initialPassword, clientRequestId, consent: true, imageBase64: capture.imageBase64 });
+      const result = await callTeacherCreate({ action: "createTeacherAccount", staffName, phone, initialPassword, clientRequestId });
       if (!completed(result)) throw new Error("服务端未返回完整的账号与老师主档激活证明，不能显示创建成功。");
-      if (result.attendanceFaceEnrolled !== true || String(result.proof?.attendanceFaceStatus || "") !== "ENROLLED") {
-        throw new Error("服务端未确认考勤人脸档案已录入，不能显示创建成功。");
-      }
       wx.removeStorageSync(PENDING_KEY);
-      camera.reset();
-      this.setData({ message: "老师账号、主档和考勤人脸均已完整创建。", error: false });
+      this.setData({ message: "老师账号已创建，老师可登录后自行录入人脸。", error: false });
       wx.redirectTo({ url: "/pages/hq-directory/index?type=teacher" });
     } catch (error) {
       const signature = `${error.code || ""} ${error.message || ""}`.toUpperCase();
       const uncertain = error.submissionUncertain === true || error.transportUncertain === true
-        || signature.includes("CLIENT_REQUEST_TIMEOUT") || signature.includes("CLEANUP_INCOMPLETE");
+        || signature.includes("CLIENT_REQUEST_TIMEOUT") || signature.includes("CLEANUP_INCOMPLETE") || signature.includes("RESULT_UNCERTAIN");
       if (!uncertain) wx.removeStorageSync(PENDING_KEY);
       this.setData({ locked: uncertain, recoveryCode: uncertain ? text(error.code) || "CREATE_RESULT_UNCERTAIN" : "", message: uncertain ? "创建结果暂时无法确认，系统会在下次进入时核对；确认前不会重复创建。" : error.message || "老师创建失败", error: true });
     } finally { this.setData({ submitting: false }); }

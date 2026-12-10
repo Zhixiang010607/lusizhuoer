@@ -212,6 +212,7 @@ Page({
     ...monthNavigationState(shanghaiMonth()), employmentStartDate: "",
     weekdays: ["一", "二", "三", "四", "五", "六", "日"], calendarDays: [], selectedWorkDate: "", selectedWorkDay: null,
     workLoading: false, workLoadedMonth: "", serverToday: "", faceCaptureReady: false, faceConsent: false,
+    faceProfile: null, faceProfileError: "", faceProfileLoading: false,
     faceResultToast: "", faceResultToastError: false
   },
   async onLoad(options) {
@@ -228,7 +229,8 @@ Page({
     wx.setNavigationBarTitle({ title: "露思卓儿" });
     this.load();
   },
-  onShow(){if(this.data.teamScope&&this._teamLoaded)this.loadTeamProfile();else if(this.data.staff&&!this.data.teamScope)this.loadTeamState();},
+  onShow(){if(this.data.teacherId&&!this.data.teamScope)this.loadFaceProfile();if(this.data.teamScope&&this._teamLoaded)this.loadTeamProfile();else if(this.data.staff&&!this.data.teamScope)this.loadTeamState();},
+  onHide() { this._faceViewEpoch = (this._faceViewEpoch || 0) + 1; this.setData({ faceProfile: null }); },
   onUnload() {
     this._unloaded = true;
     if (this._faceResultToastTimer) clearTimeout(this._faceResultToastTimer);
@@ -260,6 +262,19 @@ Page({
     const name = text(staff.staff_name, staff.teacher_name) || "老师";
     return { name, initials: Array.from(name)[0] || "师", phone: text(staff.phone) || "未填写", archived: archived(staff), authUid: text(staff.auth_uid) };
   },
+  async loadFaceProfile() {
+    if (this.data.teamScope || !this.data.teacherId || !requireSession(["hq"])) return;
+    const epoch = this._faceViewEpoch = (this._faceViewEpoch || 0) + 1, teacherId = this.data.teacherId;
+    this.setData({ faceProfileLoading: true, faceProfileError: "", faceProfile: null });
+    try {
+      const value = await callTeacherCreate({ action: "getTeacherFaceProfile", teacherId });
+      if (!this._unloaded && epoch === this._faceViewEpoch && teacherId === this.data.teacherId && requireSession(["hq"])) {
+        this.setData({ faceProfile: { ...value, updatedText: displayDateTimeAny(value.updatedAt, "") } });
+      }
+    } catch (e) { if (!this._unloaded && epoch === this._faceViewEpoch) this.setData({ faceProfileError: e.message || "人脸档案读取失败" }); }
+    finally { if (!this._unloaded && epoch === this._faceViewEpoch) this.setData({ faceProfileLoading: false }); }
+  },
+  facePhotoError() { this.setData({ faceProfile: null, faceProfileError: "照片链接已失效，请重新读取。" }); },
   async load() {
     if(this.data.teamScope)return this.loadTeamProfile();
     if (this._unloaded) return;
@@ -282,6 +297,7 @@ Page({
       if (current(this, "_productsRequestEpoch", request.productsEpoch)) patch.products = products;
       this.setData(patch);
       this.loadTeamState();
+      this.loadFaceProfile();
       try {
         await this.loadExperience({ teacherId, products });
       } catch (error) {
@@ -450,6 +466,7 @@ Page({
       if (!current(this, "_mutationRequestEpoch", epoch)) return;
       wx.removeStorageSync(faceReplacementKey(this.data.teacherId));
       this.selectComponent("#attendance-face-capture")?.reset();
+      await this.loadFaceProfile();
       this.setData({
         faceCaptureReady: false, faceConsent: false,
         message: result.cleanupPending ? "新考勤人脸已生效；旧外部档案正在等待清理。" : "考勤人脸已重新录入，历史打卡不受影响。",

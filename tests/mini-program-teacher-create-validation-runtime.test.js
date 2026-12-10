@@ -90,8 +90,9 @@ test("valid teacher passwords keep the existing three-category rule and are subm
     await page.submit();
     assert.equal(calls.length, 1);
     assert.equal(calls[0].initialPassword, password);
-    assert.equal(calls[0].consent, true);
-    assert.equal(calls[0].imageBase64, "AQ==");
+    assert.equal(calls[0].action, "createTeacherAccount");
+    assert.equal(calls[0].consent, undefined);
+    assert.equal(calls[0].imageBase64, undefined);
     assert.equal(page.data.passwordVisible, false, "submission should mask a previously revealed password");
     assert.equal(page.data.error, false);
     assert.equal(page.data.validationField, "");

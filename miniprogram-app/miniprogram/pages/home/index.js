@@ -1051,6 +1051,7 @@ Page({
   openRecharge(event) { this.closeMenus(); if (this.ensureBusinessStore()) wx.navigateTo({ url: `/pages/recharge/index?mode=${event.currentTarget.dataset.mode}` }); },
   openProductPurchase() { this.closeMenus(); if (this.ensureBusinessStore()) wx.navigateTo({ url: "/pages/product-purchase/index" }); },
   openVerification(event) { this.closeMenus(); if (this.ensureBusinessStore()) wx.navigateTo({ url: `/pages/verification/index?mode=${event.currentTarget.dataset.mode}` }); },
+  openTeacherFace() { if (this.data.session.role === "teacher") wx.navigateTo({ url: "/pages/teacher-face/index" }); },
   openCustomers() { wx.navigateTo({ url: "/pages/customers/index" }); },
   openQuery(event) {
     const type = String(event.currentTarget.dataset.type || "customer");

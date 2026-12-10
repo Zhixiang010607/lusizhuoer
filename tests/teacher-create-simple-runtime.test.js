@@ -8,8 +8,8 @@ const source = fs.readFileSync(path.join(root, "cloudfunctions", "teacherCreate"
 const miniCreate = fs.readFileSync(path.join(root, "miniprogram-app", "miniprogram", "pages", "teacher-create", "index.js"), "utf8");
 const miniCreateWxml = fs.readFileSync(path.join(root, "miniprogram-app", "miniprogram", "pages", "teacher-create", "index.wxml"), "utf8");
 
-assert.match(source, /const FUNCTION_VERSION = "teacher-create-v9"/);
-assert.match(source, /actions: \["health", "createTeacher", "recoverTeacherCreation", "replaceTeacherAttendanceFace"\]/);
+assert.match(source, /const FUNCTION_VERSION = "teacher-create-v10"/);
+assert.match(source, /actions: \["health", "createTeacher", "recoverTeacherCreation", "replaceTeacherAttendanceFace"[\s\S]*"saveOwnTeacherFace"\]/);
 assert.match(source, /await requireHq\(\)/, "teacher creation must remain headquarters-only");
 assert.match(source, /event\.consent !== true[\s\S]{0,160}CONSENT_REQUIRED/);
 assert.match(source, /cleanImage\(event\.imageBase64\)/);
@@ -20,7 +20,7 @@ assert.match(source, /INSERT INTO public\.teacher_attendance_face_profiles/);
 assert.match(source, /createActiveAuthentication\([\s\S]{0,900}insertTeacherRecord\(/,
   "the synchronous creation must join face enrollment, Auth, account, teacher and attendance profile");
 assert.match(source, /attendanceFaceEnrolled: Boolean\(shell\.face_person_id\)/);
-assert.match(source, /attendanceFaceStatus: "ENROLLED"/);
+assert.match(source, /attendanceFaceStatus: shell.face_person_id \? "ENROLLED" : "NOT_ENROLLED"/);
 assert.match(source, /deleteAttendancePhoto[\s\S]{0,500}deleteFacePerson/,
   "failed creation must compensate private photo and remote face artifacts");
 assert.match(source, /DeletePerson\(\{ PersonId: personId \}\)/,
@@ -33,9 +33,10 @@ assert.match(miniCreate, /retryRecovery\(\)[\s\S]*recoverPending\(pending\)/,
   "a transient recovery failure must be retryable without clearing the pending request");
 assert.match(miniCreate, /setTimeout\(\(\) => this\.recoverPending[\s\S]*1500\)/,
   "the client retries reconciliation once instead of unlocking by elapsed time");
-assert.match(miniCreateWxml, /wx:if="\{\{locked\}\}"[\s\S]*不会按时间盲目解锁[\s\S]*重新核对上一笔[\s\S]*wx:else><camera-capture/,
-  "the camera is available only after the previous creation is definitively reconciled");
+assert.match(miniCreateWxml, /wx:if="\{\{locked\}\}"[\s\S]*重新核对上一笔/);
+assert.doesNotMatch(miniCreateWxml, /camera-capture/);
+assert.match(miniCreate, /action: "createTeacherAccount"/);
 assert.doesNotMatch(source, /\boperationId\b|\bworker\b|\bpoll(?:ing)?\b|setInterval\s*\(|setTimeout\s*\(/i,
   "teacher creation must remain one bounded synchronous request, not restore the retired Saga");
 
-console.log("teacherCreate v9 attendance-face synchronous contract: PASS");
+console.log("teacherCreate v10 attendance-face synchronous contract: PASS");

@@ -34,7 +34,7 @@ assert.ok(loginHtml.includes("login.js?v=0.17.7"), "login must load the HQ-passw
 for (const file of fs.readdirSync(root).filter((name) => name.endsWith(".html"))) {
   const html = fs.readFileSync(path.join(root, file), "utf8");
   if (!html.includes("cloudbase-phone-auth.js?v=")) continue;
-  const expectedVersion = "0.20.12";
+  const expectedVersion = ["teacher-create.html", "staff-detail.html"].includes(file) ? "0.20.13" : "0.20.12";
   assert.ok(html.includes(`cloudbase-phone-auth.js?v=${expectedVersion}`), `${file} must load the guarded phone-auth client`);
 }
 

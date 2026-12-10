@@ -15,6 +15,13 @@
       </view>
 
       <teacher-workspace wx:if="{{activeSection === 'home'}}" id="teacher-workspace" teacher-id="{{teacherId}}" teacher-name="{{profile.name}}" teacher-phone="{{profile.phone}}" balances="{{entitlements}}" viewer-mode="{{teamScope ? 'TEAM' : 'HQ'}}" />
+      <view wx:if="{{!teamScope && (activeSection === 'home' || activeSection === 'basic')}}" class="web-panel teacher-face-profile-panel">
+        <view class="panel-heading"><text class="panel-title">人脸档案</text><button class="secondary" bindtap="loadFaceProfile" disabled="{{faceProfileLoading}}">{{faceProfileLoading ? '读取中' : '刷新照片'}}</button></view>
+        <image wx:if="{{faceProfile.photoUrl}}" class="teacher-face-photo" mode="aspectFit" src="{{faceProfile.photoUrl}}" binderror="facePhotoError" />
+        <text wx:if="{{faceProfile.enrolled}}" class="panel-note">更新时间：{{faceProfile.updatedText}}</text>
+        <text wx:elif="{{faceProfile && !faceProfileLoading}}" class="panel-note">尚未录入人脸，老师可登录后自行录入。</text>
+        <text wx:if="{{faceProfileError}}" class="face-disabled-note">{{faceProfileError}}</text>
+      </view>
       <teacher-team-manager wx:if="{{!teamScope && teamLeader && activeSection === 'personnel'}}" teacher-id="{{teacherId}}" bindchanged="loadTeamState"/>
 
       <view wx:if="{{!teamScope && activeSection === 'basic'}}" class="teacher-detail-grid">
@@ -42,11 +49,11 @@
           </view>
         </view>
         <view class="web-panel face-reenroll-panel">
-          <view class="panel-heading"><view><text class="panel-title">重新扫脸</text><text class="panel-note">仅覆盖本人考勤人脸档案，不影响登录、客户人脸、业务核销或历史打卡</text></view><text class="web-badge">总部现场办理</text></view>
+          <view class="panel-heading"><view><text class="panel-title">录入或更新人脸</text><text class="panel-note">仅覆盖本人考勤人脸档案，不影响登录、客户人脸、业务核销或历史打卡</text></view><text class="web-badge">总部现场办理</text></view>
           <view wx:if="{{profile.archived}}" class="face-disabled-note">老师已封存；请先激活老师，再现场重新录入考勤人脸。</view>
           <camera-capture wx:else id="attendance-face-capture" title="老师考勤人脸照片" bindchange="faceCaptureChange" />
           <checkbox-group wx:if="{{!profile.archived}}" class="face-consent" bindchange="faceConsentChange"><label><checkbox value="consent" checked="{{faceConsent}}" color="#80602c"/><text>已取得老师明确授权：用本次现场建档照覆盖原考勤人脸档案，仅用于本人上下班打卡验证。</text></label></checkbox-group>
-          <button wx:if="{{!profile.archived}}" class="primary face-replace-button" bindtap="replaceAttendanceFace" loading="{{mutating === 'face'}}" disabled="{{mutating || !faceCaptureReady || !faceConsent}}">验证照片并重新扫脸</button>
+          <button wx:if="{{!profile.archived}}" class="primary face-replace-button" bindtap="replaceAttendanceFace" loading="{{mutating === 'face'}}" disabled="{{mutating || !faceCaptureReady || !faceConsent}}">验证照片并保存人脸</button>
         </view>
       </view>
 

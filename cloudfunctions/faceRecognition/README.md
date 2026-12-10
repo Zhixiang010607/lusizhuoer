@@ -1,5 +1,7 @@
 # faceRecognition 云函数
 
+2026-12-10 当前版本联动：`teacherCreate v10`、`faceRecognition v147`、`staffAccount v109`、`verificationPhoto v14`、`customerRating v10`。本轮迁移100经完整备份门禁先执行，再原地部署 teacherCreate v10 和 faceRecognition v147，最后发布客户端。其余三个函数可部署代码不变，不重复上传，不改现有Timer或环境变量。faceRecognition-v147.zip 的根README、package和health须一致。以下旧日期均为历史记录，不是当前部署顺序。
+
 2026-11-28 短信Timer诊断联动：`staffAccount v109`（`staffAccount-v109.zip`）、`faceRecognition v146`、`verificationPhoto v14`、`teacherCreate v9`、`customerRating v10`。本轮仅staffAccount增加身份诊断，部署状态见docs/reviews/2026-11-28-review-sms-delivery-audit.md；不重传本函数、不执行SQL、不改权限或客户端。以下较早日期及v107的记录属于已部署历史，不能据此重跑迁移或覆盖两个现有Timer。
 
 2026-11-23 新增项目自动沿用 HC-08：当前联动为 `faceRecognition v146`、`verificationPhoto v14`、`staffAccount v107`、`teacherCreate v9`、`customerRating v10`。从已验收 v145 升级只部署 faceRecognition v146，再更新小程序；无新增 SQL，不重跑历史迁移，不重新上传其余四个函数，不改运行时、环境变量或业务权限。源码包不代表已经部署。以下旧日期的说明是历史功能记录，不是本次升级步骤。 原三个项目的类型映射、固定 GATT 与三类型判断原字节保留；独立新增自动组，自动拼音类型沿用 LA／LA-、FFE0／FFE1、精简 q=1/2/3、20 字节分片和原凯撒／授权／扣次实现。旧的非自动类型完整协议兼容路径保留。交付包 `deployments/faceRecognition-v146.zip`，ZIP 根 README 和 health 必须同时为 v146。
@@ -10,7 +12,7 @@
 
 该函数仅在 CloudBase 后端运行，用于门店与老师共享的客户建档、照片质量检测、私有照片留存、人脸人员库录入、1:1 核验和业务数据接口。总部只保留查询、审核、管理与已有记录读取，不能新建客户或业务工单。客户不需要提供身份证。核销单照片的列表、原图、导出及三个补充照片位上传已拆到独立的 `verificationPhoto v14`；当前静态前端不再把这些照片动作发给本函数。
 
-当前版本：`v146`
+当前版本：`v147`
 
 本版只读导出：客户、充值／退费、核销查询支持 exportAll=true；保持原登录身份、门店条件、状态和时间筛选，一条 SQL 最多读取1001条，超过1000条拒绝导出，不分页拼接。无 SQL、无工单写入或审核状态机变更。
 

@@ -770,6 +770,28 @@
     if(isTeacher)window.TeacherTeamManagement?.mount({teacherId:teacherId(),archived:isStaffArchived(),onRevoked:()=>setStaffSection("basic")});
   }
 
+  let faceViewEpoch = 0;
+  async function loadTeacherFace() {
+    if (role !== "teacher" || !staff || !$("teacherFacePanel")) return;
+    const epoch = ++faceViewEpoch, id = teacherId(), image = $("teacherProfileFace");
+    $("teacherFacePanel").hidden = false;
+    image.hidden = true; image.removeAttribute("src");
+    $("teacherFaceState").textContent = "正在读取人脸档案…";
+    $("refreshTeacherFace").disabled = true;
+    try {
+      const result = await window.CloudBasePhoneAuth.getTeacherFaceProfile(id);
+      if (epoch !== faceViewEpoch || id !== teacherId()) return;
+      if (result.photoUrl) { image.src = result.photoUrl; image.hidden = false; }
+      $("teacherFaceState").textContent = result.enrolled ? `更新时间：${formatDateTime(result.updatedAt)}` : "尚未录入人脸，老师可登录小程序后自行录入。";
+    } catch (e) { if (epoch === faceViewEpoch) $("teacherFaceState").textContent = e.message || "人脸档案读取失败，请重试。"; }
+    finally { if (epoch === faceViewEpoch) $("refreshTeacherFace").disabled = false; }
+  }
+  $("refreshTeacherFace")?.addEventListener("click", loadTeacherFace);
+  $("teacherProfileFace")?.addEventListener("error", () => {
+    $("teacherProfileFace").hidden = true; $("teacherProfileFace").removeAttribute("src");
+    $("teacherFaceState").textContent = "照片链接已失效，请刷新照片。";
+  });
+  window.addEventListener("pagehide", () => { ++faceViewEpoch; $("teacherProfileFace")?.removeAttribute("src"); });
   async function load() {
     if (!labels[role] || !personId) {
       renderError("缺少人员身份或编号。");
@@ -785,7 +807,7 @@
         return false;
       }
       render();
-      if (role === "teacher") await loadTeacherExperience();
+      if (role === "teacher") { void loadTeacherFace(); await loadTeacherExperience(); }
       return true;
     } catch (error) {
       console.warn("人员资料读取失败", error);

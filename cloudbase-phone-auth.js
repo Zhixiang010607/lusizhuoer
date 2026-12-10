@@ -471,6 +471,15 @@
         "员工账号创建失败"
       );
     },
+    async createTeacherAccount(data) {
+      return promiseWithWatchdog(callTeacherCreate({ ...data, phone: normalizePhone(data.phone), action: "createTeacherAccount" }, "老师账号创建失败"), "老师账号创建失败", TEACHER_CREATE_WATCHDOG_MS);
+    },
+    async recoverTeacherAccountCreation(data) {
+      return callTeacherCreate({ ...data, action: "recoverTeacherAccountCreation" }, "老师创建结果核对失败");
+    },
+    async getTeacherFaceProfile(teacherId) {
+      return callTeacherCreate({ action: "getTeacherFaceProfile", teacherId }, "人脸档案读取失败");
+    },
     async createTeacher({ staffName, phone, initialPassword, clientRequestId, consent, imageBase64 }) {
       const request = callTeacherCreate(
         {

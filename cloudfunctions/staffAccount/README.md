@@ -1,5 +1,7 @@
 # staffAccount 云函数
 
+2026-12-10 当前版本联动：`teacherCreate v10`、`faceRecognition v147`、`staffAccount v109`、`verificationPhoto v14`、`customerRating v10`。本轮迁移100经完整备份门禁先执行，再原地部署 teacherCreate v10 和 faceRecognition v147，最后发布客户端。其余三个函数可部署代码不变，不重复上传，不改现有Timer或环境变量。faceRecognition-v147.zip 的根README、package和health须一致。以下旧日期均为历史记录，不是当前部署顺序。
+
 2026-12-09 **v109** 增加总部多个项目合计排名，只改变已授权总部只读统计参数和查询。旧单项目请求及团队看板兼容；无SQL迁移，不改项目配置、设备协议、魔法柔肤、短信发送或两个Timer。升级只原地部署本函数并核对health v109、九个根文件回下载，再上传小程序0.3.73；不重传其余函数。以下日期段落均为历史记录。
 
 2026-11-28 **v108** 仅增加短信Timer身份诊断。保持原TRIGGER_SRC／函数名／触发器名／事件时间校验、SDK身份读取和非空UID否决，保留月度额度路径原行为。不修订权限或SQL，不新建发送入口、不发送验收短信、不修改接收偏好。SDK 3.18.3的getUserInfo每次读取运行时上下文，不能把缓存auth对象当作缓存UID；诊断用于区分当次身份来源，不作为绕过鉴权的依据。部署验证状态见docs/reviews/2026-11-28-review-sms-delivery-audit.md。

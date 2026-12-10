@@ -27,15 +27,16 @@ assert.match(staff, /attendanceResponse\(\{ \.\.\.row, attendance_date: row\.eve
   "HQ monthly attendance must preserve the event date returned by the union query");
 assert.match(staff, /employment_start_date/);
 
-assert.match(teacherCreate, /const FUNCTION_VERSION = "teacher-create-v9"/);
+assert.match(teacherCreate, /const FUNCTION_VERSION = "teacher-create-v10"/);
 assert.match(teacherCreate, /async function replaceTeacherAttendanceFace/);
 assert.match(teacherCreate, /event\.consent !== true/);
 assert.match(teacherCreate, /UniquePersonControl: 0/);
-assert.match(teacherCreate, /INSERT INTO public\.teacher_attendance_face_replacements/);
-assert.match(teacherCreate, /UPDATE public\.teacher_attendance_face_profiles/);
-assert.match(teacherCreate, /readAttendanceFaceReplacementProof/);
-assert.match(teacherCreate, /FACE_REPLACEMENT_RESULT_UNCERTAIN/);
-assert.match(teacherCreate, /if \(!committed && cleanupSafe\)/);
+const faceService = read("cloudfunctions/teacherCreate/teacher-face.js");
+assert.match(faceService, /INSERT INTO public\.teacher_face_enrollment_receipts/);
+assert.match(faceService, /UPDATE public\.teacher_attendance_face_profiles/);
+assert.match(faceService, /readReceipt/);
+assert.match(faceService, /FACE_SAVE_RESULT_UNCERTAIN/);
+assert.match(faceService, /if \(writeAttempted\)/);
 assert.match(teacherCreate, /replaceTeacherAttendanceFace/);
 
 assert.match(page, /callStaff\("getHqTeacherWorkMonth"/);
@@ -50,7 +51,7 @@ assert.match(view, /项目配置/);
 assert.match(view, /考勤日报/);
 assert.match(view, /考勤月历/);
 assert.match(view, /日报月历/);
-assert.match(view, /重新扫脸/);
+assert.match(view, /录入或更新人脸/);
 assert.match(view, /每格左点上班、右点下班/);
 assert.match(view, /<month-selector[^>]*bindchange="chooseWorkMonth"/);
 assert.doesNotMatch(view, /bindtap="changeWorkMonth"|fields="month"/);

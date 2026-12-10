@@ -464,3 +464,5 @@
 .hq-project-actions button{width:100%;min-width:0;height:80rpx;margin:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;line-height:1;font-size:28rpx;border:1rpx solid #d8c29c;border-radius:14rpx;background:white;color:#4e3d29;}
 .hq-project-actions .primary{background:#80602c;color:white;}
 @media(min-width:700px){.hq-project-dialog{padding:24px;gap:16px;border-radius:18px;}.hq-project-title{font-size:20px;}.hq-project-help,.hq-project-error{font-size:14px;}.hq-project-option{min-height:52px;padding:12px 4px;gap:14px;}.hq-project-check{width:24px;height:24px;font-size:18px;border-width:1px;}.hq-project-name{font-size:16px;}.hq-project-actions{gap:16px;}.hq-project-actions button{height:46px;font-size:16px;border-radius:10px;}}
+
+.teacher-face-entry{box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin:0;min-height:68rpx;padding:16rpx 22rpx;line-height:1.2;font-size:26rpx;background:#fff;color:#7e5e2d;border:1rpx solid #e4d2b5;border-radius:12rpx}@media(min-width:700px){.teacher-face-entry{min-height:40px;padding:10px 16px;font-size:16px;border-radius:8px}}

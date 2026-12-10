@@ -58,7 +58,7 @@ assert.match(addressMigration, /ADD COLUMN IF NOT EXISTS address_provider VARCHA
 assert.doesNotMatch(addressMigration, /verification_records|ble_|face_request_id/i,
   "readable attendance addresses must not touch verification or BLE records");
 
-assert.match(teacherCreate, /const FUNCTION_VERSION = "teacher-create-v9"/);
+assert.match(teacherCreate, /const FUNCTION_VERSION = "teacher-create-v10"/);
 assert.match(teacherCreate, /event\.consent !== true[\s\S]*cleanImage\(event\.imageBase64\)/);
 assert.match(teacherCreate, /api\.CreatePerson\(/,
   "teacher creation must create the dedicated attendance identity");
@@ -67,12 +67,12 @@ assert.match(teacherCreate, /INSERT INTO public\.teacher_attendance_face_profile
 assert.match(teacherCreate, /profile_photo_file_id/,
   "only the consented attendance enrollment photo is privately retained");
 
-assert.match(face, /const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION \? "v13" : "v146"/);
+assert.match(face, /const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION \? "v13" : "v147"/);
 const clockInStart = face.indexOf("async function clockInTeacherAttendance");
 const clockInEnd = face.indexOf("// Normal and teacher-gift EXPERIENCE", clockInStart);
 const clockIn = face.slice(clockInStart, clockInEnd);
 assert.match(clockIn, /activeTeacherCaller\(\)[\s\S]*requireTeacherPhotoAttendanceSchema\(\)/);
-assert.doesNotMatch(clockIn, /teacher_attendance_face_profiles|inspectFaceImage|inspectLiveness|VerifyFace|faceClient\(/);
+assert.doesNotMatch(clockIn, /inspectFaceImage|inspectLiveness|VerifyFace|faceClient\(/);
 assert.match(clockIn, /attendance_method[\s\S]*'PHOTO'[\s\S]*NULL, NULL, NULL, NULL/);
 assert.match(clockIn, /accuracy[\s\S]*500/);
 assert.match(clockIn, /teacher_attendance_records/);
@@ -167,7 +167,7 @@ assert.match(attendanceWxml, /获取\{\{selectedAttendance\.clockIn \? '下班' 
 assert.match(attendanceWxml, /最终打卡时间以服务端记录为准/,
   "the confirmation preview must not replace authoritative server time");
 assert.match(attendanceWxml, /同意保存本次打卡照片[\s\S]*仅本人和总部可查看/);
-assert.doesNotMatch(attendanceWxml, /!faceEnrolled|未录入人脸|验证人脸并提交/);
+assert.doesNotMatch(attendanceWxml, /验证人脸并提交/);
 assert.doesNotMatch(attendanceJs, /if \(!this\.data\.faceEnrolled\)/,
   "photo attendance must not require an enrolled face");
 assert.match(attendanceWxml, /photo-only="\{\{true\}\}"/);
