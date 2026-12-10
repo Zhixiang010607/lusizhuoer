@@ -121,6 +121,7 @@ function businessSession(staff, authenticatedUid, loginAt = new Date().toISOStri
     storeId: String(profile.storeId || ""),
     storeCode: String(profile.storeCode || ""),
     storeName: String(profile.storeName || ""),
+    canManageStoreSubaccounts: profile.canManageStoreSubaccounts === true,
     loginAt
   };
   if (session.role === "store" && !session.storeId) throw new Error("门店账号未绑定有效门店");

@@ -3,6 +3,7 @@ const { requireSession } = require("../../services/session");
 const LIMITS = {storeName:100,addressDetail:255,contactName:64,contactPhone:11};
 Page({
   data:{storeId:"",loading:true,busy:false,pending:false,otherPending:false,revision:"",message:"",error:false,
+    passwordEditing:false,newPassword:"",passwordConfirmation:"",passwordVisible:false,passwordMessage:"",passwordError:false,accountReady:false,
     originalPhone:"",form:{storeName:"",region:[],regionText:"请选择省市区",addressDetail:"",contactName:"",contactPhone:""}},
   async onLoad(options) {
     const session=requireSession(["hq"]); if(!session) return;
@@ -14,15 +15,17 @@ Page({
     this.setData({storeId,pending:!!this._requestId});
     await this.load();
   },
-  onUnload(){this._unloaded=true;this._epoch++;},
+  onHide(){this.setData({newPassword:"",passwordConfirmation:"",passwordVisible:false});},
+  onUnload(){this._unloaded=true;this._epoch++;this.setData({newPassword:"",passwordConfirmation:"",passwordVisible:false});},
   valid(epoch){const s=requireSession(["hq"]);return !this._unloaded && epoch===this._epoch && s && s.uid===this._uid;},
   applyProfile(result) {
     const p=result.profile;
     if(!p || String(p.storeId)!==this.data.storeId || !result.revision) throw new Error("尚未确认门店资料，请重新读取");
+    this._authUid=String(p.authUid || "");
     const region=[p.province,p.city,p.district];
     const pending=result.pending;
     if(pending?.owned && !this._requestId) {this._requestId=pending.requestId;wx.setStorageSync(this._key,this._requestId);}
-    this.setData({revision:result.revision,originalPhone:p.contactPhone,
+    this.setData({revision:result.revision,originalPhone:p.contactPhone,accountReady:!!this._authUid,
       pending:!!this._requestId,otherPending:!!pending && !pending.owned,
       form:{storeName:p.storeName,region,regionText:region.join(" · "),addressDetail:p.addressDetail,contactName:p.contactName,contactPhone:p.contactPhone}});
   },
@@ -79,6 +82,27 @@ Page({
     const epoch=++this._epoch;this.setData({busy:true,message:"正在核对保存结果…",error:false});
     try {const result=await callStaff("recoverStoreProfileChange",{storeId:this.data.storeId,clientRequestId:this._requestId});if(this.valid(epoch)) await this.accept(result);}
     catch(error){if(this.valid(epoch)) this.setData({message:error.message || "暂时无法确认，请稍后重新核对",error:true});}
+    finally{if(this.valid(epoch)) this.setData({busy:false});}
+  },
+  editPassword(){if(!this.data.busy && !this.data.pending && !this.data.otherPending) this.setData({passwordEditing:!this.data.passwordEditing,newPassword:"",passwordConfirmation:"",passwordVisible:false,passwordMessage:"",passwordError:false});},
+  inputPassword(event){if(this.data.busy) return;const key=event.currentTarget.dataset.field;if(["newPassword","passwordConfirmation"].includes(key)) this.setData({[key]:String(event.detail.value || ""),passwordMessage:"",passwordError:false});},
+  togglePassword(){if(!this.data.busy) this.setData({passwordVisible:!this.data.passwordVisible});},
+  async savePassword(){
+    if(this.data.loading || this.data.busy || this.data.pending || this.data.otherPending || !this._authUid) return;
+    const password=this.data.newPassword,groups=[/[A-Z]/,/[a-z]/,/\d/,/[^A-Za-z\d]/].filter(r=>r.test(password)).length;
+    if(password.length<8 || password.length>32 || !/^[A-Za-z0-9]/.test(password) || groups<3){this.setData({passwordMessage:"新密码须为8–32位、字母或数字开头，并至少包含大写、小写、数字、特殊字符中的三类",passwordError:true});return;}
+    if(password!==this.data.passwordConfirmation){this.setData({passwordMessage:"两次输入的新密码不一致",passwordError:true});return;}
+    const epoch=++this._epoch;this.setData({busy:true,passwordMessage:"",passwordError:false});
+    try{
+      const yes=await new Promise(resolve=>wx.showModal({title:"修改登录密码",content:"确认修改该门店登录密码？门店下次登录后需自行设置密码。",confirmText:"确认修改",success:r=>resolve(r.confirm),fail:()=>resolve(false)}));
+      if(!yes || !this.valid(epoch)) return;
+      const current=await callStaff("getStoreEditableProfile",{storeId:this.data.storeId});
+      if(!this.valid(epoch)) return;
+      if(current.profile?.authUid!==this._authUid || current.pending) throw new Error("门店账号或资料保存状态已变化，请重新读取后再修改密码");
+      this.setData({newPassword:"",passwordConfirmation:"",passwordVisible:false});
+      await callStaff("resetPassword",{uid:this._authUid,newPassword:password});
+      if(this.valid(epoch)) this.setData({passwordEditing:false,passwordMessage:"登录密码已修改，门店下次登录后需自行设置密码。",passwordError:false});
+    }catch(error){if(this.valid(epoch)) this.setData({newPassword:"",passwordConfirmation:"",passwordVisible:false,passwordMessage:"密码保存结果未确认，请先核对门店登录结果，再决定是否重新修改。",passwordError:true});}
     finally{if(this.valid(epoch)) this.setData({busy:false});}
   },
   back(){wx.navigateBack();}

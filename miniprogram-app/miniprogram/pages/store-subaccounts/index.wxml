@@ -1,0 +1,31 @@
+<view class="page">
+ <view class="edit-heading"><text>门店子账号</text><button class="ghost" bindtap="back">返回</button></view>
+ <view wx:if="{{message}}" class="message {{error ? 'error' : 'success'}}">{{message}}</view>
+ <block wx:if="{{allowed}}">
+  <view class="panel">
+   <view class="sub-heading"><text>子账号管理</text><button class="ghost" bindtap="create" disabled="{{busy || pending}}">{{creating ? '取消新建' : '新建子账号'}}</button></view>
+   <view class="edit-help">子账号数量不限，仅用于本店业务，不能管理其他账号。</view>
+   <view wx:if="{{creating && !pending}}" class="sub-form">
+    <view class="field"><text>姓名</text><input value="{{name}}" maxlength="64" data-field="name" bindinput="input" disabled="{{busy}}" placeholder="子账号使用人姓名" /></view>
+    <view class="field"><text>登录手机号</text><input value="{{phone}}" type="number" maxlength="11" data-field="phone" bindinput="input" disabled="{{busy}}" placeholder="11位中国大陆手机号" /></view>
+   </view>
+   <view wx:if="{{(creating && !pending) || needsPassword}}">
+    <view class="field"><text>初始密码</text><view class="password-input"><input value="{{password}}" password="{{!passwordVisible}}" maxlength="32" data-field="password" bindinput="input" disabled="{{busy}}" placeholder="8–32位，包含至少三类字符" /><button class="ghost" bindtap="togglePassword" disabled="{{busy}}">{{passwordVisible ? '隐藏' : '显示'}}</button></view></view>
+    <view class="field"><text>确认密码</text><input value="{{confirmation}}" password="{{!passwordVisible}}" maxlength="32" data-field="confirmation" bindinput="input" disabled="{{busy}}" placeholder="再次输入初始密码" /></view>
+    <view class="edit-help">以字母或数字开头，包含大写、小写、数字、特殊字符中的至少三类；首次登录后需设置密码。</view>
+    <button wx:if="{{!pending}}" class="primary password-save" bindtap="submit" loading="{{busy}}" disabled="{{busy || loading}}">建立子账号</button>
+   </view>
+   <button wx:if="{{pending}}" class="primary password-save" bindtap="recover" loading="{{busy}}" disabled="{{busy}}">核对原操作结果</button>
+  </view>
+  <view class="panel">
+   <view class="sub-tabs"><button class="{{status === 'ACTIVE' ? 'primary' : 'ghost'}}" data-status="ACTIVE" bindtap="chooseStatus" disabled="{{busy || loading}}">活跃 {{listReady ? counts.active : '—'}}</button><button class="{{status === 'ARCHIVED' ? 'primary' : 'ghost'}}" data-status="ARCHIVED" bindtap="chooseStatus" disabled="{{busy || loading}}">封存 {{listReady ? counts.archived : '—'}}</button></view>
+   <view wx:if="{{loading}}" class="edit-help">正在读取子账号…</view>
+   <view wx:for="{{rows}}" wx:key="id" class="sub-row"><view class="sub-identity"><text>{{item.name}}</text><text>{{item.phone}}</text></view><button class="ghost" data-id="{{item.id}}" bindtap="setStatus" disabled="{{busy || loading || pending || item.pending}}">{{item.status === 'ACTIVE' ? '封存' : '激活'}}</button></view>
+   <view wx:if="{{!loading && !rows.length}}" class="edit-help">{{listReady ? '暂无' + (status === 'ACTIVE' ? '活跃' : '封存') + '子账号' : '名单暂未确认，请重新读取'}}</view>
+   <view wx:if="{{total > 0}}" class="sub-pagination"><view class="sub-page-controls"><button class="ghost" data-direction="-1" bindtap="pageTo" disabled="{{busy || loading || page <= 1}}">上一页</button><text>第 {{page}} / {{totalPages}} 页</text><button class="ghost" data-direction="1" bindtap="pageTo" disabled="{{busy || loading || page >= totalPages}}">下一页</button></view><view class="sub-page-jump"><text>跳至第</text><input value="{{pageInput}}" bindinput="inputPage" bindconfirm="pageTo" type="number" /><text>页</text><button class="ghost" bindtap="pageTo" disabled="{{busy || loading}}">跳转</button></view></view>
+   <button wx:if="{{!listReady && !loading}}" class="ghost password-save" bindtap="load">重新读取</button>
+  </view>
+ </block>
+ <button wx:if="{{!allowed && !loading}}" class="ghost password-save" bindtap="retryAccess">重新读取</button>
+ <view class="safe-bottom"></view>
+</view>

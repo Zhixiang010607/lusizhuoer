@@ -1,0 +1,18 @@
+"use strict";
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+function setup(){let definition,role='hq',reply=async()=>read(),confirmed=true;const calls=[],storage=new Map(),previous={};const read=()=>({ok:true,revision:'a'.repeat(32),pending:null,profile:{teacherId:'40',teacherCode:'T40',accountId:'4',authUid:'qa-teacher',teacherName:'老师示例',phone:'13900000004'}});
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../miniprogram-app/miniprogram/pages/teacher-edit/index.js'),'utf8'),{Page:d=>definition=d,Date,Math,getCurrentPages:()=>[previous,{}],wx:{getStorageSync:k=>storage.get(k),setStorageSync:(k,v)=>storage.set(k,v),removeStorageSync:k=>storage.delete(k),showModal:o=>o.success({confirm:confirmed}),navigateBack(){}},require:n=>n.endsWith('/api')?{callStaff:async(a,p)=>{calls.push({action:a,...p});return reply(a,p);}}:{requireSession:roles=>roles.includes(role)?{uid:'qa-hq',role}:null}});
+ const p={...definition,data:structuredClone(definition.data),setData(patch){for(const [key,value] of Object.entries(patch)){const parts=key.split('.');if(parts.length===2)this.data[parts[0]][parts[1]]=value;else this.data[key]=value;}}};return{p,calls,storage,previous,read,respond:r=>reply=r,role:r=>role=r,confirm:v=>confirmed=v};}
+test('teacher editing is HQ-only; a phone change requires explicit confirmation',async()=>{
+ for(const role of ['store','teacher']){const h=setup();h.role(role);await h.p.onLoad({teacherId:'40'});assert.equal(h.calls.length,0);}
+ const h=setup();await h.p.onLoad({teacherId:'40'});h.p.data.form.phone='13900000005';h.confirm(false);await h.p.save();assert.equal(h.calls.length,1);assert.equal(h.storage.size,0);
+});
+test('teacher save refreshes the original profile and never sends client-supplied identity or status fields',async()=>{
+ const h=setup();await h.p.onLoad({teacherId:'40'});h.p.data.form.teacherName='新老师';h.respond(async(a,p)=>{assert.equal(a,'saveTeacherProfile');assert.equal(p.teacherName,'新老师');assert.equal(p.uid,undefined);assert.equal(p.accountStatus,undefined);return{...h.read(),completed:true,profile:{...h.read().profile,teacherName:p.teacherName}};});await h.p.save();assert.equal(h.previous._needsProfileRefresh,true);assert.equal(h.storage.size,0);assert.equal(h.p.data.form.teacherName,'新老师');
+});
+test('an uncertain teacher save cannot be repeated; recovery only reads the original request',async()=>{
+ const h=setup();await h.p.onLoad({teacherId:'40'});h.respond(async()=>{throw Error('synthetic timeout');});await h.p.save();assert.equal(h.p.data.pending,true);const count=h.calls.length;await h.p.save();assert.equal(h.calls.length,count);assert.equal(h.storage.size,1);h.respond(async(a,p)=>{assert.equal(a,'recoverTeacherProfileChange');assert.equal(p.teacherName,undefined);assert.equal(p.phone,undefined);return{...h.read(),completed:true};});await h.p.recover();assert.equal(h.storage.size,0);
+});
+test('teacher password reset uses the current server identity, clears secrets, and keeps them out of local storage',async()=>{
+ const h=setup();await h.p.onLoad({teacherId:'40'});h.p.editPassword();h.p.data.newPassword='Aa1!fixture';h.p.data.passwordConfirmation='Aa1!fixture';h.respond(async(a,p)=>{if(a==='getTeacherEditableProfile')return h.read();assert.equal(a,'resetPassword');assert.equal(p.uid,'qa-teacher');assert.equal(p.newPassword,'Aa1!fixture');assert.equal(h.storage.size,0);return{ok:true};});await h.p.savePassword();assert.equal(h.p.data.newPassword,'');assert.equal(h.p.data.passwordConfirmation,'');assert.equal(h.p.data.passwordEditing,false);h.p.data.newPassword='secret';h.p.onHide();assert.equal(h.p.data.newPassword,'');
+});

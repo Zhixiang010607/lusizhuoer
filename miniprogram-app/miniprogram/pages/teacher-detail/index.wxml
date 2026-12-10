@@ -1,6 +1,6 @@
 <view class="workspace-page">
   <view class="workspace-topbar detail-topbar">
-    <view class="detail-heading-block"><button class="back-button" bindtap="back"><text>‹ {{teamScope ? '返回管理名单' : '返回老师管理'}}</text></button><text class="topbar-title">老师主页</text></view>
+    <view class="detail-heading-block"><button wx:if="{{teamScope}}" class="back-button" bindtap="back"><text>‹ 返回管理名单</text></button><text class="topbar-title">老师主页</text></view>
   </view>
   <view class="workspace-main">
     <view wx:if="{{message}}" class="form-message {{error ? 'error' : ''}}">{{message}}</view>
@@ -15,7 +15,7 @@
       </view>
 
       <teacher-workspace wx:if="{{activeSection === 'home'}}" id="teacher-workspace" teacher-id="{{teacherId}}" teacher-name="{{profile.name}}" teacher-phone="{{profile.phone}}" balances="{{entitlements}}" viewer-mode="{{teamScope ? 'TEAM' : 'HQ'}}" />
-      <view wx:if="{{!teamScope && (activeSection === 'home' || activeSection === 'basic')}}" class="web-panel teacher-face-profile-panel">
+      <view wx:if="{{!teamScope && activeSection === 'basic'}}" class="web-panel teacher-face-profile-panel">
         <view class="panel-heading"><text class="panel-title">人脸档案</text><button class="secondary" bindtap="loadFaceProfile" disabled="{{faceProfileLoading}}">{{faceProfileLoading ? '读取中' : '刷新照片'}}</button></view>
         <image wx:if="{{faceProfile.photoUrl}}" class="teacher-face-photo" mode="aspectFit" src="{{faceProfile.photoUrl}}" binderror="facePhotoError" />
         <text wx:if="{{faceProfile.enrolled}}" class="panel-note">更新时间：{{faceProfile.updatedText}}</text>
@@ -42,7 +42,7 @@
           </view>
           <text wx:if="{{teamError || teamAssignedLeader}}" class="team-role-note">{{teamError || '请先从原组长名单移除，再设置为组长'}}</text>
           <view class="web-panel security-panel">
-            <view class="panel-heading"><view><text class="panel-title">老师账号管理</text></view></view>
+            <view class="panel-heading teacher-edit-heading"><text class="panel-title">老师账号管理</text><button class="secondary teacher-edit-entry" bindtap="editProfile" disabled="{{mutating}}">修改资料</button></view>
             <view class="field"><text class="field-label">新临时密码</text><view class="temporary-password-control"><input class="input" password="{{!newPasswordVisible}}" maxlength="32" value="{{newPassword}}" data-field="newPassword" bindinput="input" placeholder="请输入新临时密码" disabled="{{mutating || !profile.authUid}}" /><button class="temporary-password-toggle" bindtap="toggleNewPassword" aria-label="{{newPasswordVisible ? '隐藏新临时密码' : '显示新临时密码'}}" disabled="{{mutating || !profile.authUid}}">{{newPasswordVisible ? '隐藏' : '显示'}}</button></view></view>
             <text class="field-help">8–32 位，以字母或数字开头；大写、小写、数字、特殊字符中至少含三类。</text>
             <view class="button-row"><button class="secondary" bindtap="resetPassword" loading="{{mutating === 'password'}}" disabled="{{mutating || !profile.authUid}}">保存新临时密码</button><button class="{{profile.archived ? 'secondary' : 'danger'}}" bindtap="toggleStatus" loading="{{mutating === 'status'}}" disabled="{{mutating}}">{{profile.archived ? '激活老师' : '封存老师'}}</button></view>

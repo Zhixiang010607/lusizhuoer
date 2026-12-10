@@ -112,7 +112,7 @@
         <view class="profile-avatar">店</view><view class="profile-copy"><text class="profile-type">门店</text><view class="profile-title-row"><text>{{storeHero.name || session.storeName}}</text><text class="store-status-badge">{{storeHero.status}}</text></view></view>
       </view>
       <view class="web-panel detail-section store-contact-panel">
-        <view class="panel-heading"><view><text class="panel-title">联系与地址</text></view></view>
+        <view class="panel-heading"><view><text class="panel-title">联系与地址</text></view><button wx:if="{{session.canManageStoreSubaccounts}}" class="ghost store-sub-entry" bindtap="manageStoreSubaccounts">子账号管理</button></view>
         <view class="detail-info-grid store-profile-facts">
           <view wx:for="{{profileFacts}}" wx:key="label" class="detail-info-item {{item.wide ? 'store-address-fact' : ''}}"><text>{{item.label}}</text><text>{{item.value}}</text></view>
         </view>

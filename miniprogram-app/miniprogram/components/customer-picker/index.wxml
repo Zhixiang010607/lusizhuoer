@@ -44,7 +44,7 @@
       <text>{{candidate.customerCode}}</text>
     </view>
   </view>
-  <button wx:if="{{candidate}}" class="confirm" bindtap="confirm" disabled="{{!photoReady}}">{{photoReady ? '确认这位客户' : (photoLoading ? '正在读取客户照片…' : '客户照片尚未就绪')}}</button>
-  <button wx:if="{{candidate && error}}" class="retry" bindtap="retryPhoto" loading="{{photoLoading}}" disabled="{{loading || photoLoading}}">单独重读这张照片</button>
+  <button wx:if="{{candidate}}" class="confirm" bindtap="confirm" disabled="{{requirePhoto && !photoReady}}">{{!requirePhoto || photoReady ? '确认这位客户' : (photoLoading ? '正在读取客户照片…' : '客户照片尚未就绪')}}</button>
+  <button wx:if="{{candidate && (error || !requirePhoto)}}" class="retry" bindtap="retryPhoto" loading="{{photoLoading}}" disabled="{{loading || photoLoading}}">单独重读这张照片</button>
   <text wx:if="{{message}}" class="picker-message {{error ? 'error' : ''}}">{{message}}</text>
 </view>

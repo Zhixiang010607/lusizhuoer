@@ -1,7 +1,7 @@
 # customerRating
 
-2026-12-10 当前版本联动：`teacherCreate v11`、`faceRecognition v147`、`staffAccount v110`、`verificationPhoto v14`、`customerRating v10`。faceRecognition-v147.zip的版本契约保持；只读核对既有服务时确认 `v147`。历史日期及旧版本说明不代表当前部署顺序。
-本次照片读取兼容修复只重新部署teacherCreate v11；迁移100已执行，不重复运行，无新增SQL。其他函数仅同步本行联动说明，不重新打包或上传。
+2026-12-10 当前交付包：`customerRating-v11.zip`。当前版本联动：`teacherCreate v11`、`faceRecognition v148`、`staffAccount v111`、`verificationPhoto v15`、`customerRating v11`。门店子账号数量不限；先按完整备份门禁执行并验收迁移102，再依次部署上述四个有运行代码变化的函数，最后更新小程序。teacherCreate不重新部署。以下旧日期和版本为历史记录。
+本次仅扩展门店账号归属识别；人脸、扫码、BLE、开机指令、额度扣减、工单生成和审核流程保持原样。
 
 2026-11-28 短信Timer诊断联动：`staffAccount v109`（`staffAccount-v109.zip`）、`faceRecognition v146`、`verificationPhoto v14`、`teacherCreate v9`、`customerRating v10`。本轮仅staffAccount增加身份诊断，部署状态见docs/reviews/2026-11-28-review-sms-delivery-audit.md；不重传本函数、不执行SQL、不改权限或客户端。以下较早日期及v107的记录属于已部署历史，不能据此重跑迁移或覆盖两个现有Timer。
 
@@ -13,7 +13,7 @@
 
 当前联动顺序：先按完整备份门禁执行并验收 [093封存退组](../../database/cloudbase-console/093-README.md)，再部署 staffAccount v107、faceRecognition v146，最后更新客户端。本函数代码本轮不变，无需重复部署。源码包不代表已经上线。
 
-当前版本：`v10`
+当前版本：`v11`
 
 客户评价独立服务。它只负责核销/体验核销完成后的评价链接签发、公开评价提交和员工端只读查询，不参与人脸验证、BLE 授权、扣次或工单状态变更。v8 固定显示并要求“门店环境、老师服务、整体体验”三项评分，即使工单没有指定业务老师，第 02 项也不得隐藏或省略；迁移 070 用表单版本保留已提交旧评价，不伪造历史老师服务分数。v7 的单语句评价分析快照、最多 1000 单完整导出、空 `RETURNING` 有界重读，以及既有永久未评价链接、一次提交和权限规则全部保留。
 

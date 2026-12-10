@@ -5,7 +5,7 @@
     <view wx:if="{{loading && !store}}" class="web-panel empty">正在读取门店数据库…</view>
     <block wx:if="{{store}}">
       <view class="web-panel profile-hero"><view class="profile-avatar">店</view><view class="profile-copy"><text class="profile-type">门店</text><view class="profile-title-row"><text>{{storeHero.name}}</text><text class="store-status-badge {{storeHero.archived ? 'archived' : ''}}">{{storeHero.archived ? '封存' : '活跃'}}</text></view></view></view>
-      <view class="web-panel store-contact-panel"><view class="panel-heading"><view><text class="panel-title">联系与地址</text></view><button class="ghost store-edit-entry" bindtap="editProfile" disabled="{{statusLoading}}">修改资料</button></view><view class="detail-info-grid store-profile-facts"><view wx:for="{{profileFacts}}" wx:key="label" class="detail-info-item {{item.wide ? 'store-address-fact' : ''}}"><text>{{item.label}}</text><text>{{item.value}}</text></view></view></view>
+      <view class="web-panel store-contact-panel"><view class="panel-heading"><view><text class="panel-title">联系与地址</text></view><view class="store-profile-actions"><button class="ghost store-edit-entry" bindtap="editProfile" disabled="{{statusLoading}}">修改资料</button><button class="ghost store-edit-entry" bindtap="manageSubaccounts" disabled="{{statusLoading}}">子账号</button></view></view><view class="detail-info-grid store-profile-facts"><view wx:for="{{profileFacts}}" wx:key="label" class="detail-info-item {{item.wide ? 'store-address-fact' : ''}}"><text>{{item.label}}</text><text>{{item.value}}</text></view></view></view>
       <view class="web-panel overview-panel">
         <view class="panel-heading"><view><text class="panel-title">门店业务汇总</text></view></view>
         <view class="range-presets">

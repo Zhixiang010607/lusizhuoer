@@ -1,7 +1,7 @@
 # verificationPhoto 云函数
 
-2026-12-10 当前版本联动：`teacherCreate v11`、`faceRecognition v147`、`staffAccount v110`、`verificationPhoto v14`、`customerRating v10`。faceRecognition-v147.zip的版本契约保持；只读核对既有服务时确认 `v147`。历史日期及旧版本说明不代表当前部署顺序。
-本次照片读取兼容修复只重新部署teacherCreate v11；迁移100已执行，不重复运行，无新增SQL。其他函数仅同步本行联动说明，不重新打包或上传。
+2026-12-10 当前交付包：`verificationPhoto-v15.zip`。当前版本联动：`teacherCreate v11`、`faceRecognition v148`、`staffAccount v111`、`verificationPhoto v15`、`customerRating v11`。门店子账号数量不限；先按完整备份门禁执行并验收迁移102，再依次部署上述四个有运行代码变化的函数，最后更新小程序。teacherCreate不重新部署。以下旧日期和版本为历史记录。本轮faceRecognition健康检查确认 `v148`；照片服务health须返回version v15、sharedVersion v14。
+本次仅扩展门店账号归属识别；人脸、扫码、BLE、开机指令、额度扣减、工单生成和审核流程保持原样。
 
 2026-11-28 短信Timer诊断联动：`staffAccount v109`（`staffAccount-v109.zip`）、`faceRecognition v146`、`verificationPhoto v14`、`teacherCreate v9`、`customerRating v10`。本轮仅staffAccount增加身份诊断，部署状态见docs/reviews/2026-11-28-review-sms-delivery-audit.md；不重传本函数、不执行SQL、不改权限或客户端。以下较早日期及v107的记录属于已部署历史，不能据此重跑迁移或覆盖两个现有Timer。
 
@@ -13,7 +13,7 @@
 
 当前联动顺序：先按完整备份门禁执行并验收 [093封存退组](../../database/cloudbase-console/093-README.md)，再部署 staffAccount v107、faceRecognition v146，最后更新客户端。本轮必须重新部署本函数以支持精确客户查询中的只读照片。源码包不代表已经上线。
 
-当前版本：`v14`（共享照片服务实现 `v13`）
+当前版本：`v15`（共享照片服务实现 `v14`）
 
 当前联动部署矩阵：`verificationPhoto v14`、`faceRecognition v146`、
 `staffAccount v107`、`teacherCreate v9`、`customerRating v10`。内部共享实现号
@@ -167,7 +167,7 @@ SELECT id, name, public, file_size_limit, allowed_mime_types
 3. 执行并验收迁移 083，把补充照片请求和 `EXTRA` 照片边界提升到 5 MiB，同时确认 `FACE` 仍为 3 MiB。
 4. 当前联动版本为 `faceRecognition-v146.zip`、`staffAccount-v107.zip`、`teacherCreate-v9.zip` 与 `verificationPhoto-v14.zip`；分别调用 `health` 确认 `v146`、`v107`、`teacher-create-v9`、`v14`。新老师照片打卡须先按 090 指引执行完整备份、迁移和验收；staffAccount v98 保留空人脸分数。组长能力还须先按 091 指引备份、迁移和验收。此次不因矩阵变化重新部署本核销照片函数。
 5. 当前联动函数不再读写旧 Saga；老师日常考勤不做人脸识别，客户核销和其照片仍由各自既有链路独立处理。
-6. 新建或更新函数 `verificationPhoto`，上传 `verificationPhoto-v14.zip`，配置上述环境变量、512 MB 内存和 60 秒超时。
+6. 新建或更新函数 `verificationPhoto`，上传 `verificationPhoto-v15.zip`，配置上述环境变量、512 MB 内存和 60 秒超时。
 7. 对 `verificationPhoto` 调用 `{ "action": "health" }`，确认 `version: "v14"`、`sharedVersion: "v13"`、`uploadMode: "DIRECT"` 与全部就绪字段，再保存本节的 triggers-only 配置。
 8. 评价同轮还必须执行并验收 068 与 070、配置至少 32 字节的 `CUSTOMER_RATING_SIGNING_KEY` 及实际 `rating.html` 地址 `CUSTOMER_RATING_BASE_URL`、上传 `customerRating-v10.zip` 并确认 `health` 为 `v10` 且 `configured=true`。`verificationPhoto v14` 不读取或写入评价。
 9. 只有相关函数均验证成功后，才发布包含 `rating.html` 的当前静态前端并强制刷新浏览器；不要先发前端。
@@ -178,8 +178,8 @@ SELECT id, name, public, file_size_limit, allowed_mime_types
 {
   "ok": true,
   "ready": true,
-  "version": "v14",
-  "sharedVersion": "v13",
+  "version": "v15",
+  "sharedVersion": "v14",
   "service": "verificationPhoto",
   "uploadMode": "DIRECT",
   "photoBucketId": "customer-photos",

@@ -39,7 +39,8 @@ function mergeCustomers(current, incoming) {
 
 Component({
   properties: {
-    storeId: { type: String, value: "", observer() { this.scheduleReload(); } }
+    storeId: { type: String, value: "", observer() { this.scheduleReload(); } },
+    requirePhoto: { type: Boolean, value: true }
   },
   data: {
     mode: "select", customers: [], customerLabels: ["请选择现有客户"], customerPickerIndex: 0,
@@ -304,14 +305,14 @@ Component({
       this.setData({ duplicateMatches: [] });
       await this.loadCandidate(selected);
     },
-    async loadCandidate(selected) {
+    async loadCandidate(selected, options = {}) {
       const storeId = String(this.properties.storeId || "");
       const selectedCustomer = customer(selected || {});
       if (!storeId || !selectedCustomer.customerCode) return;
       const requestEpoch = (this._candidateRequestEpoch || 0) + 1;
       this._candidateRequestEpoch = requestEpoch;
       this.setData({ duplicateMatches: [], candidate: selectedCustomer, photoUrl: "", photoReady: false, photoLoading: true, message: "正在读取客户照片…", error: false });
-      this.triggerEvent("change", { customer: null });
+      if (!options.keepSelection) this.triggerEvent("change", { customer: null });
       try {
         const result = await callFace("getActiveStoreCustomerDetail", { storeId, customerCode: selectedCustomer.customerCode });
         if (requestEpoch !== this._candidateRequestEpoch || String(this.properties.storeId || "") !== storeId || String(this.data.candidate?.customerCode || "") !== selectedCustomer.customerCode) return;
@@ -345,20 +346,20 @@ Component({
       if (this._photoRetryCount < 1 && this.data.candidate && !this.data.photoLoading) {
         this._photoRetryCount += 1;
         this.setData({ photoReady: false, message: "照片临时地址已失效，正在自动重读…", error: false });
-        return this.loadCandidate(this.data.candidate);
+        return this.loadCandidate(this.data.candidate, { keepSelection: this.properties.requirePhoto === false });
       }
-      this.setData({ photoReady: false, message: "客户照片加载失败，禁止继续办理；请点重读照片", error: true });
+      this.setData({ photoReady: false, message: this.properties.requirePhoto === false ? "客户照片加载失败，仍可确认客户信息，也可重读照片" : "客户照片加载失败，禁止继续办理；请点重读照片", error: true });
       return undefined;
     },
     retryPhoto() {
       if (this.data.candidate && !this.data.loading && !this.data.photoLoading) {
         this.resetPhotoRetry();
-        return this.loadCandidate(this.data.candidate);
+        return this.loadCandidate(this.data.candidate, { keepSelection: this.properties.requirePhoto === false });
       }
       return undefined;
     },
     confirm() {
-      if (!this.data.candidate || !this.data.photoReady) return;
+      if (!this.data.candidate || (this.properties.requirePhoto !== false && !this.data.photoReady)) return;
       this.triggerEvent("confirm", { customer: { ...this.data.candidate }, photoUrl: this.data.photoUrl });
       this.setData({ message: `已确认 ${this.data.candidate.customerName}`, error: false });
     }

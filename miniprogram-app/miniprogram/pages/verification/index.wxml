@@ -18,7 +18,7 @@
       <view wx:if="{{session.role === 'store' && store.id}}" class="business-context"><text>办理门店</text><text>{{store.name}}</text></view>
       <store-search wx:if="{{session.role === 'teacher'}}" stores="{{stores}}" selected-id="{{store.id || ''}}" loading="{{loadingStores}}" disabled="{{busy || locked || verifying || bleRunning || (qualificationActive && bleAuthorizationSent)}}" bindchange="selectStore"></store-search>
       <button wx:if="{{session.role === 'teacher' && !loadingStores && !stores.length}}" class="secondary" bindtap="loadTeacherStores">重试门店列表</button>
-      <customer-picker wx:if="{{store.id && (!qualificationActive || !bleAuthorizationSent)}}" store-id="{{store.id}}" bindconfirm="customerConfirmed" bindchange="customerChanged"></customer-picker>
+      <customer-picker wx:if="{{store.id && (!qualificationActive || !bleAuthorizationSent)}}" store-id="{{store.id}}" require-photo="{{false}}" bindconfirm="customerConfirmed" bindchange="customerChanged"></customer-picker>
       <view wx:elif="{{qualificationActive && bleAuthorizationSent && customer}}" class="locked-summary">
         <text class="locked-summary-title">{{customer.customerName}}</text>
         <text>设备授权已经发出，必须完成或恢复原设备流程，不能更换客户。</text>

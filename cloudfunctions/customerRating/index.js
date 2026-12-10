@@ -6,12 +6,13 @@ const CloudBaseManager = require("@cloudbase/manager-node");
 const QRCode = require("qrcode");
 const { parseTeacherLookup, lookupCustomerCondition } = require("./teacher-customer-lookup");
 
-const FUNCTION_VERSION = "v10";
+const FUNCTION_VERSION = "v11";
 const DURABLE_READ_DELAYS_MS = Object.freeze([0, 25, 75, 150, 300]);
 const RATING_ANALYSIS_EXPORT_MAX_ROWS = 1000;
 let cloudApp = null;
 let managerClient = null;
 let storeBindingLayout = "";
+let hasStoreSubaccountBindings = false;
 
 function fail(message, code = "BAD_REQUEST") {
   const error = new Error(message);
@@ -71,6 +72,7 @@ async function getStoreBindingLayout() {
             AND table_name = 'stores'
             AND column_name = 'store_account_id'
        ) AS has_store_account_id,
+       to_regclass('public.store_account_bindings_v102') IS NOT NULL AS has_store_subaccount_bindings,
        EXISTS (
          SELECT 1 FROM information_schema.tables
           WHERE table_schema = 'public'
@@ -78,6 +80,7 @@ async function getStoreBindingLayout() {
        ) AS has_staff_store_assignments`
   );
   const layout = rows[0] || {};
+  hasStoreSubaccountBindings = databaseBoolean(layout.has_store_subaccount_bindings);
   if (databaseBoolean(layout.has_store_account_id)) storeBindingLayout = "stores";
   else if (databaseBoolean(layout.has_staff_store_assignments)) storeBindingLayout = "assignments";
   else fail("数据库缺少门店账号绑定结构。", "DATABASE_SCHEMA_MISSING");
@@ -224,7 +227,9 @@ async function currentStaff() {
   if (!uid) fail("请先登录。", "UNAUTHENTICATED");
   const layout = await getStoreBindingLayout();
   const storeJoin = layout === "stores"
-    ? "LEFT JOIN public.stores s ON s.store_account_id = a.id"
+    ? (hasStoreSubaccountBindings
+      ? "LEFT JOIN public.store_account_bindings_v102 binding ON binding.staff_account_id = a.id LEFT JOIN public.stores s ON s.id = binding.store_id"
+      : "LEFT JOIN public.stores s ON s.store_account_id = a.id")
     : `LEFT JOIN public.staff_store_assignments sa
          ON sa.staff_account_id = a.id AND sa.assignment_status = 'ACTIVE'
        LEFT JOIN public.stores s ON s.id = sa.store_id`;

@@ -21,6 +21,7 @@ function storeView(item) {
     id: text(item.id), ref: text(item.id, item.store_code, item.auth_uid), code: text(item.store_code),
     name: text(item.store_name, item.name) || "未命名门店", contact: text(item.contact_name, item.staff_name) || "—",
     phone: text(item.contact_phone, item.phone) || "—", address: address || "未填写地址", authUid: text(item.auth_uid),
+    province: text(item.province), city: text(item.city), district: text(item.district),
     archived: archived(item)
   };
 }
@@ -41,7 +42,9 @@ Page({
     activePageRows: [], archivedPageRows: [], searchPageRows: [],
     activePage: 1, archivedPage: 1, searchPage: 1,
     activePages: 1, archivedPages: 1, searchPages: 1,
-    activePageInput: "1", archivedPageInput: "1", searchPageInput: "1"
+    activePageInput: "1", archivedPageInput: "1", searchPageInput: "1",
+    regionProvince: "", regionCity: "", regionDistrict: "", provinceIndex: 0, cityIndex: 0, districtIndex: 0,
+    provinceOptions: ["全部省份"], cityOptions: ["全部城市"], districtOptions: ["全部区县"], regionScopeLabel: "全部门店", regionTotal: 0, regionDataReady: false
   },
   onLoad(options) {
     if (!requireSession(["hq"])) return;
@@ -84,18 +87,53 @@ Page({
       if (this._unloaded || request.epoch !== this._requestEpoch || request.type !== this.data.type) return;
       const source = request.type === "store" ? result.stores : result.staff;
       const rows = (source || []).map(item => request.type === "store" ? storeView(item) : request.type === "hq" ? { ...teacherView(item), ref: text(item.id), name: text(item.staff_name) || "未命名总部人员" } : teacherView(item));
-      const name = text(this.data.searchName).toLocaleLowerCase("zh-CN");
-      const phone = normalizedPhone(this.data.searchPhone);
-      const searchRows = this.data.searched ? rows.filter((item) =>
-        (!name || item.name.toLocaleLowerCase("zh-CN").includes(name))
-        && (!phone || normalizedPhone(item.phone).includes(phone))) : [];
-      this.setData({ rows, activeRows: rows.filter((item) => !item.archived), archivedRows: rows.filter((item) => item.archived), searchRows }, () => this.syncDirectoryPages(true));
+      this.setData({ rows, regionDataReady: true }, () => this.refreshRegion());
     } catch (error) {
       if (this._unloaded || request.epoch !== this._requestEpoch || request.type !== this.data.type) return;
-      this.setData({ rows: [], activeRows: [], archivedRows: [], searchRows: [], message: error.message || `${request.noun}数据读取失败`, error: true }, () => this.syncDirectoryPages(true));
+      this.setData({ regionDataReady: false, regionTotal: 0, rows: [], activeRows: [], archivedRows: [], searchRows: [], message: error.message || `${request.noun}数据读取失败`, error: true }, () => this.syncDirectoryPages(true));
     } finally {
       if (!this._unloaded && request.epoch === this._requestEpoch && request.type === this.data.type) this.setData({ loading: false });
     }
+  },
+  scopedRows() {
+    const d = this.data;
+    return d.type !== "store" ? d.rows : d.rows.filter(r =>
+      (!d.regionProvince || r.province === d.regionProvince) &&
+      (!d.regionCity || r.city === d.regionCity) && (!d.regionDistrict || r.district === d.regionDistrict));
+  },
+  refreshRegion() {
+    const d = this.data;
+    const names = (key, rows, selected) => [...new Set(rows.map(r => r[key]).filter(Boolean).concat(selected ? [selected] : []))].sort((a,b) => a.localeCompare(b,"zh-CN"));
+    const provinces = names("province", d.rows, d.regionProvince);
+    const cities = d.regionProvince ? names("city", d.rows.filter(r => r.province === d.regionProvince), d.regionCity) : [];
+    const districts = d.regionProvince && d.regionCity ? names("district", d.rows.filter(r => r.province === d.regionProvince && r.city === d.regionCity), d.regionDistrict) : [];
+    const scoped = this.scopedRows();
+    const name = text(d.searchName).toLocaleLowerCase("zh-CN"), phone = normalizedPhone(d.searchPhone);
+    this.setData({ provinceOptions: ["全部省份", ...provinces], cityOptions: ["全部城市", ...cities], districtOptions: ["全部区县", ...districts],
+      provinceIndex: Math.max(0,provinces.indexOf(d.regionProvince)+1), cityIndex: Math.max(0,cities.indexOf(d.regionCity)+1), districtIndex: Math.max(0,districts.indexOf(d.regionDistrict)+1),
+      regionScopeLabel: [d.regionProvince,d.regionCity,d.regionDistrict].filter(Boolean).join(" · ") || "全部门店", regionTotal: scoped.length,
+      activeRows: scoped.filter(r => !r.archived), archivedRows: scoped.filter(r => r.archived),
+      searchRows: d.searched ? scoped.filter(r => (!name || r.name.toLocaleLowerCase("zh-CN").includes(name)) && (!phone || normalizedPhone(r.phone).includes(phone))) : []
+    }, () => this.syncDirectoryPages(true));
+  },
+  chooseRegionProvince(event) {
+    if (this.data.loading || this.data.type !== "store") return;
+    const index = Number(event.detail.value); if (!Number.isInteger(index) || !this.data.provinceOptions[index]) return;
+    this.setData({ regionProvince: index ? this.data.provinceOptions[index] : "", regionCity: "", regionDistrict: "" }, () => this.refreshRegion());
+  },
+  chooseRegionCity(event) {
+    if (this.data.loading || this.data.type !== "store" || !this.data.regionProvince) return;
+    const index = Number(event.detail.value); if (!Number.isInteger(index) || !this.data.cityOptions[index]) return;
+    this.setData({ regionCity: index ? this.data.cityOptions[index] : "", regionDistrict: "" }, () => this.refreshRegion());
+  },
+  chooseRegionDistrict(event) {
+    if (this.data.loading || this.data.type !== "store" || !this.data.regionProvince || !this.data.regionCity) return;
+    const index = Number(event.detail.value); if (!Number.isInteger(index) || !this.data.districtOptions[index]) return;
+    this.setData({ regionDistrict: index ? this.data.districtOptions[index] : "" }, () => this.refreshRegion());
+  },
+  allStores() {
+    if (this.data.loading || this.data.type !== "store") return;
+    this.setData({ regionProvince: "", regionCity: "", regionDistrict: "", searchName: "", searchPhone: "", searched: false }, () => this.refreshRegion());
   },
   inputSearchName(event) { this.setData({ searchName: event.detail.value }); },
   inputSearchPhone(event) { this.setData({ searchPhone: event.detail.value }); },
@@ -111,7 +149,7 @@ Page({
   applySearch() {
     const name = text(this.data.searchName).toLocaleLowerCase("zh-CN");
     const phone = normalizedPhone(this.data.searchPhone);
-    const rows = this.data.rows.filter((item) =>
+    const rows = this.scopedRows().filter((item) =>
       (!name || item.name.toLocaleLowerCase("zh-CN").includes(name))
       && (!phone || normalizedPhone(item.phone).includes(phone)));
     this.setData({ searched: true, searchRows: rows }, () => this.syncDirectoryPages(true));

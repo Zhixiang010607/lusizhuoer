@@ -68,6 +68,7 @@ Page({
     this.load();
   },
   onShow() { if (this._needsProfileRefresh) { this._needsProfileRefresh = false; this.load(); } },
+  manageSubaccounts() { if (this.data.storeId && !this.data.statusLoading) wx.navigateTo({ url: `/pages/store-subaccounts/index?storeId=${encodeURIComponent(this.data.storeId)}` }); },
   editProfile() { if (this.data.storeId && !this.data.statusLoading) wx.navigateTo({ url: `/pages/store-edit/index?storeId=${encodeURIComponent(this.data.storeId)}` }); },
   onUnload() {
     this._unloaded = true;

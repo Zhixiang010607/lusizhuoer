@@ -175,6 +175,7 @@ async function readLegacyTeacherProfile({ repairFails = false, completeFace = tr
     module: { exports: {} },
     ROLES: new Set(["hq", "store", "teacher"]),
     getStoreBindingLayout: async () => "stores",
+    hasStoreSubaccountBindings: false,
     requireTeacherStatusSchema: async () => { state.schemaChecks += 1; },
     ensureTeacherDatabaseProfile: async () => {
       state.repairCalls += 1;

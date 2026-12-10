@@ -1,6 +1,16 @@
 <view class="page">
   <view class="page-heading"><text class="title">{{title}}</text></view>
 
+  <view wx:if="{{type === 'store'}}" class="search-panel region-panel">
+    <view class="section-heading"><text>地区筛选</text><button class="secondary region-all" bindtap="allStores" disabled="{{loading}}">全部门店</button></view>
+    <view class="region-fields">
+      <label><text>省份</text><picker range="{{provinceOptions}}" value="{{provinceIndex}}" bindchange="chooseRegionProvince" disabled="{{loading}}"><view class="region-value">{{provinceOptions[provinceIndex]}}<text>⌄</text></view></picker></label>
+      <label><text>城市</text><picker range="{{cityOptions}}" value="{{cityIndex}}" bindchange="chooseRegionCity" disabled="{{loading || !regionProvince}}"><view class="region-value {{!regionProvince ? 'disabled' : ''}}">{{regionProvince ? cityOptions[cityIndex] : '先选省份'}}<text>⌄</text></view></picker></label>
+      <label><text>区县</text><picker range="{{districtOptions}}" value="{{districtIndex}}" bindchange="chooseRegionDistrict" disabled="{{loading || !regionProvince || !regionCity}}"><view class="region-value {{!regionCity ? 'disabled' : ''}}">{{regionCity ? districtOptions[districtIndex] : '先选城市'}}<text>⌄</text></view></picker></label>
+    </view>
+    <view class="region-scope">{{regionScopeLabel}}</view>
+    <view class="region-counts"><text>共 {{regionDataReady ? regionTotal : '—'}} 家</text><text>活跃 {{regionDataReady ? activeRows.length : '—'}} 家</text><text>封存 {{regionDataReady ? archivedRows.length : '—'}} 家</text></view>
+  </view>
   <view class="search-panel">
     <view class="search-fields">
       <label><text>{{type === 'store' ? '按门店名称查询' : '按姓名查询'}}</text><input value="{{searchName}}" bindinput="inputSearchName" bindconfirm="runSearch" confirm-type="search" placeholder="{{type === 'store' ? '输入门店名称' : (type === 'hq' ? '输入总部人员姓名' : '输入老师姓名')}}" /></label>

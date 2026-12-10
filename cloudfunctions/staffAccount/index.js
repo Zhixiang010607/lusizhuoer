@@ -10,7 +10,7 @@ const crypto = require("node:crypto");
 const ROLES = new Set(["hq", "store", "teacher"]);
 // Change this whenever the function contract changes. It is intentionally
 // non-sensitive and lets the CloudBase console confirm the deployed source.
-const FUNCTION_VERSION = "v110";
+const FUNCTION_VERSION = "v111";
 // Keep every synchronous dashboard response well below CloudBase's 6 MB
 // response-body limit.  The overview returns summary metrics and these small
 // chart samples; the ranking endpoint returns one bounded page at a time.
@@ -44,6 +44,7 @@ let app = null;
 let auth = null;
 let managerClient = null;
 let storeBindingLayout = null;
+let hasStoreSubaccountBindings = false;
 let storeCreationCapabilities = null;
 let productTemplateCapabilities = null;
 let retailProductCapabilities = null;
@@ -866,6 +867,7 @@ async function getStoreBindingLayout() {
           SELECT 1 FROM information_schema.columns
           WHERE table_schema = 'public' AND table_name = 'stores' AND column_name = 'store_account_id'
         ) AS has_store_account_id,
+       to_regclass('public.store_account_bindings_v102') IS NOT NULL AS has_store_subaccount_bindings,
         EXISTS (
           SELECT 1 FROM information_schema.tables
           WHERE table_schema = 'public' AND table_name = 'staff_store_assignments'
@@ -875,6 +877,7 @@ async function getStoreBindingLayout() {
     asDatabaseError(error, "读取门店绑定结构");
   }
   const layout = rows?.[0] || {};
+  hasStoreSubaccountBindings = databaseBoolean(layout.has_store_subaccount_bindings);
   if (databaseBoolean(layout.has_store_account_id)) {
     storeBindingLayout = "stores";
     return storeBindingLayout;
@@ -1481,12 +1484,15 @@ async function findStaffProfile(uid) {
   try {
     const layout = await getStoreBindingLayout();
     const storeJoin = layout === "stores"
-      ? "LEFT JOIN public.stores s ON s.store_account_id = a.id"
+      ? (hasStoreSubaccountBindings
+      ? "LEFT JOIN public.store_account_bindings_v102 binding ON binding.staff_account_id = a.id LEFT JOIN public.stores s ON s.id = binding.store_id"
+      : "LEFT JOIN public.stores s ON s.store_account_id = a.id")
       : "LEFT JOIN public.staff_store_assignments sa ON sa.staff_account_id = a.id AND sa.assignment_status = 'ACTIVE' LEFT JOIN public.stores s ON s.id = sa.store_id";
     rows = await executeSql(
       `SELECT a.id, a.phone, a.staff_name, a.role_code, a.account_status,
         a.password_initialized_at, a.password_changed_at, a.password_change_required,
         s.id AS store_id, s.store_code, s.store_name, s.store_status,
+        ${layout === "stores" ? "s.store_account_id = a.id" : "TRUE"} AS store_is_primary,
         t.id AS teacher_id, t.teacher_status
        FROM public.staff_accounts a
        ${storeJoin}
@@ -1533,6 +1539,7 @@ async function findStaffProfile(uid) {
     storeId,
     storeCode: staff.store_code || "",
     storeName: staff.store_name || "",
+    canManageStoreSubaccounts: staff.role_code === "store" && databaseBoolean(staff.store_is_primary),
     passwordChangeRequired: [true, "true", "t", 1, "1"].includes(staff.password_change_required),
     passwordInitializedAt: staff.password_initialized_at || null,
     passwordChangedAt: staff.password_changed_at || null,
@@ -5558,6 +5565,13 @@ async function main(event = {}, context = {}) {
     };
   }
   const caller = await currentUser(false);
+  if (["getStoreSubaccountAccess", "listStoreSubaccounts", "createStoreSubaccount", "setStoreSubaccountStatus", "recoverStoreSubaccountOperation"].includes(action)) {
+    return require("./store-subaccounts").createStoreSubaccounts({ executeSql, sqlText, numericId, validatePassword, manager }).handle(action, caller, event);
+  }
+  if (["getTeacherEditableProfile", "saveTeacherProfile", "recoverTeacherProfileChange"].includes(action)) {
+    requireHq(caller);
+    return require("./teacher-profile").createTeacherProfiles({ executeSql, sqlText, numericId, manager }).handle(action, caller, event);
+  }
   if (["getStoreEditableProfile", "saveStoreProfile", "recoverStoreProfileChange"].includes(action)) {
     requireHq(caller);
     return require("./store-profile").createStoreProfiles({ executeSql, sqlText, numericId, manager }).handle(action, caller, event);

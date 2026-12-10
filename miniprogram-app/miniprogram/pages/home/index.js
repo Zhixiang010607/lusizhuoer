@@ -1064,6 +1064,7 @@ Page({
     else if (type === "attendance-tracking" && this.data.session.role === "hq") wx.navigateTo({ url: "/pages/attendance-tracking/index" });
     else wx.navigateTo({ url: `/pages/records/index?type=${type}` });
   },
+  manageStoreSubaccounts() { if (this.data.session?.role === "store" && this.data.session.canManageStoreSubaccounts) wx.navigateTo({ url: "/pages/store-subaccounts/index" }); },
   openManagement(event) {
     const type = String(event.currentTarget.dataset.type || "project");
     this.closeMenus();

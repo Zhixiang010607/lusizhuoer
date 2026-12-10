@@ -7,7 +7,7 @@ const https = require("https");
 const { parseTeacherLookup, lookupCustomerCondition } = require("./teacher-customer-lookup");
 
 const PHOTO_ONLY_FUNCTION = String(process.env.VERIFICATION_PHOTO_ONLY_FUNCTION || "").trim() === "1";
-const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v13" : "v147";
+const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v148";
 const OPERATIONAL_EXPORT_MAX_ROWS = 1000;
 const CLEANUP_TIMER_TRIGGER_NAME = PHOTO_ONLY_FUNCTION
   ? "cleanup-verification-photo-uploads-hourly"
@@ -27,6 +27,7 @@ const FACE_MODEL_VERSION = "3.0";
 let cloudApp = null;
 let managerClient = null;
 let storeBindingLayout = null;
+let hasStoreSubaccountBindings = false;
 let iaiClientClass = null;
 let pinyinFunction = null;
 let verificationPhotoUploadSchemaReady = null;
@@ -222,6 +223,7 @@ async function getStoreBindingLayout() {
            AND table_name = 'stores'
            AND column_name = 'store_account_id'
        ) AS has_store_account_id,
+       to_regclass('public.store_account_bindings_v102') IS NOT NULL AS has_store_subaccount_bindings,
        EXISTS (
          SELECT 1 FROM information_schema.tables
          WHERE table_schema = 'public'
@@ -229,6 +231,7 @@ async function getStoreBindingLayout() {
        ) AS has_staff_store_assignments`
   );
   const layout = rows?.[0] || {};
+  hasStoreSubaccountBindings = databaseBoolean(layout.has_store_subaccount_bindings);
   if (databaseBoolean(layout.has_store_account_id)) storeBindingLayout = "stores";
   else if (databaseBoolean(layout.has_staff_store_assignments)) storeBindingLayout = "assignments";
   else fail("The database has no store-account binding structure.", "DATABASE_SCHEMA_MISSING");
@@ -1090,7 +1093,9 @@ async function activeStoreCaller() {
   if (!uid) fail("Please sign in before creating a customer.", "UNAUTHENTICATED");
   const layout = await getStoreBindingLayout();
   const storeJoin = layout === "stores"
-    ? "JOIN public.stores s ON s.store_account_id = a.id"
+    ? (hasStoreSubaccountBindings
+      ? "JOIN public.store_account_bindings_v102 binding ON binding.staff_account_id = a.id JOIN public.stores s ON s.id = binding.store_id"
+      : "JOIN public.stores s ON s.store_account_id = a.id")
     : `JOIN public.staff_store_assignments sa
          ON sa.staff_account_id = a.id AND sa.assignment_status = 'ACTIVE'
        JOIN public.stores s ON s.id = sa.store_id`;

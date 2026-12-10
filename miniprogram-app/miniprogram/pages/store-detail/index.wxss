@@ -17,3 +17,6 @@
 
 .store-contact-panel .store-edit-entry { flex: none; width: auto !important; min-width: 130rpx; min-height: 64rpx; margin: 0; padding: 0 16rpx; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 25rpx; line-height: 1; white-space: nowrap; }
 @media (min-width: 700px) { .store-contact-panel .store-edit-entry { min-width: 96px; min-height: 42px; padding: 0 14px; font-size: 14px; } }
+
+.store-contact-panel .store-profile-actions { display:flex; flex-direction:row; flex:none; align-items:center; gap:10rpx; }
+@media(min-width:700px){.store-profile-actions { gap:8px; }}

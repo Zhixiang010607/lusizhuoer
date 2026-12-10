@@ -229,7 +229,7 @@ Page({
     wx.setNavigationBarTitle({ title: "露思卓儿" });
     this.load();
   },
-  onShow(){if(this.data.teacherId&&!this.data.teamScope)this.loadFaceProfile();if(this.data.teamScope&&this._teamLoaded)this.loadTeamProfile();else if(this.data.staff&&!this.data.teamScope)this.loadTeamState();},
+  onShow(){if(this._needsProfileRefresh && !this.data.teamScope){this._needsProfileRefresh=false;this.load();}if(this.data.teacherId&&!this.data.teamScope)this.loadFaceProfile();if(this.data.teamScope&&this._teamLoaded)this.loadTeamProfile();else if(this.data.staff&&!this.data.teamScope)this.loadTeamState();},
   onHide() { this._faceViewEpoch = (this._faceViewEpoch || 0) + 1; this.setData({ faceProfile: null }); },
   onUnload() {
     this._unloaded = true;
@@ -244,6 +244,7 @@ Page({
       if (home) await home.retry();
     } finally { wx.stopPullDownRefresh(); }
   },
+  editProfile(){if(!this.data.teamScope && !this.data.mutating && this.data.teacherId && requireSession(["hq"])) wx.navigateTo({url:`/pages/teacher-edit/index?teacherId=${encodeURIComponent(this.data.teacherId)}`});},
   back() { wx.navigateBack(); },
   switchSection(event) {
     const section = text(event.currentTarget.dataset.section);

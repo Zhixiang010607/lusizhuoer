@@ -253,8 +253,12 @@ test("mobile management controls stay centered without breaking data into charac
   assert.doesNotMatch(teacher, /\.quota-card\s*\{[^}]*background:\s*#fff;/s);
   const teacherWxml = read("miniprogram-app", "miniprogram", "pages", "teacher-detail", "index.wxml");
   const teacherJs = read("miniprogram-app", "miniprogram", "pages", "teacher-detail", "index.js");
-  assert.match(teacherWxml, /class="workspace-topbar detail-topbar"[\s\S]*class="back-button"[\s\S]*返回老师管理/,
-    "teacher detail must keep its return action aligned with the page title");
+  assert.doesNotMatch(teacherWxml, /返回老师管理/,
+    "HQ teacher detail omits the return caption at the user's request");
+  assert.match(teacherWxml, /<button wx:if="\{\{teamScope\}\}" class="back-button"[^>]*>[\s\S]*?返回管理名单/,
+    "the distinct team-management return action remains scoped to the team view");
+  assert.match(teacherWxml, /wx:if="\{\{!teamScope && activeSection === 'basic'\}\}" class="web-panel teacher-face-profile-panel"/,
+    "the face profile card belongs only to basic information");
   assert.doesNotMatch(teacherWxml, /class="ghost back-button"/,
     "the teacher-management return action must not appear as an isolated boxed card");
   assert.match(teacher, /\.back-button \{[^}]*background:\s*transparent;[^}]*border:\s*0;/s,

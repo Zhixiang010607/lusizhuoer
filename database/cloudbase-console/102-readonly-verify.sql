@@ -1,0 +1,12 @@
+SELECT to_regclass('public.store_account_bindings_v102') IS NOT NULL AS identity_scope_ready,
+ position('public.store_subaccounts child' IN pg_get_functiondef('public.enforce_verification_teacher_matrix_v79()'::regprocedure))>0 AS verification_identity_ready,
+ position('public.store_subaccounts child' IN pg_get_functiondef('public.enforce_business_teacher_matrix_v65()'::regprocedure))>0 AS recharge_identity_ready,
+ to_regclass('public.store_subaccounts') IS NOT NULL AS bindings_ready,
+ to_regclass('public.store_subaccount_operations') IS NOT NULL AS operations_ready,
+ to_regprocedure('public.can_manage_store_subaccounts_v102(text,bigint)') IS NOT NULL AS manager_guard_ready,
+ to_regprocedure('public.store_subaccount_operation_v102(text,bigint,text,text,text,jsonb)') IS NOT NULL AS operation_function_ready,
+ NOT has_table_privilege('authenticated','public.store_subaccounts','SELECT,INSERT,UPDATE,DELETE') AS bindings_private,
+ NOT has_table_privilege('authenticated','public.store_subaccount_operations','SELECT,INSERT,UPDATE,DELETE') AS operations_private,
+ NOT has_function_privilege('authenticated','public.store_subaccount_operation_v102(text,bigint,text,text,text,jsonb)','EXECUTE') AS client_execute_denied,
+ (SELECT count(*) FROM public.store_subaccounts) AS subaccount_count,
+ (SELECT count(*) FROM public.store_subaccount_operations) AS operation_count;

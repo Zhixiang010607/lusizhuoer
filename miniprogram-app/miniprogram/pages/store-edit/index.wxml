@@ -10,7 +10,7 @@
       <view class="field"><text>联系人</text><input value="{{form.contactName}}" data-field="contactName" bindinput="input" maxlength="64" disabled="{{busy || pending || otherPending}}" placeholder="填写联系人姓名" /></view>
       <view class="field"><text>登录手机号／联系电话</text><input value="{{form.contactPhone}}" data-field="contactPhone" bindinput="input" type="number" maxlength="11" disabled="{{busy || pending || otherPending}}" placeholder="11位中国大陆手机号" /></view>
     </view>
-    <view class="edit-help">联系电话与门店登录手机号同步修改，原密码继续使用。</view>
+    <view class="edit-help">联系电话与门店登录手机号同步修改，未修改密码时继续使用原密码。</view>
     <view class="edit-actions">
       <button class="ghost" bindtap="load" disabled="{{busy}}">重新读取</button>
       <button wx:if="{{pending}}" class="primary" bindtap="recover" loading="{{busy}}" disabled="{{busy}}">核对保存结果</button>
@@ -18,5 +18,15 @@
     </view>
   </view>
   <button wx:else class="ghost retry" bindtap="load">重新读取</button>
+  <view wx:if="{{revision}}" class="panel password-panel">
+    <view class="password-heading"><text>登录密码</text><button class="ghost" bindtap="editPassword" disabled="{{busy || pending || otherPending || !accountReady}}">{{passwordEditing ? '取消修改' : '修改密码'}}</button></view>
+    <view wx:if="{{passwordEditing}}" class="password-fields">
+      <view class="field"><text>新密码</text><view class="password-input"><input value="{{newPassword}}" password="{{!passwordVisible}}" maxlength="32" data-field="newPassword" bindinput="inputPassword" disabled="{{busy}}" placeholder="填写新密码" /><button class="ghost" bindtap="togglePassword" disabled="{{busy}}">{{passwordVisible ? '隐藏' : '显示'}}</button></view></view>
+      <view class="field"><text>确认新密码</text><input value="{{passwordConfirmation}}" password="{{!passwordVisible}}" maxlength="32" data-field="passwordConfirmation" bindinput="inputPassword" disabled="{{busy}}" placeholder="再次输入新密码" /></view>
+      <view class="edit-help">8–32位，字母或数字开头，包含大写、小写、数字、特殊字符中的至少三类。</view>
+      <button class="primary password-save" bindtap="savePassword" disabled="{{busy || !newPassword || !passwordConfirmation}}" loading="{{busy}}">保存新密码</button>
+    </view>
+    <view wx:if="{{passwordMessage}}" class="message {{passwordError ? 'error' : 'success'}}">{{passwordMessage}}</view>
+  </view>
   <view class="safe-bottom"></view>
 </view>

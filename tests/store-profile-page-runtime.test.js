@@ -2,7 +2,7 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path"),crypto=require("node:crypto");
 const root=path.join(__dirname,".."),source=fs.readFileSync(path.join(root,"miniprogram-app/miniprogram/pages/store-edit/index.js"),"utf8");
 function fixture(){let definition,session={uid:"qa-hq",role:"hq"},respond=async()=>read(),confirm=true;const calls=[],storage=new Map(),previous={};
- function read(){return{ok:true,revision:"a".repeat(32),pending:null,profile:{storeId:"10",storeName:"示例门店",province:"广东省",city:"广州市",district:"天河区",addressDetail:"示例地址",contactName:"联系人",contactPhone:"13900000002"}};}
+ function read(){return{ok:true,revision:"a".repeat(32),pending:null,profile:{storeId:"10",authUid:"qa-store",storeName:"示例门店",province:"广东省",city:"广州市",district:"天河区",addressDetail:"示例地址",contactName:"联系人",contactPhone:"13900000002"}};}
  vm.runInNewContext(source,{Page:d=>definition=d,Date,Math,getCurrentPages:()=>[previous,{}],wx:{getStorageSync:k=>storage.get(k),setStorageSync:(k,v)=>storage.set(k,v),removeStorageSync:k=>storage.delete(k),showModal:o=>o.success({confirm}),navigateBack(){}},require(n){return n.endsWith("/api")?{callStaff:async(action,payload)=>{calls.push({action,...payload});return respond(action,payload);}}:{requireSession:roles=>roles.includes(session.role)?session:null};}});
  const p={...definition,data:structuredClone(definition.data),setData(patch){for(const [key,value]of Object.entries(patch)){const parts=key.split('.');if(parts.length===2)this.data[parts[0]][parts[1]]=value;else this.data[key]=value;}}};
  return{p,calls,storage,previous,read,respond:f=>respond=f,session:s=>session=s,confirm:v=>confirm=v};
@@ -35,4 +35,13 @@ test("unloading suppresses a late save result while retaining its request for re
 test("store editing leaves the complete approved Magic Skin BLE implementation byte-identical",()=>{
  const ble=fs.readFileSync(path.join(root,'miniprogram-app/miniprogram/services/ble-verification.js'));
  assert.equal(crypto.createHash('sha256').update(ble).digest('hex'),'53d399d9b00dbd1465ce5a4196d9a3ca1fff7d9acba33a7e1490ab17883f4ff8');
+});
+
+test("store password reset uses the existing HQ API and never persists the password",async()=>{
+ const h=fixture();await h.p.onLoad({storeId:'10'});h.p.editPassword();h.p.data.newPassword='Aa1!fixture';h.p.data.passwordConfirmation='Aa1!fixture';
+ h.respond(async(action,payload)=>{if(action==='getStoreEditableProfile')return h.read();assert.equal(action,'resetPassword');assert.equal(payload.uid,'qa-store');assert.equal(payload.newPassword,'Aa1!fixture');assert.equal(h.storage.size,0);return{ok:true};});
+ await h.p.savePassword();assert.equal(h.p.data.newPassword,'');assert.equal(h.p.data.passwordConfirmation,'');assert.equal(h.p.data.passwordEditing,false);assert.match(h.p.data.passwordMessage,/已修改/);
+});
+test("store password confirmation errors do not call Auth and hiding clears both secret inputs",async()=>{
+ const h=fixture();await h.p.onLoad({storeId:'10'});h.p.data.newPassword='Aa1!fixture';h.p.data.passwordConfirmation='Different1!';await h.p.savePassword();assert.equal(h.calls.length,1);h.p.onHide();assert.equal(h.p.data.newPassword,'');assert.equal(h.p.data.passwordConfirmation,'');
 });
