@@ -10,7 +10,7 @@ const crypto = require("node:crypto");
 const ROLES = new Set(["hq", "store", "teacher"]);
 // Change this whenever the function contract changes. It is intentionally
 // non-sensitive and lets the CloudBase console confirm the deployed source.
-const FUNCTION_VERSION = "v111";
+const FUNCTION_VERSION = "v112";
 // Keep every synchronous dashboard response well below CloudBase's 6 MB
 // response-body limit.  The overview returns summary metrics and these small
 // chart samples; the ranking endpoint returns one bounded page at a time.
@@ -5567,6 +5567,9 @@ async function main(event = {}, context = {}) {
   const caller = await currentUser(false);
   if (["getStoreSubaccountAccess", "listStoreSubaccounts", "createStoreSubaccount", "setStoreSubaccountStatus", "recoverStoreSubaccountOperation"].includes(action)) {
     return require("./store-subaccounts").createStoreSubaccounts({ executeSql, sqlText, numericId, validatePassword, manager }).handle(action, caller, event);
+  }
+  if (["getStoreSubaccountEditableProfile", "saveStoreSubaccountProfile", "recoverStoreSubaccountProfileChange", "resetStoreSubaccountPassword"].includes(action)) {
+    return require("./store-subaccount-profile").createStoreSubaccountProfiles({ executeSql, sqlText, numericId, validatePassword, manager }).handle(action, caller, event);
   }
   if (["getTeacherEditableProfile", "saveTeacherProfile", "recoverTeacherProfileChange"].includes(action)) {
     requireHq(caller);

@@ -268,3 +268,22 @@
 
 .teacher-edit-heading { display:flex;align-items:center;justify-content:space-between;gap:14rpx; }.teacher-edit-heading .panel-title {min-width:0;white-space:nowrap;}.teacher-edit-entry { flex:none;width:150rpx!important;min-height:70rpx;margin:0;padding:0 12rpx;display:flex;align-items:center;justify-content:center;font-size:24rpx;line-height:1;white-space:nowrap;box-sizing:border-box; }
 @media(min-width:700px){.teacher-edit-entry{width:100px!important;min-height:42px;padding:0 12px;font-size:14px;}}
+
+.security-panel .teacher-edit-heading { width: 100%; display: grid; grid-template-columns: minmax(0,1fr) auto; }
+.security-panel .teacher-edit-entry { justify-self: end; margin: 0 0 0 auto; }
+.phone-quota-table { display: none; }
+@media(max-width:699px) {
+  .configuration-section .monthly-overview-scroll, .configuration-section .quota-table-scroll { display: none; }
+  .configuration-section .experience-overview-panel > .panel-heading { flex-wrap: wrap; }
+  .configuration-section .experience-overview-panel > .panel-heading > view { flex-basis: 100%; }
+  .phone-quota-table { display: block; width: 100%; min-width: 0; border: 1rpx solid #dfcfb4; border-radius: 14rpx; overflow: hidden; background: #fffaf3; }
+  .phone-table-head, .phone-table-row { display: grid; grid-template-columns: minmax(0,1.6fr) repeat(4,minmax(0,1fr)); min-width: 0; align-items: stretch; }
+  .configured-phone-table .phone-table-head, .configured-phone-table .phone-table-row { grid-template-columns: minmax(0,2fr) minmax(0,1fr) minmax(0,.8fr); }
+  .phone-table-head { color: #6f604e; background: #f4e7d1; font-weight: 800; }
+  .phone-table-row { min-height: 96rpx; border-top: 1rpx solid #eadcc5; color: #4a3825; }
+  .phone-table-head > text, .phone-table-row > text, .phone-table-action { min-width: 0; padding: 12rpx 4rpx; display: flex; align-items: center; justify-content: center; font-size: 24rpx; line-height: 1.45; text-align: center; white-space: normal; overflow-wrap: anywhere; word-break: break-all; }
+  .phone-table-row .phone-cell-name { padding: 12rpx 8rpx; font-weight: 800; }
+  .phone-table-row .phone-current-available { background: #f7ead3; color: #80602c; font-weight: 800; }
+  .phone-delete-configuration { width: auto !important; min-width: 64rpx; min-height: 64rpx; margin: 0; padding: 0 6rpx; display: flex; align-items: center; justify-content: center; color: #74592d; background: #fffaf3; border: 1rpx solid #d8c5a3; border-radius: 8rpx; font-size: 24rpx; line-height: 1; white-space: nowrap; }
+  .security-panel .teacher-edit-entry { width: 140rpx !important; min-height: 64rpx; }
+}

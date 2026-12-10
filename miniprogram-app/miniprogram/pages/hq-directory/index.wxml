@@ -1,17 +1,22 @@
 <view class="page">
   <view class="page-heading"><text class="title">{{title}}</text></view>
 
-  <view wx:if="{{type === 'store'}}" class="search-panel region-panel">
+  <view wx:if="{{type === 'store'}}" class="directory-tabs" role="tablist">
+    <button class="{{storePage === 'query' ? 'active' : ''}}" data-page="query" bindtap="switchStorePage">门店查询</button>
+    <button class="{{storePage === 'region' ? 'active' : ''}}" data-page="region" bindtap="switchStorePage">地区查询</button>
+  </view>
+  <view wx:if="{{type === 'store' && storePage === 'region'}}" class="search-panel region-panel">
     <view class="section-heading"><text>地区筛选</text><button class="secondary region-all" bindtap="allStores" disabled="{{loading}}">全部门店</button></view>
     <view class="region-fields">
       <label><text>省份</text><picker range="{{provinceOptions}}" value="{{provinceIndex}}" bindchange="chooseRegionProvince" disabled="{{loading}}"><view class="region-value">{{provinceOptions[provinceIndex]}}<text>⌄</text></view></picker></label>
       <label><text>城市</text><picker range="{{cityOptions}}" value="{{cityIndex}}" bindchange="chooseRegionCity" disabled="{{loading || !regionProvince}}"><view class="region-value {{!regionProvince ? 'disabled' : ''}}">{{regionProvince ? cityOptions[cityIndex] : '先选省份'}}<text>⌄</text></view></picker></label>
       <label><text>区县</text><picker range="{{districtOptions}}" value="{{districtIndex}}" bindchange="chooseRegionDistrict" disabled="{{loading || !regionProvince || !regionCity}}"><view class="region-value {{!regionCity ? 'disabled' : ''}}">{{regionCity ? districtOptions[districtIndex] : '先选城市'}}<text>⌄</text></view></picker></label>
     </view>
-    <view class="region-scope">{{regionScopeLabel}}</view>
-    <view class="region-counts"><text>共 {{regionDataReady ? regionTotal : '—'}} 家</text><text>活跃 {{regionDataReady ? activeRows.length : '—'}} 家</text><text>封存 {{regionDataReady ? archivedRows.length : '—'}} 家</text></view>
+    <button class="primary region-query" bindtap="runRegionSearch" disabled="{{loading}}">开始查询</button>
+    <view wx:if="{{regionQueried}}" class="region-scope">{{regionScopeLabel}}</view>
+    <view wx:if="{{regionQueried}}" class="region-counts"><text>共 {{regionDataReady ? regionTotal : '—'}} 家</text><text>活跃 {{regionDataReady ? activeRows.length : '—'}} 家</text><text>封存 {{regionDataReady ? archivedRows.length : '—'}} 家</text></view>
   </view>
-  <view class="search-panel">
+  <view wx:if="{{type !== 'store' || storePage === 'query'}}" class="search-panel">
     <view class="search-fields">
       <label><text>{{type === 'store' ? '按门店名称查询' : '按姓名查询'}}</text><input value="{{searchName}}" bindinput="inputSearchName" bindconfirm="runSearch" confirm-type="search" placeholder="{{type === 'store' ? '输入门店名称' : (type === 'hq' ? '输入总部人员姓名' : '输入老师姓名')}}" /></label>
       <label><text>{{type === 'store' ? '按联系人电话查询' : '按联系电话查询'}}</text><input type="number" value="{{searchPhone}}" bindinput="inputSearchPhone" bindconfirm="runSearch" confirm-type="search" placeholder="输入联系电话" /></label>
@@ -22,7 +27,7 @@
   <view wx:if="{{type === 'hq'}}" class="message">点击总部人员姓名，分别设置四类审核短信。</view>
   <view wx:if="{{message}}" class="message {{error ? 'error' : 'success'}}">{{message}}</view>
 
-  <view class="table-section {{type}}">
+  <view wx:if="{{type !== 'store' || storePage === 'query'}}" class="table-section {{type}}">
     <view class="section-heading"><text>查询结果</text><text>{{searched ? searchRows.length : 0}} {{unit}}</text></view>
     <scroll-view wx:if="{{searchRows.length}}" class="table-scroll" scroll-x="true" data-visible-rows="{{searchPageRows.length}}" enhanced="true" show-scrollbar="{{false}}">
       <view class="data-table {{type}}">
@@ -35,7 +40,7 @@
     <template wx:if="{{searchRows.length}}" is="directoryPager" data="{{kind: 'search', page: searchPage, pages: searchPages, value: searchPageInput, loading: loading}}" />
   </view>
 
-  <view class="table-section {{type}}">
+  <view wx:if="{{type !== 'store' || storePage === 'query' || regionQueried}}" class="table-section {{type}}">
     <view class="section-heading"><text>活跃{{noun}}</text><text>{{activeRows.length}} {{unit}}</text></view>
     <scroll-view wx:if="{{activeRows.length}}" class="table-scroll" scroll-x="true" data-visible-rows="{{activePageRows.length}}" enhanced="true" show-scrollbar="{{false}}">
       <view class="data-table {{type}}">
@@ -48,7 +53,7 @@
     <template wx:if="{{activeRows.length}}" is="directoryPager" data="{{kind: 'active', page: activePage, pages: activePages, value: activePageInput, loading: loading}}" />
   </view>
 
-  <view class="table-section archived-section {{type}}">
+  <view wx:if="{{type !== 'store' || storePage === 'query' || regionQueried}}" class="table-section archived-section {{type}}">
     <view class="section-heading"><text>封存{{noun}}</text><text>{{archivedRows.length}} {{unit}}</text></view>
     <scroll-view wx:if="{{archivedRows.length}}" class="table-scroll" scroll-x="true" data-visible-rows="{{archivedPageRows.length}}" enhanced="true" show-scrollbar="{{false}}">
       <view class="data-table {{type}}">

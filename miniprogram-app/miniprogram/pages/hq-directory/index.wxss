@@ -97,6 +97,14 @@ page { min-height: 100%; color: #302a22; background: #f3ede2; }
 
 .search-actions.single { grid-template-columns: minmax(0, 1fr); }
 
+.directory-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8rpx; margin-bottom: 20rpx; padding: 8rpx; border: 1rpx solid #dfcfb4; border-radius: 18rpx; background: #eee2cf; }
+.directory-tabs button { width: 100%; min-width: 0; min-height: 72rpx; margin: 0; padding: 0 8rpx; display: flex; align-items: center; justify-content: center; border-radius: 14rpx; background: transparent; color: #766a5b; font-size: 26rpx; font-weight: 700; line-height: 1; white-space: nowrap; }
+.directory-tabs button.active { color: #fff; background: #80602c; }
+.region-panel .section-heading { width: 100%; display: grid; grid-template-columns: minmax(0,1fr) auto; }
+.region-panel .region-all { justify-self: end; margin: 0 0 0 auto; }
+.region-query { width: 100%; min-height: 74rpx; display: flex; align-items: center; justify-content: center; margin: 20rpx 0 0; padding: 0 16rpx; border-radius: 14rpx; font-size: 26rpx; line-height: 1; }
+@media(min-width:700px) { .directory-tabs { margin-bottom: 16px; gap: 8px; padding: 6px; border-radius: 14px; }.directory-tabs button { min-height: 44px; border-radius: 10px; font-size: 15px; }.region-query { min-height: 48px; margin-top: 16px; font-size: 15px; border-radius: 12px; } }
+
 .region-fields { display: grid; grid-template-columns: minmax(0,1fr); gap: 16rpx; }
 .region-fields label { min-width: 0; display: flex; flex-direction: column; gap: 9rpx; font-size: 24rpx; font-weight: 700; }
 .region-value { width: 100%; min-width: 0; min-height: 80rpx; display: flex; align-items: center; justify-content: space-between; gap: 12rpx; padding: 0 20rpx; box-sizing: border-box; border: 1rpx solid #d8c5a3; border-radius: 15rpx; background: #fff; font-size: 26rpx; font-weight: 400; }

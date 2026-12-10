@@ -43,6 +43,7 @@ Page({
     activePage: 1, archivedPage: 1, searchPage: 1,
     activePages: 1, archivedPages: 1, searchPages: 1,
     activePageInput: "1", archivedPageInput: "1", searchPageInput: "1",
+    storePage: "query", regionQueried: false,
     regionProvince: "", regionCity: "", regionDistrict: "", provinceIndex: 0, cityIndex: 0, districtIndex: 0,
     provinceOptions: ["全部省份"], cityOptions: ["全部城市"], districtOptions: ["全部区县"], regionScopeLabel: "全部门店", regionTotal: 0, regionDataReady: false
   },
@@ -97,7 +98,7 @@ Page({
   },
   scopedRows() {
     const d = this.data;
-    return d.type !== "store" ? d.rows : d.rows.filter(r =>
+    return d.type !== "store" || d.storePage !== "region" || !d.regionQueried ? d.rows : d.rows.filter(r =>
       (!d.regionProvince || r.province === d.regionProvince) &&
       (!d.regionCity || r.city === d.regionCity) && (!d.regionDistrict || r.district === d.regionDistrict));
   },
@@ -116,24 +117,33 @@ Page({
       searchRows: d.searched ? scoped.filter(r => (!name || r.name.toLocaleLowerCase("zh-CN").includes(name)) && (!phone || normalizedPhone(r.phone).includes(phone))) : []
     }, () => this.syncDirectoryPages(true));
   },
+  switchStorePage(event) {
+    const page = event.currentTarget.dataset.page;
+    if (this.data.type !== "store" || !["query", "region"].includes(page) || page === this.data.storePage) return;
+    this.setData({ storePage: page, message: "", error: false }, () => this.refreshRegion());
+  },
+  runRegionSearch() {
+    if (this.data.loading || this.data.type !== "store" || this.data.storePage !== "region") return;
+    this.setData({ regionQueried: true }, () => this.refreshRegion());
+  },
   chooseRegionProvince(event) {
     if (this.data.loading || this.data.type !== "store") return;
     const index = Number(event.detail.value); if (!Number.isInteger(index) || !this.data.provinceOptions[index]) return;
-    this.setData({ regionProvince: index ? this.data.provinceOptions[index] : "", regionCity: "", regionDistrict: "" }, () => this.refreshRegion());
+    this.setData({ regionProvince: index ? this.data.provinceOptions[index] : "", regionCity: "", regionDistrict: "", regionQueried: false }, () => this.refreshRegion());
   },
   chooseRegionCity(event) {
     if (this.data.loading || this.data.type !== "store" || !this.data.regionProvince) return;
     const index = Number(event.detail.value); if (!Number.isInteger(index) || !this.data.cityOptions[index]) return;
-    this.setData({ regionCity: index ? this.data.cityOptions[index] : "", regionDistrict: "" }, () => this.refreshRegion());
+    this.setData({ regionCity: index ? this.data.cityOptions[index] : "", regionDistrict: "", regionQueried: false }, () => this.refreshRegion());
   },
   chooseRegionDistrict(event) {
     if (this.data.loading || this.data.type !== "store" || !this.data.regionProvince || !this.data.regionCity) return;
     const index = Number(event.detail.value); if (!Number.isInteger(index) || !this.data.districtOptions[index]) return;
-    this.setData({ regionDistrict: index ? this.data.districtOptions[index] : "" }, () => this.refreshRegion());
+    this.setData({ regionDistrict: index ? this.data.districtOptions[index] : "", regionQueried: false }, () => this.refreshRegion());
   },
   allStores() {
     if (this.data.loading || this.data.type !== "store") return;
-    this.setData({ regionProvince: "", regionCity: "", regionDistrict: "", searchName: "", searchPhone: "", searched: false }, () => this.refreshRegion());
+    this.setData({ regionProvince: "", regionCity: "", regionDistrict: "", regionQueried: true }, () => this.refreshRegion());
   },
   inputSearchName(event) { this.setData({ searchName: event.detail.value }); },
   inputSearchPhone(event) { this.setData({ searchPhone: event.detail.value }); },

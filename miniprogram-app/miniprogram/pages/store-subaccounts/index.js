@@ -17,6 +17,8 @@ Page({
   catch(e){if(this.active()&&epoch===this._loadEpoch)this.setData({rows:[],listReady:false,message:e.message||'子账号名单读取失败',error:true});}
   finally{if(this.active()&&epoch===this._loadEpoch)this.setData({loading:false});}
  },
+ onShow(){if(this.data.allowed && !this.data.busy)this.load();},
+ edit(e){if(this.data.busy||this.data.loading||this.data.pending)return;const row=this.data.rows.find(r=>String(r.id)===String(e.currentTarget.dataset.id));if(!row)return;wx.navigateTo({url:`/pages/store-subaccount-edit/index?storeId=${encodeURIComponent(this.data.storeId)}&staffId=${encodeURIComponent(row.id)}`});},
  chooseStatus(e){if(this.data.loading||this.data.busy)return;const status=e.currentTarget.dataset.status;if(!['ACTIVE','ARCHIVED'].includes(status))return;this.setData({status,page:1});this.load();},
  create(){if(this.data.busy||this.data.pending)return;this.setData({creating:!this.data.creating,name:'',phone:'',password:'',confirmation:'',passwordVisible:false,message:'',error:false});},
  input(e){if(this.data.busy)return;const field=e.currentTarget.dataset.field;if(!['name','phone','password','confirmation'].includes(field))return;if(this.data.pending&&!['password','confirmation'].includes(field))return;this.setData({[field]:String(e.detail.value||'')});},

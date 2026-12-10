@@ -167,7 +167,8 @@ test("HQ store and teacher workspaces reuse authoritative services without a gen
   for (const action of ["getTeacherExperienceEntitlements", "upsertTeacherExperienceEntitlement", "rechargeTeacherExperienceEntitlement", "deleteTeacherExperienceEntitlement", "resetPassword", "setStaffStatus"]) assert.match(teacherDetail, new RegExp(action));
   assert.match(teacherDetail, /const refreshed = await this\.refreshStaff\(\);[\s\S]*archived\(refreshed\) !== \(next === "ARCHIVED"\)/,
     "teacher status changes must be confirmed by a fresh database read on the dedicated detail page");
-  for (const label of ["老师账号管理", "保存新临时密码", "配置项目当月汇总", "项目体验汇总", "已配置项目", "配置新产品", "单独充值体验次数", "额度变更记录"]) assert.match(teacherDetailWxml, new RegExp(label));
+  for (const label of ["老师账号管理", "保存新临时密码", "配置项目当月汇总", "已配置项目", "配置新产品", "单独充值体验次数", "额度变更记录"]) assert.match(teacherDetailWxml, new RegExp(label));
+  assert.doesNotMatch(teacherDetailWxml, /项目体验汇总/, "retired summary is removed while configured projects remain");
   assert.match(teacherDetailWxml, /password="\{\{!newPasswordVisible\}\}"[\s\S]*bindtap="toggleNewPassword"[\s\S]*\{\{newPasswordVisible \? '隐藏' : '显示'\}\}/,
     "HQ can explicitly show or hide the new temporary teacher password");
   assert.match(teacherDetail, /toggleNewPassword\(\)[\s\S]*newPasswordVisible: !this\.data\.newPasswordVisible/,

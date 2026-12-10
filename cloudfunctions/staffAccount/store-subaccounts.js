@@ -24,7 +24,7 @@ function createStoreSubaccounts({executeSql,sqlText,numericId,validatePassword,m
   if(counts.length!==1)fail('SUBACCOUNT_UNAVAILABLE');
   const total=Number(counts[0]?.[status==='ACTIVE'?'active':'archived']||0),pages=Math.max(1,Math.ceil(total/10)),actual=Math.min(page,pages);
   const rows=await executeSql(`SELECT a.id::text AS id,a.staff_name AS name,a.phone::text AS phone,a.account_status AS status,b.created_at,
-    EXISTS(SELECT 1 FROM public.store_subaccount_operations o WHERE o.target_staff_id=a.id AND o.state IN ('PREPARED','APPLYING')) AS pending
+    (EXISTS(SELECT 1 FROM public.store_subaccount_operations o WHERE o.target_staff_id=a.id AND o.state IN ('PREPARED','APPLYING')) OR EXISTS(SELECT 1 FROM public.store_subaccount_profile_changes c WHERE c.account_id=a.id AND c.state IN ('PREPARED','APPLYING'))) AS pending
     FROM public.store_subaccounts b JOIN public.staff_accounts a ON a.id=b.staff_account_id WHERE b.store_id=${storeId} AND a.account_status=${sqlText(status)} ORDER BY a.id LIMIT 10 OFFSET ${(actual-1)*10}`);
   return{ok:true,storeId:String(storeId),rows:rows.map(r=>({...r,pending:bool(r.pending)})),counts:{active:Number(counts[0]?.active||0),archived:Number(counts[0]?.archived||0)},page:actual,totalPages:pages,total};
  }
@@ -78,7 +78,7 @@ function createStoreSubaccounts({executeSql,sqlText,numericId,validatePassword,m
    if(event.initialPassword)password=validatePassword(event.initialPassword);
   }else fail('SUBACCOUNT_INVALID');
   return await drive(caller,storeId,id,entry,password);
- }catch(error){const code=Object.keys(MESSAGES).find(k=>String(error.message).includes(k));if(code)fail(code);if(String(error.code||'').startsWith('SUBACCOUNT_'))throw error;fail('SUBACCOUNT_UNAVAILABLE');}}
+ }catch(error){if(String(error.message).includes('CHILD_EDIT_PENDING'))fail('SUBACCOUNT_PENDING');const code=Object.keys(MESSAGES).find(k=>String(error.message).includes(k));if(code)fail(code);if(String(error.code||'').startsWith('SUBACCOUNT_'))throw error;fail('SUBACCOUNT_UNAVAILABLE');}}
  return{handle};
 }
 module.exports={createStoreSubaccounts};

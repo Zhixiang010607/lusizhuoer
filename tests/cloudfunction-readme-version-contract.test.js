@@ -47,10 +47,13 @@ assert.match(photoReadme, new RegExp(`共享照片服务实现 \`${faceVersions[
 const photoAdapterVersion = /action === "health"[\s\S]*?version: "(v\d+)"/.exec(photoReadReliability)?.[1];
 assert.equal(photoAdapterVersion, photoVersion,
   "verificationPhoto public health adapter must match its package major");
-assert.match(faceReadme, new RegExp(`staffAccount ${staffVersion}`),
-  "faceRecognition deployment matrix must name the current staffAccount runtime");
-assert.match(photoReadme, new RegExp(`staffAccount(?:-| )${staffVersion}`),
-  "verificationPhoto deployment matrix must name the current staffAccount runtime and ZIP");
+const deployment = JSON.parse(read("docs/releases/current-cloud-versions.json"));
+assert.equal(deployment.staffAccount,staffVersion,"central matrix must name the current account runtime");
+assert.equal(deployment.faceRecognition,faceVersions[2]);
+assert.equal(deployment.verificationPhoto,photoVersion);
+assert.equal(deployment.verificationPhotoShared,faceVersions[1]);
+assert.equal(deployment.teacherCreate,teacherVersion);
+assert.match(read("docs/releases/current-cloud-versions.md"),new RegExp(`staffAccount ${staffVersion}`));
 assert.match(photoReadme,new RegExp(`确认\\s+\`${faceVersions[2]}\``),
   "verificationPhoto matrix health example must name the current faceRecognition version");
 assert.match(staffReadme, new RegExp(`faceRecognition ${faceVersions[2]}`),

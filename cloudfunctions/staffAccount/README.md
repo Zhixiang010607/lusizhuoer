@@ -1,5 +1,7 @@
 # staffAccount 云函数
 
+2026-12-10 当前交付包：`staffAccount-v112.zip`。总部及本店主账号可编辑子账号姓名、登录手机号和密码；全系统业务／认证身份和进行中操作共同检查手机号占用，保留原UID、所属门店、状态和业务历史。手机号改绑持久请求、精确UID回读、不确定不重复写；密码独立提交，明文不落库／缓存，响应不确定仅核对原记录，不自动重发。先经新全库备份执行104，再只部署本函数v112和更新小程序；101—103不重跑。faceRecognition v148、verificationPhoto v15、customerRating v11、teacherCreate v11保持，不重新部署。运行配置、两个Timer、短信偏好和核销／魔法柔肤保持。以下日期、版本及“尚未部署”为历史记录。
+
 2026-12-10 当前交付包：`staffAccount-v111.zip`。当前版本联动：`teacherCreate v11`、`faceRecognition v148`、`staffAccount v111`、`verificationPhoto v15`、`customerRating v11`。门店子账号数量不限；先按完整备份门禁执行并验收迁移102，再依次部署上述四个有运行代码变化的函数，最后更新小程序。teacherCreate不重新部署。以下旧日期和版本为历史记录。
 101已执行，不重复。子账号管理新增102，须经过新的完整备份门禁并独立验收后才部署v111与客户端；新权限范围确认前不发布。迁移100不重跑。
 
@@ -21,7 +23,7 @@
 
 历史v107发布说明（开关与签名状态已被下述2026-11-28记录取代）：096已按完整备份门禁执行并验收，本版不再执行SQL。原地部署 staffAccount v107，核对运行时及所有根文件回下载。仅本函数有代码变更，不重传其他函数、Web或小程序；发送总开关保持关闭，签名可用、执行角色权限和实际收信验收完成前不能宣称短信上线。094／095已执行，不重复。
 
-当前版本：`v111`
+当前版本：`v112`
 
 历史只读导出契约（继续保留）：产品查询同时包含购买和充值赠送；总部及当前有效组长的每日考勤／日报读取支持 exportAll=true，单次最多1000条，组长仍仅限当前分配成员。日报在同一条查询读取正文，避免逐人请求；产品按来源＋明细行识别，不按父工单合并。无新 SQL。
 
@@ -232,7 +234,7 @@ README.md
 ```json
 {
   "ok": true,
-  "version": "v111",
+  "version": "v112",
   "managerNodeInstalled": true,
   "teacherExperienceResetTimerTriggerName": "reset-teacher-experience-quotas-monthly",
   "teacherCreationService": "teacherCreate"
