@@ -3,7 +3,7 @@ const { requireSession, waitForStartupSession } = require("../../services/sessio
 const { displayDateTimeAny } = require("../../services/query-tools");
 function pendingKey(session) { return `teacherOwnFacePending:${session.uid || session.authUid || session.id}`; }
 Page({
-  data: { loading: true, saving: false, profileLoaded: false, enrolled: false, photoUrl: "", updatedAt: "", editing: false,
+  data: { loading: true, saving: false, enrolled: false, photoUrl: "", updatedAt: "", editing: false,
     captureReady: false, consent: false, pending: false, message: "", error: false },
   async onLoad() {
     await waitForStartupSession();
@@ -18,7 +18,7 @@ Page({
   sameOwner() {
     const session = requireSession(["teacher"]);
     if (session && session.uid === this._session?.uid) return true;
-    this.setData({ photoUrl: "", editing: false, enrolled: false, profileLoaded: false });
+    this.setData({ photoUrl: "", editing: false, enrolled: false });
     return false;
   },
   onHide() { this._hidden = true; this._epoch = (this._epoch || 0) + 1; this.setData({ photoUrl: "" }); },
@@ -27,15 +27,14 @@ Page({
   async load() {
     if (!this.sameOwner()) return;
     const epoch = this._epoch = (this._epoch || 0) + 1;
-    this.setData({ loading: true, profileLoaded: false, editing: false, photoUrl: "", message: "", error: false });
+    this.setData({ loading: true, photoUrl: "", message: "", error: false });
     try {
       const result = await callTeacherCreate({ action: "getTeacherFaceProfile", clientRequestId: this._requestId || "" });
       if (this._unloaded || this._hidden || epoch !== this._epoch || !this.sameOwner()) return;
       if (result.requestCompleted) { wx.removeStorageSync(this._key); this._requestId = ""; }
-      this.setData({ profileLoaded: true, enrolled: result.enrolled, photoUrl: result.photoUrl || "", updatedAt: displayDateTimeAny(result.updatedAt, ""),
+      this.setData({ enrolled: result.enrolled, photoUrl: result.photoUrl || "", updatedAt: displayDateTimeAny(result.updatedAt, ""),
         pending: Boolean(this._requestId), editing: !result.enrolled && !this._requestId,
-        message: this._requestId ? "本次录入尚未确认，请重新核对；已保存的档案保持可用。" : result.photoError || "",
-        error: Boolean(result.photoError) });
+        message: this._requestId ? "本次录入尚未确认，请重新核对；已保存的档案保持可用。" : "" });
     } catch (error) { if (!this._unloaded && epoch === this._epoch) this.setData({ message: error.message || "人脸档案读取失败，请重试。", error: true }); }
     finally { if (!this._unloaded && epoch === this._epoch) this.setData({ loading: false }); }
   },
@@ -50,7 +49,7 @@ Page({
     wx.removeStorageSync(this._key); this._requestId = "";
     this.setData({ pending: false, editing: true, consent: false, captureReady: false, message: "", error: false });
   },
-  edit() { if (this.data.profileLoaded && !this.data.loading && !this.data.saving && !this.data.pending) this.setData({ editing: true, consent: false, captureReady: false, message: "", error: false }); },
+  edit() { if (!this.data.saving && !this.data.pending) this.setData({ editing: true, consent: false, captureReady: false, message: "", error: false }); },
   cancel() { if (!this.data.saving && this.data.enrolled) { this.selectComponent("#own-face-camera")?.reset(); this.setData({ editing: false, consent: false, captureReady: false }); } },
   captureChanged(event) { if (!this.data.saving) this.setData({ captureReady: event.detail.ready === true, message: "", error: false }); },
   consentChanged(event) { this.setData({ consent: (event.detail.value || []).includes("consent") }); },

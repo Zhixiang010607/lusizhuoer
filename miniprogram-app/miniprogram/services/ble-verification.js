@@ -368,42 +368,28 @@ class BleVerificationSession {
   async discover(qr) {
     const expectedName = expectedBleName(qr.sn);
     this.state("DEVICE_DISCOVERING", `正在查找 ${expectedName}`);
-    // Discovery may deliver its first broadcast before the start call resolves.
-    // Retain only the exact matching device until the normal waiter is ready.
-    let firstMatch = null;
-    const captureFirst = (event) => {
-      const devices = Array.isArray(event?.devices) ? event.devices : [];
-      const found = devices.find((item) => deviceName(item) === expectedName);
-      if (found) firstMatch = found;
-    };
-    wx.onBluetoothDeviceFound(captureFirst);
-    try {
-      await wxPromise("startBluetoothDevicesDiscovery", { allowDuplicatesKey: false, powerLevel: "high" });
-      return new Promise((resolve, reject) => {
-        let settled = false;
-        const finish = (error, device) => {
-          if (settled) return;
-          settled = true;
-          this.discoveryFinish = null;
-          clearTimeout(timer);
-          if (typeof wx.offBluetoothDeviceFound === "function") wx.offBluetoothDeviceFound(handler);
-          wx.stopBluetoothDevicesDiscovery({ complete: () => {} });
-          if (error) reject(error); else resolve(device);
-        };
-        const handler = (event) => {
-          const devices = Array.isArray(event?.devices) ? event.devices : [];
-          const found = devices.find((item) => deviceName(item) === expectedName);
-          if (found) finish(null, found);
-        };
-        const timer = setTimeout(() => finish(bleError("BLE_DEVICE_NOT_FOUND", `15 秒内没有找到 ${expectedName}。请靠近设备并确认设备已开机。`)), DISCOVERY_TIMEOUT_MS);
-        this.discoveryFinish = finish;
-        wx.onBluetoothDeviceFound(handler);
-        if (this.cancelled) finish(bleError("BLE_WINDOW_CLOSED", "二维码窗口已关闭；资格仍然保留。"));
-        else if (firstMatch) handler({ devices: [firstMatch] });
-      });
-    } finally {
-      if (typeof wx.offBluetoothDeviceFound === "function") wx.offBluetoothDeviceFound(captureFirst);
-    }
+    await wxPromise("startBluetoothDevicesDiscovery", { allowDuplicatesKey: false, powerLevel: "high" });
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const finish = (error, device) => {
+        if (settled) return;
+        settled = true;
+        this.discoveryFinish = null;
+        clearTimeout(timer);
+        if (typeof wx.offBluetoothDeviceFound === "function") wx.offBluetoothDeviceFound(handler);
+        wx.stopBluetoothDevicesDiscovery({ complete: () => {} });
+        if (error) reject(error); else resolve(device);
+      };
+      const handler = (event) => {
+        const devices = Array.isArray(event?.devices) ? event.devices : [];
+        const found = devices.find((item) => deviceName(item) === expectedName);
+        if (found) finish(null, found);
+      };
+      const timer = setTimeout(() => finish(bleError("BLE_DEVICE_NOT_FOUND", `15 秒内没有找到 ${expectedName}。请靠近设备并确认设备已开机。`)), DISCOVERY_TIMEOUT_MS);
+      this.discoveryFinish = finish;
+      wx.onBluetoothDeviceFound(handler);
+      if (this.cancelled) finish(bleError("BLE_WINDOW_CLOSED", "二维码窗口已关闭；资格仍然保留。"));
+    });
   }
 
   async connect(device) {
