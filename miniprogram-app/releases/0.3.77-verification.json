@@ -1,0 +1,124 @@
+{
+  "verifiedAt": "2026-12-10T22:59:34.241961+11:00",
+  "appid": "wxb053c1bd6c684d8b",
+  "version": "0.3.77",
+  "sourceCommit": "28b477a12980fd2ab2358ab06aba06481c2bfcb9",
+  "developmentUploadComplete": true,
+  "officialGuiReceipt": "代码上传成功",
+  "officialBackendSuccess": true,
+  "backendFinalEvents": [
+    {
+      "timestamp": "2026-12-10T19:54:54.350000+08:00",
+      "sydneyTime": "2026-12-10T22:54:54.350000+11:00",
+      "event": "progressSuccess"
+    },
+    {
+      "timestamp": "2026-12-10T19:54:54.350000+08:00",
+      "sydneyTime": "2026-12-10T22:54:54.350000+11:00",
+      "event": "reportNewRemoteDebug"
+    }
+  ],
+  "packageSizesBytes": null,
+  "packageSizeStatus": "Official GUI upload succeeded; main/subpackage compiled sizes were not exposed in the final receipt. No old size figures reused.",
+  "stagedFiles": 304,
+  "clientCodeBytesUnchanged": true,
+  "trackedFilesMatchingSourceCommit": 279,
+  "officialImportConfigChanges": [
+    {
+      "field": ".editorSetting",
+      "before": null,
+      "after": {}
+    },
+    {
+      "field": ".simulatorPluginLibVersion",
+      "before": null,
+      "after": {}
+    },
+    {
+      "field": ".setting.babelSetting",
+      "before": null,
+      "after": {
+        "ignore": [],
+        "disablePlugins": [],
+        "outputPath": ""
+      }
+    },
+    {
+      "field": ".setting.condition",
+      "before": null,
+      "after": false
+    },
+    {
+      "field": ".setting.uglifyFileName",
+      "before": null,
+      "after": false
+    },
+    {
+      "field": ".setting.disableUseStrict",
+      "before": null,
+      "after": false
+    },
+    {
+      "field": ".setting.compileWorklet",
+      "before": null,
+      "after": false
+    },
+    {
+      "field": ".setting.packNpmRelationList",
+      "before": null,
+      "after": []
+    },
+    {
+      "field": ".setting.useCompilerPlugins",
+      "before": null,
+      "after": false
+    },
+    {
+      "field": ".setting.localPlugins",
+      "before": null,
+      "after": false
+    }
+  ],
+  "originalUserProjectConfigPreserved": true,
+  "userUntrackedFilesExcluded": true,
+  "privateAndQaFilesExcluded": true,
+  "serializedUpload": true,
+  "tlsValidationPreserved": true,
+  "cloudFunctions": {
+    "staffAccount": {
+      "version": "v111",
+      "rootFilesMatched": 12,
+      "configurationUnchanged": true,
+      "timers": 2
+    },
+    "faceRecognition": {
+      "version": "v148",
+      "rootFilesMatched": 8,
+      "configurationUnchanged": true,
+      "timers": 1
+    },
+    "verificationPhoto": {
+      "version": "v15",
+      "rootFilesMatched": 7,
+      "configurationUnchanged": true,
+      "timers": 1
+    },
+    "customerRating": {
+      "version": "v11",
+      "rootFilesMatched": 5,
+      "configurationUnchanged": true,
+      "timers": 0
+    }
+  },
+  "fullRegressionPassed": 963,
+  "isolatedPostgresAndAuthChecks": 78,
+  "nativeProfiles": 9,
+  "nativeStates": 171,
+  "syntheticUiOnly": true,
+  "realDeviceVerificationAcceptance": false,
+  "magicSoftSkinAndVerificationRuntimePreserved": true,
+  "experienceWarningObserved": "Previous upload selected as experience; platform warned this upload would replace it.",
+  "experienceVersionIndependentlyVerified": false,
+  "reviewSubmitted": false,
+  "formalReleaseVerified": false
+}
