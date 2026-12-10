@@ -1118,3 +1118,5 @@ pnpm install --frozen-lockfile
 - 2026-12-11 管理客户端0.3.79开发版上传验收：源码eded56f的308份隔离文件已取得官方GUI“代码上传成功”，同次北京时间2026-12-10 22:22:01.005／.006后台progressSuccess和reportNewRemoteDebug终态；上传后283份跟踪客户端逐字节匹配源码，原用户工程配置、魔法柔肤BLE和核销页面JS哈希保持。967项回归、九种原生尺寸18项合成检查通过，四列老师当月汇总及完整跳页组居中均已验收。无新云函数、SQL或Web发布，未提审或正式发布，最终体验版版本未独立回读，见miniprogram-app/releases/0.3.79.md及其独立验收JSON。
 
 - 2026-12-11 用户要求保存截至目前的0.3.79版本作为后续修改回退基线：308份原上传文件逐份验哈希并另存私有ZIP，源码eded56f及回执03f0118保持，云函数及既有数据库执行记录不变。具体版本、哈希、回退边界见docs/reviews/2026-12-11-0.3.79-rollback-baseline.md；存档时尚未实施本次新授权的蓝牙发现修复。
+
+- 2026-12-11 回退基线扩展到全部线上云函数：完整目录5项、实际health、37份根文件与原部署ZIP一致，前后配置稳定；含依赖的线上代码与敏感配置完整私有归档并校验，源码及原小程序／云函数包用固定Git标记baseline/0.3.79-20261211保存。版本为staffAccount v112、faceRecognition v148、teacherCreate v11、verificationPhoto v15/shared v14、customerRating v11；只读保存，无重部署或生产数据库写入。敏感配置不进入Git，尚未做异地备份；回退代码不得隐含回滚业务数据，具体恢复清单见对应基线文档及deployments/0.3.79-20261211-baseline-verification.json。
