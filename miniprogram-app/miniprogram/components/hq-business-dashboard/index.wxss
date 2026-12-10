@@ -36,7 +36,9 @@
 .table-pagination { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12rpx; margin-top: 18rpx; color: #7c7062; font-size: 24rpx; text-align: center; }
 .pagination-button { width: auto !important; min-width: 108rpx; min-height: 64rpx; display: inline-flex; align-items: center; justify-content: center; margin: 0; padding: 0 16rpx; color: #74592d; background: #fff; border: 1rpx solid #d8c5a3; border-radius: 11rpx; font-size: 24rpx; line-height: 1; white-space: nowrap; }
 .pagination-button.disabled { color: #9b9082; background: #f4eee5; }
-.page-jump { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8rpx; }
+.page-jump { grid-column: 1 / -1; width: 100%; min-width: 0; max-width: 100%; display: grid; grid-template-columns: auto 104rpx auto 108rpx; align-items: center; justify-content: center; gap: 8rpx; }
+.jump-label { margin: 0; white-space: nowrap; }
+.page-jump .pagination-button { width: 108rpx !important; min-width: 0; margin: 0; }
 .page-input { width: 104rpx; height: 64rpx; padding: 0 10rpx; color: #302a22; background: #fff; border: 1rpx solid #dcc8a6; border-radius: 11rpx; font-size: 24rpx; text-align: center; }
 @media (min-width: 700px) {
   .web-panel { margin-bottom: 16px; padding: 18px; border-width: 1px; border-radius: 18px; }
@@ -70,6 +72,7 @@
   .retry-button { min-height: 42px; margin-top: 10px; padding: 0 14px; border-width: 1px; border-radius: 9px; font-size: 14px; }
   .table-pagination { grid-template-columns: 96px minmax(0, 1fr) 96px; gap: 10px; margin-top: 14px; font-size: 14px; }
   .pagination-button { min-width: 88px; min-height: 44px; padding: 0 14px; border-width: 1px; border-radius: 9px; font-size: 14px; }
-  .page-jump { gap: 8px; }
+  .page-jump { grid-template-columns: auto 82px auto 88px; gap: 8px; }
+  .page-jump .pagination-button { width: 88px !important; }
   .page-input { width: 82px; height: 44px; padding: 0 8px; border-width: 1px; border-radius: 9px; font-size: 14px; }
 }

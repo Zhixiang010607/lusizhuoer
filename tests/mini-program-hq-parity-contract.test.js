@@ -175,10 +175,10 @@ test("HQ store and teacher workspaces reuse authoritative services without a gen
     "temporary password visibility is a local UI state");
   assert.match(teacherDetail, /newPassword: "", newPasswordVisible: false, message: "新临时密码已保存。"/,
     "a saved temporary password is cleared and hidden again");
-  assert.match(teacherDetailWxml, /基础额度[\s\S]*本月充值[\s\S]*本月体验[\s\S]*当前可用[\s\S]*wx:for="\{\{entitlements\}\}"[\s\S]*monthlyRechargeCount[\s\S]*monthlyExperienceCount/,
+  assert.match(teacherDetailWxml, /项目<\/text><text>本月充值[\s\S]*本月体验[\s\S]*当前可用[\s\S]*wx:for="\{\{entitlements\}\}"[\s\S]*monthlyRechargeCount[\s\S]*monthlyExperienceCount/,
     "HQ teacher overview must show a separate current-month summary for every configured project");
-  assert.match(teacherDetailWxml, /删除后重新配置不会清空已完成体验/,
-    "the teacher page must state the immutable-history behavior beside the monthly summary");
+  assert.doesNotMatch(teacherDetailWxml, /按上海自然月|删除后重新配置不会清空已完成体验/,
+    "the monthly summary omits the retired explanatory copy");
 
   for (const page of ["hq-directory", "store-create", "store-detail", "teacher-create", "teacher-detail"]) {
     const pageJson = JSON.parse(read("pages", page, "index.json"));

@@ -275,7 +275,7 @@ test("mobile management controls stay centered without breaking data into charac
   assert.match(teacherWxml, /class="quota-table-head"><text>项目<\/text><text>当前可用<\/text><text>每月基础<\/text><text>本月体验<\/text><text>操作<\/text>/);
   assert.doesNotMatch(teacherWxml, /class="quota-(?:table-head|card)"[^>]*>[\s\S]{0,500}productCode|class="monthly-project-head"[^>]*>[\s\S]{0,100}productCode/,
     "teacher project configuration keeps internal project codes out of all compact tables");
-  assert.match(teacherWxml, /class="monthly-overview-grid"[\s\S]*monthlyAllowance[\s\S]*monthlyRechargeCount[\s\S]*monthlyExperienceCount[\s\S]*availableCount/,
+  assert.match(teacherWxml, /class="monthly-overview-grid"[\s\S]*monthlyRechargeCount[\s\S]*monthlyExperienceCount[\s\S]*availableCount/,
     "the former aggregate overview must become one monthly summary card per configured project");
   assert.match(teacherWxml, /<text class="subsection-title">单独充值体验次数<\/text>/,
     "removing summary facts must not remove the actual top-up workflow");

@@ -1,0 +1,35 @@
+{
+  "version": "0.3.78",
+  "appid": "wxb053c1bd6c684d8b",
+  "sourceCommit": "e005cf3c4fec85e23b8cea1c9b4e17c334732058",
+  "officialGuiReceipt": "代码上传成功",
+  "backendFinalEvents": [
+    {
+      "timestamp": "2026-12-10T21:28:28.274+08:00",
+      "event": "progressSuccess"
+    },
+    {
+      "timestamp": "2026-12-10T21:28:28.274+08:00",
+      "event": "reportNewRemoteDebug"
+    }
+  ],
+  "developmentUploaded": true,
+  "mainSubpackageSizesBytes": null,
+  "packageSizeStatus": "Official final receipt did not expose compiled sizes; no old numbers reused.",
+  "stagedFiles": 308,
+  "allClientCodeBytesPreserved": true,
+  "originalUserProjectConfigPreserved": true,
+  "fullRegressionPassed": 967,
+  "nativeProfiles": 9,
+  "nativeChecks": 60,
+  "syntheticOnly": true,
+  "productionDatabaseWritesThisUpload": 0,
+  "cloudFunctionsUploadedThisUpload": 0,
+  "webPublished": false,
+  "magicSoftSkinAndVerificationBytesPreserved": true,
+  "experienceOverwriteWarningObserved": true,
+  "experienceVersionIndependentlyVerified": false,
+  "reviewSubmitted": false,
+  "formalReleaseVerified": false,
+  "earlierCliAttempt": "compile_start Timeout, retained; official project import completed before the successful GUI upload"
+}

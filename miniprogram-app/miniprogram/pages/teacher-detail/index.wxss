@@ -277,7 +277,7 @@
   .configuration-section .experience-overview-panel > .panel-heading { flex-wrap: wrap; }
   .configuration-section .experience-overview-panel > .panel-heading > view { flex-basis: 100%; }
   .phone-quota-table { display: block; width: 100%; min-width: 0; border: 1rpx solid #dfcfb4; border-radius: 14rpx; overflow: hidden; background: #fffaf3; }
-  .phone-table-head, .phone-table-row { display: grid; grid-template-columns: minmax(0,1.6fr) repeat(4,minmax(0,1fr)); min-width: 0; align-items: stretch; }
+  .phone-table-head, .phone-table-row { display: grid; grid-template-columns: minmax(0,1.6fr) repeat(3,minmax(0,1fr)); min-width: 0; align-items: stretch; }
   .configured-phone-table .phone-table-head, .configured-phone-table .phone-table-row { grid-template-columns: minmax(0,2fr) minmax(0,1fr) minmax(0,.8fr); }
   .phone-table-head { color: #6f604e; background: #f4e7d1; font-weight: 800; }
   .phone-table-row { min-height: 96rpx; border-top: 1rpx solid #eadcc5; color: #4a3825; }
