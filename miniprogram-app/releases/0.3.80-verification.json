@@ -1,0 +1,204 @@
+{
+  "version": "0.3.80",
+  "appid": "wxb053c1bd6c684d8b",
+  "sourceCommit": "b110404e02fe1b5d0f1c585aff0b6b17abebd152",
+  "officialReceipt": "✔ upload",
+  "developmentUploaded": true,
+  "backendFinalEvents": [
+    {
+      "timestamp": "2026-12-10T22:53:47.095+08:00",
+      "event": "progressSuccess"
+    },
+    {
+      "timestamp": "2026-12-10T22:53:47.095+08:00",
+      "event": "reportNewRemoteDebug"
+    }
+  ],
+  "compiledSizes": {
+    "total": 3728753,
+    "packages": [
+      {
+        "name": "TOTAL",
+        "size": 3728753
+      },
+      {
+        "name": "main",
+        "size": 1788988
+      },
+      {
+        "name": "/packages/report-font/",
+        "size": 764275
+      },
+      {
+        "name": "/pages/attendance-tracking/",
+        "size": 25198
+      },
+      {
+        "name": "/pages/attendance/",
+        "size": 46172
+      },
+      {
+        "name": "/pages/customer-create/",
+        "size": 9438
+      },
+      {
+        "name": "/pages/customer-detail/",
+        "size": 48013
+      },
+      {
+        "name": "/pages/customers/",
+        "size": 23704
+      },
+      {
+        "name": "/pages/daily-report-tracking/",
+        "size": 21699
+      },
+      {
+        "name": "/pages/daily-report/",
+        "size": 17491
+      },
+      {
+        "name": "/pages/hq-directory/",
+        "size": 31054
+      },
+      {
+        "name": "/pages/hq-sms-settings/",
+        "size": 7002
+      },
+      {
+        "name": "/pages/inactive-customers/",
+        "size": 30325
+      },
+      {
+        "name": "/pages/low-balance-customers/",
+        "size": 32562
+      },
+      {
+        "name": "/pages/order-detail/",
+        "size": 82691
+      },
+      {
+        "name": "/pages/product-create/",
+        "size": 6199
+      },
+      {
+        "name": "/pages/product-detail/",
+        "size": 38365
+      },
+      {
+        "name": "/pages/product-management/",
+        "size": 6992
+      },
+      {
+        "name": "/pages/product-purchase-detail/",
+        "size": 8570
+      },
+      {
+        "name": "/pages/product-purchase/",
+        "size": 15672
+      },
+      {
+        "name": "/pages/project-intro/",
+        "size": 213203
+      },
+      {
+        "name": "/pages/rating-analysis/",
+        "size": 42460
+      },
+      {
+        "name": "/pages/recharge/",
+        "size": 28530
+      },
+      {
+        "name": "/pages/records/",
+        "size": 27010
+      },
+      {
+        "name": "/pages/retail-product-create/",
+        "size": 5546
+      },
+      {
+        "name": "/pages/retail-product-management/",
+        "size": 9821
+      },
+      {
+        "name": "/pages/reviews/",
+        "size": 33788
+      },
+      {
+        "name": "/pages/store-detail/",
+        "size": 29907
+      },
+      {
+        "name": "/pages/store-edit/",
+        "size": 17013
+      },
+      {
+        "name": "/pages/store-subaccount-edit/",
+        "size": 16220
+      },
+      {
+        "name": "/pages/store-subaccounts/",
+        "size": 19090
+      },
+      {
+        "name": "/pages/teacher-customer-query/",
+        "size": 13800
+      },
+      {
+        "name": "/pages/teacher-customers/",
+        "size": 11547
+      },
+      {
+        "name": "/pages/teacher-detail/",
+        "size": 85041
+      },
+      {
+        "name": "/pages/teacher-edit/",
+        "size": 15603
+      },
+      {
+        "name": "/pages/teacher-face/",
+        "size": 10736
+      },
+      {
+        "name": "/pages/team-dashboard/",
+        "size": 25696
+      },
+      {
+        "name": "/pages/team-operations/",
+        "size": 10978
+      },
+      {
+        "name": "/pages/training-materials/",
+        "size": 35199
+      },
+      {
+        "name": "/pages/verification/",
+        "size": 51897
+      },
+      {
+        "name": "/pages/work-calendar/",
+        "size": 21258
+      }
+    ]
+  },
+  "stagedFiles": 308,
+  "trackedClientFilesCompared": 283,
+  "allStagedBytesPreserved": true,
+  "fullRegressionPassed": 980,
+  "discoveryRuntimeTests": 13,
+  "onlyChangedClientFile": "miniprogram/services/ble-verification.js",
+  "onlyChangedMethod": "BleVerificationSession.discover",
+  "outsideDiscoverSha256": "07933b0c2d1e0f12d01d1d21e70dbd2295f43c6d80b3081a7f16a2f232fc11ae",
+  "verificationPageSha256": "be7401739842cc3f5695856e5f1edd9e48a5295a568df9f4eeee6308578ee72e",
+  "originalUserProjectConfigPreserved": true,
+  "cloudFunctionsUploaded": 0,
+  "productionDatabaseWrites": 0,
+  "webPublished": false,
+  "experienceVersionIndependentlyVerified": false,
+  "reviewSubmitted": false,
+  "formalReleaseVerified": false,
+  "physicalDeviceRecoveryVerified": false,
+  "rollbackBaselineTag": "baseline/0.3.79-20261211-complete"
+}
