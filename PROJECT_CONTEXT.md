@@ -1119,4 +1119,4 @@ pnpm install --frozen-lockfile
 
 - 2026-12-11 用户要求保存截至目前的0.3.79版本作为后续修改回退基线：308份原上传文件逐份验哈希并另存私有ZIP，源码eded56f及回执03f0118保持，云函数及既有数据库执行记录不变。具体版本、哈希、回退边界见docs/reviews/2026-12-11-0.3.79-rollback-baseline.md；存档时尚未实施本次新授权的蓝牙发现修复。
 
-- 2026-12-11 回退基线扩展到全部线上云函数：完整目录5项、实际health、37份根文件与原部署ZIP一致，前后配置稳定；含依赖的线上代码与敏感配置完整私有归档并校验，源码及原小程序／云函数包用固定Git标记baseline/0.3.79-20261211保存。版本为staffAccount v112、faceRecognition v148、teacherCreate v11、verificationPhoto v15/shared v14、customerRating v11；只读保存，无重部署或生产数据库写入。敏感配置不进入Git，尚未做异地备份；回退代码不得隐含回滚业务数据，具体恢复清单见对应基线文档及deployments/0.3.79-20261211-baseline-verification.json。
+- 2026-12-11 回退基线扩展到全部线上云函数：完整目录5项、实际health、37份根文件与原部署ZIP一致，前后配置稳定；含依赖的线上代码与敏感配置完整私有归档并校验，源码及原小程序／云函数包用固定Git标记baseline/0.3.79-20261211-complete保存。版本为staffAccount v112、faceRecognition v148、teacherCreate v11、verificationPhoto v15/shared v14、customerRating v11；只读保存，无重部署或生产数据库写入。敏感配置不进入Git，尚未做异地备份；回退代码不得隐含回滚业务数据，具体恢复清单见对应基线文档及deployments/0.3.79-20261211-baseline-verification.json。
