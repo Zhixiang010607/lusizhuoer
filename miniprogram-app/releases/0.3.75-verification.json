@@ -1,0 +1,102 @@
+{
+  "verifiedAt": "2026-12-10T18:10:48.096684+11:00",
+  "version": "0.3.75",
+  "appid": "wxb053c1bd6c684d8b",
+  "sourceCommit": "6ffd1cd9641f1b17bc19c564381d9f555117b8d4",
+  "officialCliFinalReceipt": false,
+  "officialBackendSuccess": true,
+  "backendFinalEvents": [
+    {
+      "timestamp": "2026-12-10T15:07:21.850000+08:00",
+      "sydneyTime": "2026-12-10T18:07:21.850000+11:00",
+      "event": "progressSuccess"
+    },
+    {
+      "timestamp": "2026-12-10T15:07:21.850000+08:00",
+      "sydneyTime": "2026-12-10T18:07:21.850000+11:00",
+      "event": "reportNewRemoteDebug"
+    }
+  ],
+  "packageSizesBytes": null,
+  "stagingFiles": 292,
+  "stagingFilesUnchanged": true,
+  "trackedFilesMatchingSourceCommit": 268,
+  "originalUserProjectConfigPreserved": true,
+  "uploadAttempts": 1,
+  "healthyExistingIdeUsed": true,
+  "tlsValidationPreserved": true,
+  "fullRegressionPassed": 942,
+  "isolatedPostgresChecks": 22,
+  "nativeProfiles": [
+    "1024x1366",
+    "1024x768",
+    "1112x834",
+    "1366x1024",
+    "320x568",
+    "390x844",
+    "430x932",
+    "768x1024",
+    "834x1112"
+  ],
+  "nativeStates": 36,
+  "syntheticUiOnly": true,
+  "productionDatabaseWrites": 0,
+  "webFilesPublished": 0,
+  "backend": {
+    "runtime": "teacher-create-v11",
+    "downloadedRootFilesMatch": 4,
+    "configurationFieldsPreserved": [
+      "Runtime",
+      "Handler",
+      "Timeout",
+      "MemorySize",
+      "Environment",
+      "Role",
+      "VpcConfig",
+      "InstallDependency",
+      "AsyncRunEnable",
+      "Triggers"
+    ],
+    "runtimeHealthVerified": true,
+    "productionDatabaseWrites": 0
+  },
+  "deployedSigner": {
+    "deployedSignerAcceptsActualGatewayRelativeResponse": true,
+    "signedTokenBytesPreserved": true,
+    "photoBodyDownloaded": false
+  },
+  "readonlyStorageProbe": {
+    "httpStatus": 200,
+    "responseKeys": [
+      "fullSignedURL",
+      "fullSignedURLForCDN",
+      "signedURL"
+    ],
+    "signedURLIsRootRelative": true,
+    "sdkRetainsRelativeUrlOnly": true,
+    "oldHttpsOnlyParserRejects": true,
+    "referenceResolvedReadOnly": true,
+    "databaseWrites": 0,
+    "privatePhotoHeadStatus": 200,
+    "privatePhotoContentType": "image/jpeg",
+    "photoBodyDownloaded": false
+  },
+  "bleCheck": {
+    "evidence": "User screenshot plus read-only source review",
+    "symptom": "BLE_INFO_TIMEOUT; matching notify packets=0, bytes=0",
+    "previouslyWorkedOnSamePhone": true,
+    "sourceUnchangedFromBeforeTeacherFaceFix": true,
+    "expectedInformationCommand": "{\"q\":1} followed by LF",
+    "retry": "once at five seconds; ten-second total read window",
+    "stage": "information read before authorization",
+    "physicalCauseConfirmed": false,
+    "nextStep": "one fresh connection while device idle and other phones disconnected; if still zero, manufacturer checks receive and reply",
+    "productionWrites": 0
+  },
+  "otherRuntimeFilesUnchanged": true,
+  "realTeacherAcceptanceConfirmed": false,
+  "developmentUploaded": true,
+  "experienceVersionIndependentlyVerified": false,
+  "reviewSubmitted": false,
+  "formalReleaseVerified": false
+}
