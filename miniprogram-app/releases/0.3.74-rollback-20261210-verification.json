@@ -1,0 +1,122 @@
+{
+  "verifiedAtSydney": "2026-12-10T20:52:25.895871+11:00",
+  "version": "0.3.74",
+  "releaseType": "rollback to original development package",
+  "appid": "wxb053c1bd6c684d8b",
+  "approvedSourceCommit": "f14e0f16339a4c4035ca5c763a1387e11e867d80",
+  "rollbackSourceCommit": "50ad6d0874888dd586f567f3ce39634313b04744",
+  "officialGuiFinalReceipt": true,
+  "officialGuiFinalText": "代码上传成功",
+  "officialBackendSuccess": true,
+  "backendFinalEvents": [
+    {
+      "timestamp": "2026-12-10T17:48:35.566000+08:00",
+      "sydneyTime": "2026-12-10T20:48:35.566000+11:00",
+      "event": "progressSuccess"
+    },
+    {
+      "timestamp": "2026-12-10T17:48:35.566000+08:00",
+      "sydneyTime": "2026-12-10T20:48:35.566000+11:00",
+      "event": "reportNewRemoteDebug"
+    }
+  ],
+  "officialUploadEntryVersionReadback": "0.3.74",
+  "officialUploadEntryVersionLabel": "线上版本号 0.3.74",
+  "officialVersionLabelObservedAt": "2026-12-10T09:50:33.306Z",
+  "formalReleasePageIndependentlyVerified": false,
+  "reviewSubmitted": false,
+  "formalReleasePerformed": false,
+  "experienceOverwriteWarningAccepted": true,
+  "experiencePageIndependentlyVerified": false,
+  "userReportedPhoneRolledBack": true,
+  "userReportedExactPhoneVersion": false,
+  "uploadAttempts": 1,
+  "serialized": true,
+  "tlsValidationPreserved": true,
+  "stagingFiles": 292,
+  "stagingFilesUnchanged": true,
+  "trackedFilesMatchingOriginalAndRollbackCommit": 268,
+  "packageSizesBytes": null,
+  "officialUnusedOrIgnoredFiles": 30,
+  "restoredRuntimeFiles": [
+    "miniprogram/services/ble-verification.js",
+    "miniprogram/pages/teacher-face/index.js",
+    "miniprogram/pages/teacher-face/index.wxml"
+  ],
+  "magicBleOriginalSha256": "53d399d9b00dbd1465ce5a4196d9a3ca1fff7d9acba33a7e1490ab17883f4ff8",
+  "originalUserProjectConfigPreserved": true,
+  "fullRegressionPassed": 939,
+  "nativeHistoricalAcceptance": {
+    "version": "0.3.74",
+    "profiles": 9,
+    "states": 81,
+    "sameRuntimeArtifact": true,
+    "rerunClaimed": false
+  },
+  "officialSimulatorRecompiled": true,
+  "cloudStartupFunctionReadback": {
+    "checkedAtSydney": "2026-12-10T20:51:02.873115+11:00",
+    "function": "faceRecognition",
+    "environment": "rusizhuoer-d9gbcsgym07651694",
+    "healthRuntimeVersions": [
+      "v147"
+    ],
+    "approvedRuntime": "v147",
+    "approvedSourceCommit": "f14e0f16339a4c4035ca5c763a1387e11e867d80",
+    "rootFileChecks": [
+      {
+        "file": "README.md",
+        "matchesApprovedSource": true,
+        "sha256": "3088a73cd269ed5a594bbba0ab73e53b0128d982de05ec03777bb81d6e0f26bb"
+      },
+      {
+        "file": "attendance-glyphs-LICENSE.txt",
+        "matchesApprovedSource": true,
+        "sha256": "148c524a428f4c84bcdce3717d549649d7248d382a6fefce252f38461f5470eb"
+      },
+      {
+        "file": "attendance-glyphs.json",
+        "matchesApprovedSource": true,
+        "sha256": "bb19ed8b183a935f45b03dd69a0a12dd6bc75e01d39e4fe5911755e48ca7a835"
+      },
+      {
+        "file": "attendance-photo.js",
+        "matchesApprovedSource": true,
+        "sha256": "82d6d2da5f381c293b46e966fad6b5adebb2cc7dea8e2b4428dd3eb3d6b76f3a"
+      },
+      {
+        "file": "index.js",
+        "matchesApprovedSource": true,
+        "sha256": "dc4bb4307408a9d62d9d32ca8d4fce5900a4c32c605fb882a7cf9321bddc25ac"
+      },
+      {
+        "file": "package.json",
+        "matchesApprovedSource": true,
+        "sha256": "b01e45ab06732b05b872b8f7b245e030b199fd1acf93c36b84777ae5d6d3077f"
+      },
+      {
+        "file": "teacher-customer-lookup.js",
+        "matchesApprovedSource": true,
+        "sha256": "cf460134e6cc4cac86ce7f240ca4c5ef68728e0091bd25e99f5150a35f18e469"
+      },
+      {
+        "file": "teacher-team.js",
+        "matchesApprovedSource": true,
+        "sha256": "701d44e5a57efc7d49b1a3db115cdb396fef0aafef6def5893f42290463d7f39"
+      }
+    ],
+    "rootFilesCompared": 8,
+    "allComparedFilesMatch": true,
+    "deploymentNeeded": false,
+    "cloudCodeChanged": false,
+    "productionWrites": 0,
+    "healthOk": true,
+    "runtimeHealthVerified": true
+  },
+  "cloudFunctionsUploaded": 0,
+  "webFilesPublished": 0,
+  "productionDatabaseWrites": 0,
+  "teacherCreateV11Retained": true,
+  "furtherMagicChangesRevokedByUser": true,
+  "realDeviceRecoveryConfirmed": false
+}
