@@ -1,0 +1,38 @@
+{
+  "version": "0.3.79",
+  "appid": "wxb053c1bd6c684d8b",
+  "sourceCommit": "eded56f8fcbcd3b8fccb4b76bd576c6b2d1dbd8d",
+  "officialGuiReceipt": "代码上传成功",
+  "backendFinalEvents": [
+    {
+      "timestamp": "2026-12-10T22:22:01.005+08:00",
+      "event": "progressSuccess"
+    },
+    {
+      "timestamp": "2026-12-10T22:22:01.006+08:00",
+      "event": "reportNewRemoteDebug"
+    }
+  ],
+  "developmentUploaded": true,
+  "mainSubpackageSizesBytes": null,
+  "packageSizeStatus": "Official final receipt did not expose compiled sizes; no old numbers reused.",
+  "stagedFiles": 308,
+  "trackedClientFilesCompared": 283,
+  "allClientCodeBytesPreserved": true,
+  "originalUserProjectConfigPreserved": true,
+  "fullRegressionPassed": 967,
+  "nativeProfiles": 9,
+  "nativeChecks": 18,
+  "monthlySummaryColumns": 4,
+  "pagerCentersWithinPx": 0,
+  "syntheticOnly": true,
+  "productionDatabaseWritesThisUpload": 0,
+  "cloudFunctionsUploadedThisUpload": 0,
+  "webPublished": false,
+  "magicSoftSkinAndVerificationBytesPreserved": true,
+  "experienceOverwriteWarningObserved": true,
+  "experienceVersionIndependentlyVerified": false,
+  "reviewSubmitted": false,
+  "formalReleaseVerified": false,
+  "receiptRecordedAt": "2026-12-10T14:28:08Z"
+}
