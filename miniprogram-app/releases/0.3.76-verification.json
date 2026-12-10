@@ -1,0 +1,46 @@
+{
+  "verifiedAt": "2026-12-10T18:24:08.681809+11:00",
+  "version": "0.3.76",
+  "appid": "wxb053c1bd6c684d8b",
+  "sourceCommit": "f855d7df240c2b0c16e401846bd55c532a5834e8",
+  "uploadRoute": "official DevTools GUI",
+  "officialGuiFinalReceipt": true,
+  "officialGuiFinalText": "代码上传成功",
+  "officialBackendSuccess": true,
+  "backendFinalEvents": [
+    {
+      "timestamp": "2026-12-10T15:23:34.384000+08:00",
+      "sydneyTime": "2026-12-10T18:23:34.384000+11:00",
+      "event": "progressSuccess"
+    },
+    {
+      "timestamp": "2026-12-10T15:23:34.384000+08:00",
+      "sydneyTime": "2026-12-10T18:23:34.384000+11:00",
+      "event": "reportNewRemoteDebug"
+    }
+  ],
+  "packageSizesBytes": null,
+  "stagingFiles": 292,
+  "stagingFilesUnchanged": true,
+  "trackedFilesMatchingSourceCommit": 268,
+  "originalUserProjectConfigPreserved": true,
+  "uploadAttempts": 1,
+  "healthyExistingIdeUsed": true,
+  "tlsValidationPreserved": true,
+  "fullRegressionPassed": 948,
+  "newDeterministicDiscoveryChecks": 6,
+  "onlyRuntimeChange": "BleVerificationSession.discover",
+  "wirePayloadsAndOtherSessionMethodsUnchanged": true,
+  "fixedGattAndTimeoutConstantsUnchanged": true,
+  "productionDatabaseWrites": 0,
+  "cloudFunctionsUploaded": 0,
+  "webFilesPublished": 0,
+  "realDeviceRootCauseIndependentlyConfirmed": false,
+  "realDeviceAcceptanceConfirmed": false,
+  "developmentUploaded": true,
+  "experienceOverwriteWarningAccepted": true,
+  "experienceVersionIndependentlyVerified": false,
+  "experienceVersionVerificationBlocker": "Browser site-safety policy blocked the official management console; no workaround attempted",
+  "reviewSubmitted": false,
+  "formalReleaseVerified": false
+}
