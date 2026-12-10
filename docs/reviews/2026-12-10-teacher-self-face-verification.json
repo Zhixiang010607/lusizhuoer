@@ -1,0 +1,71 @@
+{
+  "sourceCommit": "f14e0f16339a4c4035ca5c763a1387e11e867d80",
+  "tests": {
+    "repositoryPassed": 933,
+    "repositoryFailed": 0,
+    "isolatedPostgresChecks": 22,
+    "consoleSqlSeparatelyVerified": true
+  },
+  "nativeUi": {
+    "profiles": [
+      "320x568",
+      "390x844",
+      "430x932",
+      "768x1024",
+      "834x1112",
+      "1024x1366",
+      "1024x768",
+      "1112x834",
+      "1366x1024"
+    ],
+    "statesPerProfile": 9,
+    "screenshotsVerified": 81,
+    "productionWrites": 0,
+    "syntheticOnly": true
+  },
+  "webUi": {
+    "viewports": [
+      1024,
+      1280,
+      1440,
+      1920
+    ],
+    "pages": 2,
+    "scenarios": 8,
+    "overflow": false
+  },
+  "database": {
+    "freshVerifiedBackups": 2,
+    "initialPublicTables": 46,
+    "secondPublicTables": 47,
+    "rowsBackedUpEachTime": 804,
+    "allReadinessChecks": "READY",
+    "preservedBusinessDigests": 4,
+    "historicalAttendanceRewritten": false
+  },
+  "cloudFunctions": {
+    "teacherCreate": {
+      "runtime": "teacher-create-v10",
+      "downloadedSourceFilesMatch": 4,
+      "configurationPreserved": true
+    },
+    "faceRecognition": {
+      "runtime": "v147",
+      "downloadedSourceFilesMatch": 8,
+      "configurationPreserved": true
+    }
+  },
+  "sourceIntegrity": {
+    "existingTrackedFiles": 1827,
+    "unchangedTrackedFiles": 1767,
+    "originalUserProjectConfigPreserved": true,
+    "magicSoftSkinRuntimeUnchanged": true
+  },
+  "deployment": {
+    "web": "published and six public files byte-verified",
+    "miniProgramDevelopment": "0.3.74 uploaded; official backend completion verified",
+    "formalRelease": false,
+    "experienceVersionIndependentlyVerified": false,
+    "experienceOverwriteWarningObserved": true
+  }
+}

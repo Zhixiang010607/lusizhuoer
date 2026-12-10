@@ -1,0 +1,70 @@
+{
+  "verifiedAt": "2026-12-10T17:29:44.513609+11:00",
+  "appid": "wxb053c1bd6c684d8b",
+  "version": "0.3.74",
+  "sourceCommit": "f14e0f16339a4c4035ca5c763a1387e11e867d80",
+  "officialCliFinalReceipt": false,
+  "officialBackendSuccess": true,
+  "backendFinalEvents": [
+    {
+      "timestamp": "2026-12-10T14:29:18.074000+08:00",
+      "sydneyTime": "2026-12-10T17:29:18.074000+11:00",
+      "event": "progressSuccess"
+    },
+    {
+      "timestamp": "2026-12-10T14:29:18.074000+08:00",
+      "sydneyTime": "2026-12-10T17:29:18.074000+11:00",
+      "event": "reportNewRemoteDebug"
+    }
+  ],
+  "packageSizesBytes": null,
+  "packageSizeStatus": "Official interface upload used after CLI timeout; no info-output sizes received. No previous version sizes reused.",
+  "trackedFilesMatchingSourceCommit": 268,
+  "originalUserProjectConfigPreserved": true,
+  "uploadAttempts": [
+    {
+      "method": "official CLI direct",
+      "result": "timeout; no completion"
+    },
+    {
+      "method": "official CLI through verified COS route",
+      "result": "compiler wait timeout; no completion"
+    },
+    {
+      "method": "official interface through same COS route",
+      "result": "backend completion verified after staging file-cache clear"
+    }
+  ],
+  "serialized": true,
+  "tlsValidationPreserved": true,
+  "cloudFunctions": {
+    "teacherCreate": {
+      "version": 10,
+      "files": 4,
+      "sha256": "4188e26828bf3d84fd19194e1d7d90ae30982c300b9c84b52f6c661e43ab3919"
+    },
+    "faceRecognition": {
+      "version": 147,
+      "files": 8,
+      "sha256": "6d0f5e7c69a7e279287bf020ee689172ec0cfcea5336e7db745ef3eb8498c6e9"
+    }
+  },
+  "fullRegressionPassed": 933,
+  "isolatedPostgresChecks": 22,
+  "nativeProfiles": 9,
+  "nativeStates": 81,
+  "webScenarios": 8,
+  "syntheticUiAcceptance": true,
+  "realTeacherFaceCaptureOrPunchAcceptance": false,
+  "magicSoftSkinRuntimeUnchanged": true,
+  "developmentUploadComplete": true,
+  "experienceWarningObserved": "Previous upload selected as experience; platform warned this upload would replace it.",
+  "experienceVersionIndependentlyVerified": false,
+  "reviewSubmitted": false,
+  "formalReleaseVerified": false,
+  "officialInterfaceFinalReceipt": "代码上传成功",
+  "officialInterfaceReceiptObserved": true,
+  "stagingManifestFiles": 292,
+  "stagingFilesUnchanged": true,
+  "officialUnusedOrIgnoredFiles": 53
+}
