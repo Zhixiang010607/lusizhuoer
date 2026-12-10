@@ -287,3 +287,8 @@
   .phone-delete-configuration { width: auto !important; min-width: 64rpx; min-height: 64rpx; margin: 0; padding: 0 6rpx; display: flex; align-items: center; justify-content: center; color: #74592d; background: #fffaf3; border: 1rpx solid #d8c5a3; border-radius: 8rpx; font-size: 24rpx; line-height: 1; white-space: nowrap; }
   .security-panel .teacher-edit-entry { width: 140rpx !important; min-height: 64rpx; }
 }
+
+/* Account actions share the right edge; the separate teacher profile card is retired. */
+.teacher-edit-actions { justify-self: end; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12rpx; }
+.teacher-edit-actions .team-role-button { width: 140rpx !important; height: 64rpx; min-height: 64rpx; padding: 0 8rpx; }
+@media(min-width:700px) { .teacher-edit-actions { gap: 8px; } .teacher-edit-actions .team-role-button { width: 100px !important; height: 42px; min-height: 42px; padding: 0 12px; } }

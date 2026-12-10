@@ -32,7 +32,7 @@ assert.doesNotMatch(directoryView, /老师编号|\{\{item\.code\}\}/);
 assert.match(directoryView, /老师姓名[\s\S]*联系电话[\s\S]*状态/);
 assert.doesNotMatch(directoryJs, /item\.code\.toLocaleLowerCase/);
 assert.doesNotMatch(teacherDetail, /编号 \{\{profile\.code\}\}/);
-assert.match(teacherDetail, /联系电话 \{\{profile\.phone\}\}/);
+assert.match(teacherDetail, /<teacher-workspace[^>]*teacher-name="\{\{profile\.name\}\}"[^>]*teacher-phone="\{\{profile\.phone\}\}"/);
 assert.match(dashboard, /老师姓名[\s\S]{0,180}联系电话/);
 assert.doesNotMatch(dashboard, /老师短编号/);
 assert.doesNotMatch(orderDetail, /label: "业务老师"[^\n]*teacherCode/);
