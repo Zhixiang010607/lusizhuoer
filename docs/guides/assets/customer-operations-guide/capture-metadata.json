@@ -1,0 +1,64 @@
+{
+  "sourceHead": "9836a211232ff0dc9ac256fa99ac15ac3d3c209a",
+  "capturedAt": "2026-12-10 Australia/Sydney",
+  "renderer": "Official WeChat DevTools, iPhone 12/13 (Pro), 390 x 844 CSS pixels",
+  "data": "isolated fictional demonstration fixtures; avatar explicitly labelled synthetic",
+  "sourceUi": "current WXML/WXSS; only invisible fixture selector IDs added in private copy",
+  "productionWrites": 0,
+  "faceVerificationPerformed": false,
+  "bleCommandsIssued": false,
+  "screenshots": [
+    {
+      "file": "01-customer-details.png",
+      "sha256": "f2fd6bada27cd0ebf990b50298239538a0a7a35696afc3c21fdbfe8dfc9497c1"
+    },
+    {
+      "file": "02-customer-photo.png",
+      "sha256": "9135da2404d926551212c81642ba65ef32e3e7d8ac4dbc5dbca684c61f6a13a5"
+    },
+    {
+      "file": "03-teacher-customer-details.png",
+      "sha256": "bd5619688cdfc2fcaaa11e78f883dfe1daf6b1308e9fa07e85ce5bc30b6be9db"
+    },
+    {
+      "file": "normal-customer-confirm.png",
+      "sha256": "a3b0f7badf59e1e1773e76bd70671df73bf57823e9292f68d889090ec37a7145"
+    },
+    {
+      "file": "new-project.png",
+      "sha256": "99cdcf019108dc15b053bd734fa63e0c7d95ee9453e00aad46b12b975b21018b"
+    },
+    {
+      "file": "new-end.png",
+      "sha256": "5c77832f616aacff65110bc85abf9c39e678885f9ad78de52b8436a7155e6724"
+    },
+    {
+      "file": "normal-project.png",
+      "sha256": "f43efa12edc37193a1902a15700fffc1e2f89a6722fe3c3a4623f14d633b2094"
+    },
+    {
+      "file": "normal-end.png",
+      "sha256": "4dad684a7f97afa1d06cb9cd50ad28d8561bcce7059f163952dc44a9d8306813"
+    },
+    {
+      "file": "normal-ble-window.png",
+      "sha256": "4fdb36b1985de5092a9bcd2a35aed613345a1f08720d4cab08161434e200a63a"
+    },
+    {
+      "file": "experience-project.png",
+      "sha256": "ed877a7b2558d00a1967b0dae76080c61229fa8ad3852b180af5af2871daddad"
+    },
+    {
+      "file": "teacher-customer-confirm.png",
+      "sha256": "721615448a2cadd8def53e27f4c8c0957c40b22b3010bf85872ff364bf731c1e"
+    },
+    {
+      "file": "supplement-project.png",
+      "sha256": "41a46f89cbe5f26e79ab2d525315bde0ea01bd35d61a460dd881fc3c41b0baa4"
+    },
+    {
+      "file": "supplement-end.png",
+      "sha256": "790a2bee553cde15a9e3c8f2b442c8c64347c31691d10cfdd943d458db7dbbec"
+    }
+  ]
+}
