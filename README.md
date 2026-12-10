@@ -1,6 +1,6 @@
 # 门店业务与总部数据系统
 
-2026-12-10 老师自助人脸档案：迁移100 → teacherCreate v10 / faceRecognition v147 → 客户端。staffAccount v109、verificationPhoto v14、customerRating v10 保持原部署。老师先建号再自行录脸，未录脸先提示并阻止新打卡；总部老师主页可查看私有照片。部署状态以本次验收记录为准。
+2026-12-10 老师自助人脸档案：迁移100已执行 → teacherCreate v11 / faceRecognition v147 → 客户端。v11修复老师照片相对签名地址，不重复迁移，仅重新部署teacherCreate。staffAccount v109、verificationPhoto v14、customerRating v10 保持原部署。老师先建号再自行录脸，未录脸先提示并阻止新打卡；总部老师主页可查看私有照片。部署状态以本次验收记录为准。
 
 ## 2026-12-03：海洋四项与小程序完整项目汇总
 

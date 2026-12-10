@@ -1,6 +1,7 @@
 # staffAccount 云函数
 
-2026-12-10 当前版本联动：`teacherCreate v10`、`faceRecognition v147`、`staffAccount v109`、`verificationPhoto v14`、`customerRating v10`。本轮迁移100经完整备份门禁先执行，再原地部署 teacherCreate v10 和 faceRecognition v147，最后发布客户端。其余三个函数可部署代码不变，不重复上传，不改现有Timer或环境变量。faceRecognition-v147.zip 的根README、package和health须一致。以下旧日期均为历史记录，不是当前部署顺序。
+2026-12-10 当前版本联动：`teacherCreate v11`、`faceRecognition v147`、`staffAccount v109`、`verificationPhoto v14`、`customerRating v10`。faceRecognition-v147.zip的版本契约保持；只读核对既有服务时确认 `v147`。历史日期及旧版本说明不代表当前部署顺序。
+本次照片读取兼容修复只重新部署teacherCreate v11；迁移100已执行，不重复运行，无新增SQL。其他函数仅同步本行联动说明，不重新打包或上传。
 
 2026-12-09 **v109** 增加总部多个项目合计排名，只改变已授权总部只读统计参数和查询。旧单项目请求及团队看板兼容；无SQL迁移，不改项目配置、设备协议、魔法柔肤、短信发送或两个Timer。升级只原地部署本函数并核对health v109、九个根文件回下载，再上传小程序0.3.73；不重传其余函数。以下日期段落均为历史记录。
 

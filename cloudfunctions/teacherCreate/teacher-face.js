@@ -49,9 +49,12 @@ module.exports = function teacherFaceService(d) {
     const receipt = event.clientRequestId ? await readReceipt(row, d.requestKey(event.clientRequestId)) : null;
     const requestCompleted = Boolean(receipt && String(receipt.actor_account_id) === String(row.actor_id));
     if (!row.profile_id) return { ok: true, enrolled: false, teacherId: String(row.teacher_id), photoUrl: "", updatedAt: "", requestCompleted };
-    return { ok: true, enrolled: true, teacherId: String(row.teacher_id),
-      photoUrl: await d.signPhoto(row.profile_photo_file_id), expiresIn: 120, requestCompleted,
+    const profile = { ok: true, enrolled: true, teacherId: String(row.teacher_id),
+      photoUrl: "", expiresIn: 120, requestCompleted,
       updatedAt: row.updated_at || row.created_at, replacementCount: Number(row.replacement_count || 0) };
+    try { profile.photoUrl = await d.signPhoto(row.profile_photo_file_id); }
+    catch (_) { profile.photoError = "档案已录入，照片暂时无法读取，请重新读取。"; }
+    return profile;
   }
   async function save(event, { hqOnly = false } = {}) {
     const row = await target(event, true, hqOnly);

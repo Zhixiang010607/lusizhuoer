@@ -4,7 +4,7 @@ const crypto = require("node:crypto");
 const cloudbase = require("@cloudbase/node-sdk");
 const CloudBaseManager = require("@cloudbase/manager-node");
 
-const FUNCTION_VERSION = "teacher-create-v10";
+const FUNCTION_VERSION = "teacher-create-v11";
 const FACE_MODEL_VERSION = "3.0";
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 let cloudApp = null;
@@ -656,11 +656,25 @@ async function signTeacherPhoto(reference) {
     fail("人脸照片引用无效，请联系总部核对。", "FACE_PHOTO_REFERENCE_INVALID");
   }
   const args = { ...photo, expiresIn: 120, accessToken: serviceRoleKey(), envId: envId() };
+  const origin = `https://${args.envId}.api.tcloudbasegateway.com`;
+  const expectedPath = `/v1/storages/object/sign/${photo.bucketId}/${photo.objectName}`;
+  function trustedUrl(value) {
+    if (typeof value !== "string") return "";
+    const candidate = value.startsWith("/v1/storages/object/sign/") ? origin + value : value;
+    try {
+      const url = new URL(candidate);
+      if (url.origin !== origin || url.username || url.password || url.hash
+          || decodeURIComponent(url.pathname) !== expectedPath || !url.searchParams.get("token")) return "";
+      // Preserve the provider's token escaping and query order verbatim.
+      return candidate;
+    } catch (_) { return ""; }
+  }
   const findUrl = (value, depth = 0) => {
     if (!value || depth > 4) return "";
     if (typeof value === "object") {
-      for (const key of ["signedURL", "signedUrl", "SignedUrl", "url"]) {
-        if (typeof value[key] === "string" && /^https:\/\//.test(value[key])) return value[key];
+      for (const key of ["signedURL", "signedUrl", "SignedUrl", "url", "fullSignedURL"]) {
+        const url = trustedUrl(value[key]);
+        if (url) return url;
       }
       for (const child of Object.values(value)) { const url = findUrl(child, depth + 1); if (url) return url; }
     }

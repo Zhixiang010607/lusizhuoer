@@ -58,7 +58,7 @@ assert.match(addressMigration, /ADD COLUMN IF NOT EXISTS address_provider VARCHA
 assert.doesNotMatch(addressMigration, /verification_records|ble_|face_request_id/i,
   "readable attendance addresses must not touch verification or BLE records");
 
-assert.match(teacherCreate, /const FUNCTION_VERSION = "teacher-create-v10"/);
+assert.match(teacherCreate, /const FUNCTION_VERSION = "teacher-create-v11"/);
 assert.match(teacherCreate, /event\.consent !== true[\s\S]*cleanImage\(event\.imageBase64\)/);
 assert.match(teacherCreate, /api\.CreatePerson\(/,
   "teacher creation must create the dedicated attendance identity");

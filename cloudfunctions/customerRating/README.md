@@ -1,6 +1,7 @@
 # customerRating
 
-2026-12-10 当前版本联动：`teacherCreate v10`、`faceRecognition v147`、`staffAccount v109`、`verificationPhoto v14`、`customerRating v10`。本轮迁移100经完整备份门禁先执行，再原地部署 teacherCreate v10 和 faceRecognition v147，最后发布客户端。其余三个函数可部署代码不变，不重复上传，不改现有Timer或环境变量。faceRecognition-v147.zip 的根README、package和health须一致。以下旧日期均为历史记录，不是当前部署顺序。
+2026-12-10 当前版本联动：`teacherCreate v11`、`faceRecognition v147`、`staffAccount v109`、`verificationPhoto v14`、`customerRating v10`。faceRecognition-v147.zip的版本契约保持；只读核对既有服务时确认 `v147`。历史日期及旧版本说明不代表当前部署顺序。
+本次照片读取兼容修复只重新部署teacherCreate v11；迁移100已执行，不重复运行，无新增SQL。其他函数仅同步本行联动说明，不重新打包或上传。
 
 2026-11-28 短信Timer诊断联动：`staffAccount v109`（`staffAccount-v109.zip`）、`faceRecognition v146`、`verificationPhoto v14`、`teacherCreate v9`、`customerRating v10`。本轮仅staffAccount增加身份诊断，部署状态见docs/reviews/2026-11-28-review-sms-delivery-audit.md；不重传本函数、不执行SQL、不改权限或客户端。以下较早日期及v107的记录属于已部署历史，不能据此重跑迁移或覆盖两个现有Timer。
 

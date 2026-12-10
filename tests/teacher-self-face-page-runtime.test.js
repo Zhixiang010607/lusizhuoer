@@ -17,6 +17,22 @@ test("late private photo is discarded after the signed-in teacher changes",async
 test("uncertain submission stays locked with only its request id persisted",async()=>{const h=fixture();await h.p.onLoad();h.p.data.consent=true;h.respond(async()=>{throw Object.assign(new Error("需要核对"),{code:"FACE_SAVE_RESULT_UNCERTAIN"});});await h.p.save();assert.equal(h.p.data.pending,true);assert.equal(h.storage.size,1);assert.equal(JSON.stringify([...h.storage]).includes("AQ=="),false);const count=h.calls.length;await h.p.save();assert.equal(h.calls.length,count);});
 test("hidden page removes its private image and rejects a late read",async()=>{const h=fixture();await h.p.onLoad();let resolve;h.respond(()=>new Promise(r=>resolve=r));const loading=h.p.load();h.p.onHide();resolve({ok:true,enrolled:true,photoUrl:"expired-on-hidden-page"});await loading;assert.equal(h.p.data.photoUrl,"");});
 
+test("profile read failure stays unconfirmed and cannot open first enrollment",async()=>{
+ const h=fixture();h.respond(async()=>{throw new Error("synthetic read failure");});await h.p.onLoad();
+ assert.equal(h.p.data.profileLoaded,false);assert.equal(h.p.data.editing,false);assert.equal(h.p.data.error,true);
+ h.p.edit();assert.equal(h.p.data.editing,false);
+ h.respond(async()=>({ok:true,enrolled:false}));await h.p.load();assert.equal(h.p.data.profileLoaded,true);assert.equal(h.p.data.editing,true);
+});
+test("photo outage keeps enrolled status and allows an explicit update without presenting first enrollment",async()=>{
+ const h=fixture();h.respond(async()=>({ok:true,enrolled:true,photoUrl:"",updatedAt:"fixture-time",photoError:"档案已录入，照片暂时无法读取，请重新读取。"}));await h.p.onLoad();
+ assert.equal(h.p.data.profileLoaded,true);assert.equal(h.p.data.enrolled,true);assert.equal(h.p.data.editing,false);assert.equal(h.p.data.error,true);assert.match(h.p.data.message,/档案已录入/);
+ h.p.edit();assert.equal(h.p.data.editing,true);assert.equal(h.p.data.enrolled,true);assert.equal(h.p.data.consent,false);
+});
+test("a later profile read failure hides the previously opened enrollment editor",async()=>{
+ const h=fixture();await h.p.onLoad();assert.equal(h.p.data.editing,true);
+ h.respond(async()=>{throw new Error("synthetic read failure");});await h.p.load();assert.equal(h.p.data.profileLoaded,false);assert.equal(h.p.data.editing,false);
+});
+
 test("a teacher may start a fresh capture only after explicitly reviewing the current authoritative profile",async()=>{
  const h=fixture();await h.p.onLoad();h.p._requestId="prior_request";h.storage.set(h.p._key,"prior_request");h.p.data.pending=true;
  h.respond(async()=>({ok:true,enrolled:true,photoUrl:"current-photo",updatedAt:"current-time",requestCompleted:false}));

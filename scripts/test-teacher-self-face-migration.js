@@ -37,9 +37,9 @@ async function main() {
    const r=await db.query(Sql);
    if(inject==="after"&&Sql.includes("INSERT INTO public.teacher_face_enrollment_receipts")){inject="";throw new Error("synthetic reply lost after commit");}
    const columns=r.fields.map(f=>f.name);return {Columns:columns,Rows:r.rows.map(row=>columns.map(k=>row[k]))};
-  }},storage:{async uploadObject(){return{};},async deleteObject(){removed++;},async signObject(){signed++;return{signedURL:"https://fixture.invalid/private-photo"};}}};
+  }},storage:{async uploadObject(){return{};},async deleteObject(){removed++;},async signObject({bucketId,objectName}){signed++;return{signedURL:`/v1/storages/object/sign/${bucketId}/${objectName}?token=fixture%2Btoken`};}}};
   class Face {async DetectFace(){faceCalls++;return {FaceInfos:[{Width:300,Height:300,FaceQualityInfo:{Score:99},FaceAttributesInfo:{EyeOpen:true}}]};}async CreatePerson({PersonId}){return{FaceId:`F-${PersonId}`,RequestId:"fixture"};}async DeletePerson(){removed++;}}
-  const sandbox={exports:{},Buffer,console:{error(){}},process:{env:{CLOUDBASE_ENV_ID:"fixture",CLOUDBASE_APIKEY:"fixture",FACE_SECRET_ID:"fixture",FACE_SECRET_KEY:"fixture",FACE_GROUP_ID:"fixture"}},require(n){
+  const sandbox={exports:{},Buffer,URL,console:{error(){}},process:{env:{CLOUDBASE_ENV_ID:"fixture",CLOUDBASE_APIKEY:"fixture",FACE_SECRET_ID:"fixture",FACE_SECRET_KEY:"fixture",FACE_GROUP_ID:"fixture"}},require(n){
    if(n==="node:crypto")return crypto;
    if(n==="@cloudbase/node-sdk")return {init:()=>({auth:()=>({getUserInfo:()=>({uid})})})};
    if(n==="@cloudbase/manager-node")return{init:()=>manager};

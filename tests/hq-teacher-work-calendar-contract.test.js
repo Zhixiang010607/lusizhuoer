@@ -27,7 +27,7 @@ assert.match(staff, /attendanceResponse\(\{ \.\.\.row, attendance_date: row\.eve
   "HQ monthly attendance must preserve the event date returned by the union query");
 assert.match(staff, /employment_start_date/);
 
-assert.match(teacherCreate, /const FUNCTION_VERSION = "teacher-create-v10"/);
+assert.match(teacherCreate, /const FUNCTION_VERSION = "teacher-create-v11"/);
 assert.match(teacherCreate, /async function replaceTeacherAttendanceFace/);
 assert.match(teacherCreate, /event\.consent !== true/);
 assert.match(teacherCreate, /UniquePersonControl: 0/);

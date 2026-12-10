@@ -8,4 +8,4 @@
 
 前两份文件均可完整复制进腾讯云SQL编辑器。若分开写入，每一份写入前都须新的完整备份；发布时可按顺序合并为一个门禁事务执行 canonical database/migrations/100_teacher_self_face.sql，二者业务SQL一致。不重复执行；执行状态见发布验收记录。2026-12-10 已经两次独立完整备份分别执行初版100及03修正，勿重复执行。
 
-然后部署 teacherCreate v10、faceRecognition v147，回读runtime及下载源码一致后再更新客户端。其他函数和Timer不重传。
+然后部署 teacherCreate v11（兼容照片相对签名地址）、faceRecognition v147，回读runtime及下载源码一致后再更新客户端。其他函数和Timer不重传。

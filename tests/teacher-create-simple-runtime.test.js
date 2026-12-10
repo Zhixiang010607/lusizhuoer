@@ -8,7 +8,7 @@ const source = fs.readFileSync(path.join(root, "cloudfunctions", "teacherCreate"
 const miniCreate = fs.readFileSync(path.join(root, "miniprogram-app", "miniprogram", "pages", "teacher-create", "index.js"), "utf8");
 const miniCreateWxml = fs.readFileSync(path.join(root, "miniprogram-app", "miniprogram", "pages", "teacher-create", "index.wxml"), "utf8");
 
-assert.match(source, /const FUNCTION_VERSION = "teacher-create-v10"/);
+assert.match(source, /const FUNCTION_VERSION = "teacher-create-v11"/);
 assert.match(source, /actions: \["health", "createTeacher", "recoverTeacherCreation", "replaceTeacherAttendanceFace"[\s\S]*"saveOwnTeacherFace"\]/);
 assert.match(source, /await requireHq\(\)/, "teacher creation must remain headquarters-only");
 assert.match(source, /event\.consent !== true[\s\S]{0,160}CONSENT_REQUIRED/);
@@ -39,4 +39,4 @@ assert.match(miniCreate, /action: "createTeacherAccount"/);
 assert.doesNotMatch(source, /\boperationId\b|\bworker\b|\bpoll(?:ing)?\b|setInterval\s*\(|setTimeout\s*\(/i,
   "teacher creation must remain one bounded synchronous request, not restore the retired Saga");
 
-console.log("teacherCreate v10 attendance-face synchronous contract: PASS");
+console.log("teacherCreate v11 attendance-face synchronous contract: PASS");

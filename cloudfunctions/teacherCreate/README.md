@@ -1,7 +1,9 @@
-# teacherCreate v10
+# teacherCreate v11
 
-当前联动：teacherCreate v10、faceRecognition v147、staffAccount v109、verificationPhoto v14、customerRating v10。
-先经全库备份门禁依序执行迁移100两份SQL，再部署并回下载核验 teacherCreate v10 与 faceRecognition v147，最后更新Web和小程序。源码ZIP不代表线上已部署。
+当前联动：teacherCreate v11、faceRecognition v147、staffAccount v109、verificationPhoto v14、customerRating v10。
+迁移100及权限收紧已执行，勿重复运行。本次仅部署并回下载核验 teacherCreate v11，再上传客户端；faceRecognition v147和其他函数不重传，无新增SQL。源码ZIP不代表线上已部署。
+
+v11修复真实SDK返回相对照片签名地址的兼容，只允许当前环境、精确私有桶和原照片对象的HTTPS短链接，保留签名字节。照片不可读仍返回真实已录入状态；权限失败不能降级为未录入。
 
 ## 当前规则
 
@@ -11,7 +13,7 @@
 - 录入需明确授权、现场照片、原单人脸／质量／按配置活体检查。档案与不可变完成凭证同事务提交；幂等回读、并发冲突和不确定结果均保留原档案及历史照片。只清理本次尚未尝试数据库提交的未完成资源。
 - 私有照片临时链接120秒；不返回永久引用，不记录图片、密钥或签名URL。与顾客档案、核销、额度、BLE完全分开。
 - faceRecognition v147 和迁移100只恢复“先录脸再打卡”前置；每日打卡仍为定位、现场照片和留存同意，不做1:1比对。
-- 交付 deployments/teacherCreate-v10.zip，根 README、package与health必须一致；生产部署及验收状态见本次发布记录。
+- 交付 deployments/teacherCreate-v11.zip，根 README、package与health必须一致；生产部署及验收状态见本次发布记录。
 
 ## 历史接口与配置说明
 
@@ -20,7 +22,7 @@
 
 ## 动作
 
-- `health`：返回 `teacher-create-v9`、动作列表和环境配置状态。
+- `health`：返回 `teacher-create-v11`、动作列表和环境配置状态。
 - `createTeacher`：一次完成考勤照片校验、人脸档案、ACTIVE 登录账号和 ACTIVE 老师主档。
 - `recoverTeacherCreation`：仅总部用于恢复同一未完成请求；已完整成功则回读成功，未形成业务主档则清理可证明属于该请求的残留。
 - `replaceTeacherAttendanceFace`：仅活跃总部为活跃老师现场替换考勤专用人脸；必须有明确授权和前置摄像头照片。
@@ -51,5 +53,5 @@
 `FACE_MAX_PITCH`、`FACE_MAX_ROLL`。建议超时 **90 秒**、内存 **256 MB** 或以上，
 不要配置 Timer。
 
-上传包必须命名为 `teacherCreate-v9.zip`，并在交付前回读 ZIP 根目录 README 和
-`index.js`，确认公开版本均为 v9。
+上传包必须命名为 `teacherCreate-v11.zip`，并在交付前回读 ZIP 根目录 README 和
+`index.js`，确认公开版本均为 v11。
