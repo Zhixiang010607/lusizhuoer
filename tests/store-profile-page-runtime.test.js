@@ -32,9 +32,11 @@ test("another headquarters pending save disables editing without adopting its re
 test("unloading suppresses a late save result while retaining its request for recovery",async()=>{
  const h=fixture();await h.p.onLoad({storeId:'10'});let resolve;h.respond(()=>new Promise(r=>resolve=r));const saving=h.p.save();h.p.onUnload();resolve({...h.read(),completed:true});await saving;assert.equal(h.storage.size,1);assert.equal(h.previous._needsProfileRefresh,undefined);
 });
-test("store editing leaves the complete approved Magic Skin BLE implementation byte-identical",()=>{
+test("store editing preserves Magic Skin outside the separately approved discovery/name fixes",()=>{
  const ble=fs.readFileSync(path.join(root,'miniprogram-app/miniprogram/services/ble-verification.js'));
- assert.equal(crypto.createHash('sha256').update(ble).digest('hex'),'53d399d9b00dbd1465ce5a4196d9a3ca1fff7d9acba33a7e1490ab17883f4ff8');
+ let frozen=ble;
+ for(const [start,end] of [['function deviceName(device) {','\nfunction localProtocolError'],['  async discover(qr) {','\n  async connect(device)']]){const a=frozen.indexOf(start),b=frozen.indexOf(end,a);assert.ok(a>=0&&b>a);frozen=frozen.slice(0,a)+'/* approved scan section */'+frozen.slice(b);}
+ assert.equal(crypto.createHash('sha256').update(frozen).digest('hex'),'330244426e4d3b66e08fa2a3b6d2eb36cd9518583b6254485f2a271d303a2a47');
 });
 
 test("store password reset uses the existing HQ API and never persists the password",async()=>{

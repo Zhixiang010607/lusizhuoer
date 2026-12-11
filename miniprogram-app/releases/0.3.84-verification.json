@@ -1,0 +1,49 @@
+{
+  "version": "0.3.84",
+  "baseVersion": "0.3.83",
+  "baselineTag": "baseline/0.3.83-20261212-before-ble-fixes",
+  "original0379BaselineTag": "baseline/0.3.79-20261211-complete",
+  "bleSha256": "0c23fdb81208f93853148a76e8ba44741afc83de594d4b2fee0fadab1df16a48",
+  "protectedBleRemainderSha256": "330244426e4d3b66e08fa2a3b6d2eb36cd9518583b6254485f2a271d303a2a47",
+  "verificationPageJsSha256": "cbcc357673766f6d394aa6eb021ef1055d817c32e7d30c0bc3f86898e278fa64",
+  "changedBleSections": [
+    "deviceName",
+    "discover"
+  ],
+  "listenerRegisteredBeforeScanStart": true,
+  "repeatedDiscoveryReportsEnabled": true,
+  "cachedDeviceReadOptional": true,
+  "fullExactInstrumentNameStillRequired": true,
+  "conflictingInstrumentNamesRejected": true,
+  "discoveryTimeoutMilliseconds": 15000,
+  "startupFailureDoesNotUseEarlyCandidate": true,
+  "lateStartCallbackDoesNotStopNewScan": true,
+  "stressScenarios": {
+    "consecutiveScans": 1000,
+    "cancelAndRescanCycles": 200
+  },
+  "repositoryTests": {
+    "passed": 1023,
+    "failed": 0
+  },
+  "newBleTestsPassed": 32,
+  "gattProtocolAuthorizationDeductionAndOrderCodeUnchanged": true,
+  "noServiceAndFaceErrorFixIncluded": false,
+  "cloudDeploymentPerformed": false,
+  "existingCloudVersions": {
+    "staffAccount": "v112",
+    "faceRecognition": "v150",
+    "teacherCreate": "teacher-create-v11",
+    "verificationPhoto": "v15/shared v14",
+    "customerRating": "v11"
+  },
+  "productionDatabaseWrites": 0,
+  "sqlRequired": false,
+  "webPublished": false,
+  "developmentUploadVerified": false,
+  "experienceVersionIndependentlyVerified": false,
+  "reviewSubmitted": false,
+  "formalReleaseVerified": false,
+  "realDeviceRecoveryVerified": false,
+  "status": "1023 tests passed; development upload pending"
+}

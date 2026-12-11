@@ -233,7 +233,10 @@ function byteHex(value) {
 }
 
 function deviceName(device) {
-  return String(device?.name || device?.localName || "").trim();
+  const names = [device?.name, device?.localName].map((value) => String(value || "").trim());
+  const instrumentNames = [...new Set(names.filter((name) => /^(?:LA|NCM)-[0-9A-F]{6}$/.test(name)))];
+  if (instrumentNames.length > 1) return "";
+  return instrumentNames[0] || names.find(Boolean) || "";
 }
 
 function localProtocolError(payload) {
@@ -367,10 +370,13 @@ class BleVerificationSession {
 
   async discover(qr) {
     const expectedName = expectedBleName(qr.sn);
+    const scanOwner = {};
+    BleVerificationSession.discoveryOwner = scanOwner;
     this.state("DEVICE_DISCOVERING", `正在查找 ${expectedName}`);
-    await wxPromise("startBluetoothDevicesDiscovery", { allowDuplicatesKey: false, powerLevel: "high" });
     return new Promise((resolve, reject) => {
       let settled = false;
+      let started = false;
+      let candidate = null;
       const finish = (error, device) => {
         if (settled) return;
         settled = true;
@@ -381,14 +387,45 @@ class BleVerificationSession {
         if (error) reject(error); else resolve(device);
       };
       const handler = (event) => {
+        if (settled) return;
         const devices = Array.isArray(event?.devices) ? event.devices : [];
         const found = devices.find((item) => deviceName(item) === expectedName);
-        if (found) finish(null, found);
+        if (!found) return;
+        // A discovery event can arrive before the start callback. Keep it, but
+        // do not hand off a device until scanning has successfully started.
+        if (started) finish(null, found); else candidate = found;
       };
       const timer = setTimeout(() => finish(bleError("BLE_DEVICE_NOT_FOUND", `15 秒内没有找到 ${expectedName}。请靠近设备并确认设备已开机。`)), DISCOVERY_TIMEOUT_MS);
       this.discoveryFinish = finish;
-      wx.onBluetoothDeviceFound(handler);
-      if (this.cancelled) finish(bleError("BLE_WINDOW_CLOSED", "二维码窗口已关闭；资格仍然保留。"));
+      try {
+        wx.onBluetoothDeviceFound(handler);
+      } catch (error) {
+        finish(error);
+        return;
+      }
+      if (this.cancelled) {
+        finish(bleError("BLE_WINDOW_CLOSED", "二维码窗口已关闭；资格仍然保留。"));
+        return;
+      }
+      wxPromise("startBluetoothDevicesDiscovery", { allowDuplicatesKey: true, powerLevel: "high" }).then(() => {
+        if (settled) {
+          // A cancellation/timeout may have occurred while start was pending.
+          if (BleVerificationSession.discoveryOwner === scanOwner) {
+            wx.stopBluetoothDevicesDiscovery({ complete: () => {} });
+          }
+          return;
+        }
+        started = true;
+        if (candidate) {
+          finish(null, candidate);
+          return;
+        }
+        // Supplement discovery events with WeChat's already discovered list.
+        // A failed optional read must not stop live discovery.
+        if (typeof wx.getBluetoothDevices === "function") {
+          wxPromise("getBluetoothDevices").then(handler, () => {});
+        }
+      }, (error) => finish(error));
     });
   }
 

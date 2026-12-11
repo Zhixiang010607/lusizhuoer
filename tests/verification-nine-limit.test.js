@@ -85,9 +85,13 @@ test("Mini Program caps normal, experience and supplemental selection by nine an
   }
 });
 
-test("0.3.81 keeps the complete 0.3.79 BLE file and changes only the page ceiling", () => {
+test("current release keeps the 0.3.79 BLE remainder and the approved 1-9 page ceiling", () => {
   const digest = (s) => crypto.createHash("sha256").update(s).digest("hex");
-  assert.equal(digest(read("miniprogram-app/miniprogram/services/ble-verification.js")), "53d399d9b00dbd1465ce5a4196d9a3ca1fff7d9acba33a7e1490ab17883f4ff8");
+  let frozen = read("miniprogram-app/miniprogram/services/ble-verification.js");
+  for (const [start,end] of [["function deviceName(device) {","\nfunction localProtocolError"],["  async discover(qr) {","\n  async connect(device)"]]) {
+    const a=frozen.indexOf(start),b=frozen.indexOf(end,a);assert.ok(a>=0&&b>a);frozen=frozen.slice(0,a)+"/* approved scan section */"+frozen.slice(b);
+  }
+  assert.equal(digest(frozen), "330244426e4d3b66e08fa2a3b6d2eb36cd9518583b6254485f2a271d303a2a47");
   assert.equal(digest(mini.replace("Math.min(9,", "Math.min(999,")), "be7401739842cc3f5695856e5f1edd9e48a5295a568df9f4eeee6308578ee72e");
   assert.match(declaration("finalizeVerificationApplicationInternal"), /unitCount < 1 \|\| unitCount > 999/);
 });
