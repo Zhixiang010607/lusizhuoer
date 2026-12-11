@@ -1,0 +1,41 @@
+{
+  "function": "faceRecognition",
+  "runtime": "v149",
+  "environment": "rusizhuoer-d9gbcsgym07651694",
+  "sourceCommit": "4dd4f99a44ef1f73c9ebbbd930597e5fa0959292",
+  "verifiedAt": "2026-12-11T02:35:05.666776+00:00",
+  "officialDeploymentSuccess": true,
+  "filesCount": 8,
+  "archive": "deployments/faceRecognition-v149.zip",
+  "archiveSha256": "76e103e89f31ae66d07c78efd8badbc3703216218633772a6d7b2f9dc9248dc1",
+  "runtimeHealthVerified": true,
+  "downloadedRootFilesMatch": {
+    "README.md": true,
+    "attendance-glyphs-LICENSE.txt": true,
+    "attendance-glyphs.json": true,
+    "attendance-photo.js": true,
+    "index.js": true,
+    "package.json": true,
+    "teacher-customer-lookup.js": true,
+    "teacher-team.js": true
+  },
+  "protectedConfigurationUnchanged": [
+    "Environment",
+    "Role",
+    "VpcConfig",
+    "PublicNetConfig",
+    "Layers",
+    "Runtime",
+    "Handler",
+    "Timeout",
+    "MemorySize",
+    "Triggers",
+    "InstanceConcurrencyConfig",
+    "EipConfig",
+    "CfsConfig",
+    "Type",
+    "Namespace"
+  ],
+  "databaseWrites": 0,
+  "otherFunctionsDeployed": false
+}

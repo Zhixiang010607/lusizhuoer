@@ -1,0 +1,643 @@
+{
+  "version": "0.3.81",
+  "baseVersion": "0.3.79",
+  "baselineTag": "baseline/0.3.79-20261211-complete",
+  "sourceCommit": "4dd4f99a44ef1f73c9ebbbd930597e5fa0959292",
+  "bleSha256": "53d399d9b00dbd1465ce5a4196d9a3ca1fff7d9acba33a7e1490ab17883f4ff8",
+  "bleMatchesOriginal0379": true,
+  "newVerificationUnitRange": [
+    1,
+    9
+  ],
+  "legacyReceiptRecoveryPreserved": true,
+  "verificationCustomerNameContainsSearch": true,
+  "photoNotRequiredBeforeCustomerConfirmation": true,
+  "customerHistoryTabsUseFullProfileUnitTotals": true,
+  "repositoryTests": {
+    "passed": 982,
+    "failed": 0
+  },
+  "cloudDeployment": {
+    "function": "faceRecognition",
+    "version": "v149",
+    "healthVerified": true,
+    "rootSourceFilesMatched": 8,
+    "protectedConfigurationUnchanged": true,
+    "receipt": "deployments/faceRecognition-v149-verification.json"
+  },
+  "productionDatabaseWrites": 0,
+  "sqlRequired": false,
+  "webPublished": false,
+  "developmentUploadVerified": true,
+  "experienceVersionIndependentlyVerified": false,
+  "reviewSubmitted": false,
+  "formalReleaseVerified": false,
+  "status": "verified development upload; cloud deployed; no review or formal release verified",
+  "nativeSimulatorChecks": [
+    {
+      "profile": "1024x1366",
+      "sdk": "3.18.1",
+      "windowWidth": 1024,
+      "modes": [
+        {
+          "mode": "NORMAL",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        },
+        {
+          "mode": "EXPERIENCE",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        },
+        {
+          "mode": "SUPPLEMENT",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        }
+      ],
+      "fuzzy": {
+        "confirmed": true,
+        "afterFailure": true,
+        "photoReady": false
+      },
+      "customerRoles": [
+        "hq",
+        "store",
+        "teacher"
+      ],
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "1024x768",
+      "sdk": "3.18.1",
+      "windowWidth": 1024,
+      "modes": [
+        {
+          "mode": "NORMAL",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        },
+        {
+          "mode": "EXPERIENCE",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        },
+        {
+          "mode": "SUPPLEMENT",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        }
+      ],
+      "fuzzy": {
+        "confirmed": true,
+        "afterFailure": true,
+        "photoReady": false
+      },
+      "customerRoles": [
+        "hq",
+        "store",
+        "teacher"
+      ],
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "1112x834",
+      "sdk": "3.18.1",
+      "windowWidth": 1112,
+      "modes": [
+        {
+          "mode": "NORMAL",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        },
+        {
+          "mode": "EXPERIENCE",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        },
+        {
+          "mode": "SUPPLEMENT",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        }
+      ],
+      "fuzzy": {
+        "confirmed": true,
+        "afterFailure": true,
+        "photoReady": false
+      },
+      "customerRoles": [
+        "hq",
+        "store",
+        "teacher"
+      ],
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "1366x1024",
+      "sdk": "3.18.1",
+      "windowWidth": 1366,
+      "modes": [
+        {
+          "mode": "NORMAL",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        },
+        {
+          "mode": "EXPERIENCE",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        },
+        {
+          "mode": "SUPPLEMENT",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        }
+      ],
+      "fuzzy": {
+        "confirmed": true,
+        "afterFailure": true,
+        "photoReady": false
+      },
+      "customerRoles": [
+        "hq",
+        "store",
+        "teacher"
+      ],
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "320x568",
+      "sdk": "3.18.1",
+      "windowWidth": 320,
+      "modes": [
+        {
+          "mode": "NORMAL",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        },
+        {
+          "mode": "EXPERIENCE",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        },
+        {
+          "mode": "SUPPLEMENT",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        }
+      ],
+      "fuzzy": {
+        "confirmed": true,
+        "afterFailure": true,
+        "photoReady": false
+      },
+      "customerRoles": [
+        "hq",
+        "store",
+        "teacher"
+      ],
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "390x844",
+      "sdk": "3.18.1",
+      "windowWidth": 390,
+      "modes": [
+        {
+          "mode": "NORMAL",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        },
+        {
+          "mode": "EXPERIENCE",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        },
+        {
+          "mode": "SUPPLEMENT",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        }
+      ],
+      "fuzzy": {
+        "confirmed": true,
+        "afterFailure": true,
+        "photoReady": false
+      },
+      "customerRoles": [
+        "hq",
+        "store",
+        "teacher"
+      ],
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "430x932",
+      "sdk": "3.18.1",
+      "windowWidth": 430,
+      "modes": [
+        {
+          "mode": "NORMAL",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        },
+        {
+          "mode": "EXPERIENCE",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        },
+        {
+          "mode": "SUPPLEMENT",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        }
+      ],
+      "fuzzy": {
+        "confirmed": true,
+        "afterFailure": true,
+        "photoReady": false
+      },
+      "customerRoles": [
+        "hq",
+        "store",
+        "teacher"
+      ],
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "768x1024",
+      "sdk": "3.18.1",
+      "windowWidth": 768,
+      "modes": [
+        {
+          "mode": "NORMAL",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        },
+        {
+          "mode": "EXPERIENCE",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        },
+        {
+          "mode": "SUPPLEMENT",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        }
+      ],
+      "fuzzy": {
+        "confirmed": true,
+        "afterFailure": true,
+        "photoReady": false
+      },
+      "customerRoles": [
+        "hq",
+        "store",
+        "teacher"
+      ],
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "834x1112",
+      "sdk": "3.18.1",
+      "windowWidth": 834,
+      "modes": [
+        {
+          "mode": "NORMAL",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        },
+        {
+          "mode": "EXPERIENCE",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        },
+        {
+          "mode": "SUPPLEMENT",
+          "cap": 9,
+          "entered10PreservedAndRejected": true,
+          "nineAccepted": true,
+          "lowAvailableCap": 4,
+          "inputWithinViewport": true,
+          "syntheticOnly": true
+        }
+      ],
+      "fuzzy": {
+        "confirmed": true,
+        "afterFailure": true,
+        "photoReady": false
+      },
+      "customerRoles": [
+        "hq",
+        "store",
+        "teacher"
+      ],
+      "productionCalls": 0,
+      "productionWrites": 0
+    }
+  ],
+  "nativeProfileCount": 9,
+  "uploadStartedAtUtc": "2026-12-11T02:41:06.450991+00:00",
+  "stagedFilesCount": 308,
+  "trackedClientFileCount": 283,
+  "stagedSourceArchiveSha256": "9cb17301cbc2d571ce33b407411aa28e6efdf9d15b51c244482a5df1abd4a331",
+  "nativeGeometryAndRolesVerified": true,
+  "appid": "wxb053c1bd6c684d8b",
+  "officialReceipt": "✔ upload",
+  "officialCliExitCode": 0,
+  "backendFinalEvents": [
+    {
+      "timestamp": "2026-12-11T10:43:16.573+08:00",
+      "event": "progressSuccess"
+    },
+    {
+      "timestamp": "2026-12-11T10:43:16.573+08:00",
+      "event": "reportNewRemoteDebug"
+    }
+  ],
+  "compiledSizes": {
+    "total": 3731058,
+    "packages": [
+      {
+        "name": "TOTAL",
+        "size": 3731058
+      },
+      {
+        "name": "main",
+        "size": 1790609
+      },
+      {
+        "name": "/packages/report-font/",
+        "size": 764275
+      },
+      {
+        "name": "/pages/attendance-tracking/",
+        "size": 25198
+      },
+      {
+        "name": "/pages/attendance/",
+        "size": 46172
+      },
+      {
+        "name": "/pages/customer-create/",
+        "size": 9438
+      },
+      {
+        "name": "/pages/customer-detail/",
+        "size": 48671
+      },
+      {
+        "name": "/pages/customers/",
+        "size": 23704
+      },
+      {
+        "name": "/pages/daily-report-tracking/",
+        "size": 21699
+      },
+      {
+        "name": "/pages/daily-report/",
+        "size": 17491
+      },
+      {
+        "name": "/pages/hq-directory/",
+        "size": 31054
+      },
+      {
+        "name": "/pages/hq-sms-settings/",
+        "size": 7002
+      },
+      {
+        "name": "/pages/inactive-customers/",
+        "size": 30325
+      },
+      {
+        "name": "/pages/low-balance-customers/",
+        "size": 32562
+      },
+      {
+        "name": "/pages/order-detail/",
+        "size": 82691
+      },
+      {
+        "name": "/pages/product-create/",
+        "size": 6199
+      },
+      {
+        "name": "/pages/product-detail/",
+        "size": 38365
+      },
+      {
+        "name": "/pages/product-management/",
+        "size": 6992
+      },
+      {
+        "name": "/pages/product-purchase-detail/",
+        "size": 8570
+      },
+      {
+        "name": "/pages/product-purchase/",
+        "size": 15672
+      },
+      {
+        "name": "/pages/project-intro/",
+        "size": 213203
+      },
+      {
+        "name": "/pages/rating-analysis/",
+        "size": 42460
+      },
+      {
+        "name": "/pages/recharge/",
+        "size": 28530
+      },
+      {
+        "name": "/pages/records/",
+        "size": 27010
+      },
+      {
+        "name": "/pages/retail-product-create/",
+        "size": 5546
+      },
+      {
+        "name": "/pages/retail-product-management/",
+        "size": 9821
+      },
+      {
+        "name": "/pages/reviews/",
+        "size": 33788
+      },
+      {
+        "name": "/pages/store-detail/",
+        "size": 29907
+      },
+      {
+        "name": "/pages/store-edit/",
+        "size": 17013
+      },
+      {
+        "name": "/pages/store-subaccount-edit/",
+        "size": 16220
+      },
+      {
+        "name": "/pages/store-subaccounts/",
+        "size": 19090
+      },
+      {
+        "name": "/pages/teacher-customer-query/",
+        "size": 13800
+      },
+      {
+        "name": "/pages/teacher-customers/",
+        "size": 11547
+      },
+      {
+        "name": "/pages/teacher-detail/",
+        "size": 85041
+      },
+      {
+        "name": "/pages/teacher-edit/",
+        "size": 15603
+      },
+      {
+        "name": "/pages/teacher-face/",
+        "size": 10736
+      },
+      {
+        "name": "/pages/team-dashboard/",
+        "size": 25696
+      },
+      {
+        "name": "/pages/team-operations/",
+        "size": 10978
+      },
+      {
+        "name": "/pages/training-materials/",
+        "size": 35199
+      },
+      {
+        "name": "/pages/verification/",
+        "size": 51923
+      },
+      {
+        "name": "/pages/work-calendar/",
+        "size": 21258
+      }
+    ]
+  },
+  "postUploadTrackedClientFilesMatch": 283,
+  "postUploadStageFilesMatch": 308,
+  "userProjectConfigurationPreserved": true
+}
