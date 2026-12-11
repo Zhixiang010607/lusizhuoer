@@ -1,5 +1,9 @@
 # faceRecognition 云函数
 
+
+本次 v149：新正常／体验／补录核销单次 1—9；新增可选 `nameMatch: "contains"`，对原授权门店活跃客户按姓名部分匹配并保留游标分页；不传该参数继续精确匹配。历史回执恢复、BLE 报文及扣次流程保持兼容，无 SQL。
+2026-12-11 单笔核销次数上限调整：当前联动为 `faceRecognition v149`、`staffAccount v112`、`teacherCreate v11`、`verificationPhoto v15`（sharedVersion v14）、`customerRating v11`。只部署faceRecognition v149并核验，再上传以0.3.79为底稿的0.3.81；不执行SQL、不重传其他函数。新正常／体验资格、补录申请及新设备授权只允许1—9次；历史记录、既有设备回执恢复、扣次及工单生成保持原逻辑。以下旧日期版本及迁移步骤仅为历史记录，不据此重跑。
+
 2026-12-10 当前交付包：`faceRecognition-v148.zip`。当前版本联动：`teacherCreate v11`、`faceRecognition v148`、`staffAccount v111`、`verificationPhoto v15`、`customerRating v11`。门店子账号数量不限；先按完整备份门禁执行并验收迁移102，再依次部署上述四个有运行代码变化的函数，最后更新小程序。teacherCreate不重新部署。以下旧日期和版本为历史记录。
 本次仅扩展门店账号归属识别；人脸、扫码、BLE、开机指令、额度扣减、工单生成和审核流程保持原样。
 
@@ -13,7 +17,7 @@
 
 该函数仅在 CloudBase 后端运行，用于门店与老师共享的客户建档、照片质量检测、私有照片留存、人脸人员库录入、1:1 核验和业务数据接口。总部只保留查询、审核、管理与已有记录读取，不能新建客户或业务工单。客户不需要提供身份证。核销单照片的列表、原图、导出及三个补充照片位上传已拆到独立的 `verificationPhoto v14`；当前静态前端不再把这些照片动作发给本函数。
 
-当前版本：`v148`
+当前版本：`v149`
 
 本版只读导出：客户、充值／退费、核销查询支持 exportAll=true；保持原登录身份、门店条件、状态和时间筛选，一条 SQL 最多读取1001条，超过1000条拒绝导出，不分页拼接。无 SQL、无工单写入或审核状态机变更。
 
@@ -225,7 +229,7 @@ v99 的 `recoverBusinessSubmission` 仅允许原提交账号、原门店按同�
 
 ## 部署
 
-上传包文件名必须为 `faceRecognition-v146.zip`。把本目录中的 `index.js`、`teacher-team.js`、`teacher-customer-lookup.js`、`package.json`、`README.md`、`attendance-photo.js`、`attendance-glyphs.json` 和 `attendance-glyphs-LICENSE.txt` 放在 ZIP 根目录；不要再套一层目录。函数入口为 `index.main`，部署时安装 `package.json` 依赖。交付前必须回读 ZIP 根目录的 README 与运行时代码，确认两者均为 `v146`。
+上传包文件名必须为 `faceRecognition-v149.zip`。把本目录中的 `index.js`、`teacher-team.js`、`teacher-customer-lookup.js`、`package.json`、`README.md`、`attendance-photo.js`、`attendance-glyphs.json` 和 `attendance-glyphs-LICENSE.txt` 放在 ZIP 根目录；不要再套一层目录。函数入口为 `index.main`，部署时安装 `package.json` 依赖。交付前必须回读 ZIP 根目录的 README 与运行时代码，确认两者均为 `v149`。
 
 在 `faceRecognition` 的触发器配置编辑器中填写以下完整配置。CloudBase 只接受顶层 `triggers` 数组；不要在这里填写业务事件、`action` 或 `cleanupToken`：
 

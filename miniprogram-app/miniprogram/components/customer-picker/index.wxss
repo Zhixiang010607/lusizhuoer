@@ -12,6 +12,7 @@
 .customer-select-arrow { flex: none; color: #8b744e; font-size: 30rpx; line-height: 1; }
 .customer-select-help { display: block; margin: 10rpx 4rpx 0; color: #817565; font-size: 24rpx; line-height: 1.4; }
 .manual-fields { display: grid; gap: 12rpx; }
+.manual-fields.name-only { grid-template-columns: minmax(0, 1fr); }
 .manual-date-row { display: flex; align-items: stretch; gap: 10rpx; }
 .manual-date-picker { min-width: 0; flex: 1; }
 .clear-date { width: 112rpx; min-height: 84rpx; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; color: #74592d; background: #f4e7d0; border-radius: 14rpx; font-size: 24rpx; font-weight: 750; line-height: 1; }
@@ -72,3 +73,5 @@ button { min-width: 0; max-width: 100%; box-sizing: border-box; }
 .duplicate-option { width: 100% !important; }
 @media (min-width: 700px) { .clear-date { width: 76px !important; } }
 @media (min-width: 700px) and (max-width: 1099px) { .manual-fields { grid-template-columns: minmax(0, 1fr); } }
+
+.manual-fields.name-only .field-value { box-sizing: border-box; min-width: 0; }

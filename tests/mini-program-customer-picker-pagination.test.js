@@ -122,7 +122,7 @@ test("customer picker renders a native dropdown and keeps exact search separate"
   const source = read("components", "customer-picker", "index.js");
 
   assert.match(markup, /<picker[^>]*mode="selector"[^>]*range="\{\{customerLabels\}\}"[^>]*bindchange="selectListedCustomer"/);
-  assert.match(markup, /data-mode="manual"[^>]*>姓名／生日<\/button>/);
+  assert.match(markup, /data-mode="manual"[^>]*>\{\{nameOnlySearch \? '姓名搜索' : '姓名／生日'\}\}<\/button>/);
   assert.match(markup, /姓名或生日任填一项；两项都填时同时匹配/);
   assert.match(markup, /bindtap="clearBirthday"/);
   assert.match(markup, />请选择客户<\/text>/);
@@ -244,4 +244,29 @@ test("background pagination never clears a customer selected from an already loa
   assert.equal(instance.data.selectedCustomerCode, "C-1");
   assert.equal(instance.data.candidate.customerCode, "C-1");
   assert.equal(instance.data.photoUrl, "https://example.test/c-1.jpg");
+});
+
+test("verification fuzzy search reads matching pages on demand and clears stale results when the name changes", async () => {
+ const calls=[],late=deferred();
+ const c={customerName:'王小明',birthDate:'2000-01-01',customerCode:'C1'};
+ const d=loadPicker(async(a,p)=>{calls.push({...p});if(p.customerName==='旧')return late.promise;return p.cursor?{customers:[row('C2','张小明')],hasMore:false}:{customers:[row('C1','王小明')],hasMore:true,nextCursor:c};});
+ const {instance:p}=pickerInstance(d);p.properties.nameOnlySearch=true;p.data.mode='manual';p.data.manualName='小';
+ await p.manualSearch();assert.equal(calls.length,1);assert.equal(p.data.duplicateMatches.length,1);assert.equal(p.data.candidate,null);
+ assert.equal(calls[0].nameMatch,'contains');assert.equal(calls[0].limit,20);assert.equal(calls[0].birthDate,undefined);
+ await p.loadMoreNameMatches();assert.equal(calls.length,2);assert.equal(p.data.duplicateMatches.length,2);
+ p.data.manualName='旧';const pending=p.manualSearch();p.inputName({detail:{value:'新'}});assert.equal(p.data.loading,false);
+ late.resolve({customers:[row('OLD','旧姓名')],hasMore:false});await pending;assert.equal(p.data.duplicateMatches.length,0);assert.equal(p.data.candidate,null);
+});
+test("a fuzzy result can be confirmed while its photo is pending and after photo failure", async () => {
+ const photo=deferred();
+ const d=loadPicker(async(a)=>a==='listActiveStoreCustomers'?{customers:[row('C1','王小明')],hasMore:false}:photo.promise);
+ const {instance:p,events}=pickerInstance(d);Object.assign(p.properties,{nameOnlySearch:true,requirePhoto:false});p.data.manualName='小';
+ const pending=p.manualSearch();await new Promise(r=>setImmediate(r));
+ assert.equal(p.data.candidate.customerCode,'C1');assert.equal(p.data.photoLoading,true);p.confirm();assert.equal(events.at(-1).detail.customer.customerCode,'C1');
+ photo.reject(Error('照片不可用'));await pending;p.confirm();assert.equal(events.at(-1).detail.customer.customerCode,'C1');assert.equal(p.data.photoReady,false);
+});
+test("fuzzy pagination rejects repeated cursors instead of looping or duplicating results", async () => {
+ const c={customerName:'小明',birthDate:'2000-01-01',customerCode:'C1'};
+ const d=loadPicker(async()=>({customers:[row('C1','小明')],hasMore:true,nextCursor:c}));const{instance:p}=pickerInstance(d);p.properties.nameOnlySearch=true;p.data.manualName='小';
+ await p.manualSearch();await p.loadMoreNameMatches();assert.equal(p.data.error,true);assert.match(p.data.message,/分页信息无效/);assert.equal(p.data.duplicateMatches.length,1);
 });

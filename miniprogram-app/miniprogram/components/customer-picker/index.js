@@ -40,12 +40,13 @@ function mergeCustomers(current, incoming) {
 Component({
   properties: {
     storeId: { type: String, value: "", observer() { this.scheduleReload(); } },
-    requirePhoto: { type: Boolean, value: true }
+    requirePhoto: { type: Boolean, value: true },
+    nameOnlySearch: { type: Boolean, value: false }
   },
   data: {
     mode: "select", customers: [], customerLabels: ["请选择现有客户"], customerPickerIndex: 0,
     selectedCustomerCode: "", listLoading: false, listMessage: "", listError: false,
-    manualName: "", manualBirthday: "", today: businessToday(), duplicateMatches: [], candidate: null,
+    manualName: "", manualBirthday: "", today: businessToday(), duplicateMatches: [], nameSearchCursor: null, nameSearchHasMore: false, candidate: null,
     photoUrl: "", photoReady: false, photoLoading: false, loading: false, message: "", error: false
   },
   lifetimes: {
@@ -89,7 +90,7 @@ Component({
       const reset = {
         loading: false, listLoading: false, listMessage: "", listError: false,
         customers: [], customerLabels: ["请选择现有客户"], customerPickerIndex: 0, selectedCustomerCode: "",
-        duplicateMatches: [], candidate: null, photoUrl: "", photoReady: false, photoLoading: false,
+        duplicateMatches: [], nameSearchCursor: null, nameSearchHasMore: false, candidate: null, photoUrl: "", photoReady: false, photoLoading: false,
         manualName: "", manualBirthday: "", message: "", error: false
       };
       if (!storeId) {
@@ -210,7 +211,7 @@ Component({
       this.setData({
         mode, customers: [], customerLabels: ["请选择现有客户"], customerPickerIndex: 0, selectedCustomerCode: "",
         listLoading: false, listMessage: "", listError: false, loading: false,
-        manualName: "", manualBirthday: "", duplicateMatches: [], candidate: null,
+        manualName: "", manualBirthday: "", duplicateMatches: [], nameSearchCursor: null, nameSearchHasMore: false, candidate: null,
         photoUrl: "", photoReady: false, photoLoading: false, message: "", error: false
       });
       this.triggerEvent("change", { customer: null });
@@ -221,21 +222,21 @@ Component({
       this._manualSearchRequestEpoch = (this._manualSearchRequestEpoch || 0) + 1;
       this._candidateRequestEpoch = (this._candidateRequestEpoch || 0) + 1;
       this.resetPhotoRetry();
-      this.setData({ manualName: event.detail.value, duplicateMatches: [], candidate: null, photoUrl: "", photoReady: false, photoLoading: false, message: "", error: false });
+      this.setData({ loading: false, manualName: event.detail.value, duplicateMatches: [], nameSearchCursor: null, nameSearchHasMore: false, candidate: null, photoUrl: "", photoReady: false, photoLoading: false, message: "", error: false });
       this.triggerEvent("change", { customer: null });
     },
     inputBirthday(event) {
       this._manualSearchRequestEpoch = (this._manualSearchRequestEpoch || 0) + 1;
       this._candidateRequestEpoch = (this._candidateRequestEpoch || 0) + 1;
       this.resetPhotoRetry();
-      this.setData({ manualBirthday: event.detail.value, duplicateMatches: [], candidate: null, photoUrl: "", photoReady: false, photoLoading: false, message: "", error: false });
+      this.setData({ loading: false, manualBirthday: event.detail.value, duplicateMatches: [], nameSearchCursor: null, nameSearchHasMore: false, candidate: null, photoUrl: "", photoReady: false, photoLoading: false, message: "", error: false });
       this.triggerEvent("change", { customer: null });
     },
     clearBirthday() {
       this._manualSearchRequestEpoch = (this._manualSearchRequestEpoch || 0) + 1;
       this._candidateRequestEpoch = (this._candidateRequestEpoch || 0) + 1;
       this.resetPhotoRetry();
-      this.setData({ manualBirthday: "", duplicateMatches: [], candidate: null, photoUrl: "", photoReady: false, photoLoading: false, message: "", error: false });
+      this.setData({ loading: false, manualBirthday: "", duplicateMatches: [], nameSearchCursor: null, nameSearchHasMore: false, candidate: null, photoUrl: "", photoReady: false, photoLoading: false, message: "", error: false });
       this.triggerEvent("change", { customer: null });
     },
     async selectListedCustomer(event) {
@@ -246,40 +247,53 @@ Component({
       if (selected) await this.loadCandidate(selected);
       else {
         this._candidateRequestEpoch = (this._candidateRequestEpoch || 0) + 1;
-        this.setData({ duplicateMatches: [], candidate: null, photoUrl: "", photoReady: false, photoLoading: false, message: "", error: false });
+        this.setData({ duplicateMatches: [], nameSearchCursor: null, nameSearchHasMore: false, candidate: null, photoUrl: "", photoReady: false, photoLoading: false, message: "", error: false });
         this.triggerEvent("change", { customer: null });
       }
     },
-    async manualSearch() {
+    async manualSearch(append = false) {
+      append = append === true;
+      const fuzzy = this.properties.nameOnlySearch === true;
+      if (append && (this.data.loading || !this.data.nameSearchHasMore)) return;
       const name = String(this.data.manualName || "").trim();
-      const birthDate = this.data.manualBirthday;
-      if (!name && !birthDate) return this.setData({ message: "姓名或生日请至少填写一项", error: true });
+      const birthDate = fuzzy ? "" : this.data.manualBirthday;
+      if (!name && !birthDate) return this.setData({ message: fuzzy ? "请输入客户姓名" : "姓名或生日请至少填写一项", error: true });
       const storeId = String(this.properties.storeId || "");
+      if (fuzzy && !storeId) return this.setData({ message: "请先选择门店", error: true });
       const requestEpoch = (this._manualSearchRequestEpoch || 0) + 1;
       this._manualSearchRequestEpoch = requestEpoch;
       this._candidateRequestEpoch = (this._candidateRequestEpoch || 0) + 1;
       this.resetPhotoRetry();
-      this.setData({ loading: true, duplicateMatches: [], candidate: null, photoUrl: "", photoReady: false, photoLoading: false, message: "正在查询…", error: false });
-      this.triggerEvent("change", { customer: null });
+      const current = () => requestEpoch === this._manualSearchRequestEpoch && String(this.properties.storeId || "") === storeId;
+      let cursor = append ? customerCursor(this.data.nameSearchCursor) : null;
+      let matches = append ? this.data.duplicateMatches : [];
+      if (!append) this._nameSearchCursors = new Set();
+      this.setData({ loading: true, candidate: null, photoUrl: "", photoReady: false, photoLoading: false, message: "正在查询…", error: false,
+        ...(!append ? { duplicateMatches: [], nameSearchCursor: null, nameSearchHasMore: false } : {}) });
+      if (!append) this.triggerEvent("change", { customer: null });
       try {
-        const seenCursors = new Set();
-        let cursor = null;
-        let matches = [];
         while (true) {
-          const payload = { storeId, limit: 100 };
+          const payload = { storeId, limit: fuzzy ? 20 : 100 };
+          if (fuzzy) payload.nameMatch = "contains";
           if (name) payload.customerName = name;
           if (birthDate) payload.birthDate = birthDate;
           if (cursor) payload.cursor = { ...cursor };
           const result = await callFace("listActiveStoreCustomers", payload);
-          if (requestEpoch !== this._manualSearchRequestEpoch || String(this.properties.storeId || "") !== storeId) return;
+          if (!current()) return;
           matches = mergeCustomers(matches, result.customers || []);
-          if (result.hasMore !== true) break;
-          const nextCursor = customerCursor(result.nextCursor);
-          const nextCursorKey = cursorKey(nextCursor);
-          if (!nextCursorKey || nextCursorKey === cursorKey(cursor) || seenCursors.has(nextCursorKey)) {
-            throw new Error("客户查询分页信息无效，请重新查询");
+          const hasMore = result.hasMore === true;
+          const nextCursor = hasMore ? customerCursor(result.nextCursor) : null;
+          const key = cursorKey(nextCursor);
+          if (hasMore && (!key || key === cursorKey(cursor) || this._nameSearchCursors.has(key))) throw new Error("客户查询分页信息无效，请重新查询");
+          if (hasMore) this._nameSearchCursors.add(key);
+          if (fuzzy) {
+            this.setData({ nameSearchCursor: nextCursor, nameSearchHasMore: hasMore });
+            if (hasMore || matches.length !== 1 || append) {
+              this.setData({ duplicateMatches: matches, message: matches.length ? `已找到 ${matches.length} 位匹配客户，请选择${hasMore ? '；可继续加载' : ''}` : "未找到当前门店的活跃客户", error: false });
+              return;
+            }
           }
-          seenCursors.add(nextCursorKey);
+          if (!hasMore) break;
           cursor = nextCursor;
           this.setData({ message: `正在查询（已找到 ${matches.length} 位）…` });
         }
@@ -290,19 +304,20 @@ Component({
         }
         await this.loadCandidate(matches[0]);
       } catch (error) {
-        if (requestEpoch === this._manualSearchRequestEpoch && String(this.properties.storeId || "") === storeId) {
-          this.setData({ message: error.message || "查询失败", error: true });
-        }
+        if (current()) this.setData({ message: error.message || "查询失败", error: true });
       } finally {
-        if (requestEpoch === this._manualSearchRequestEpoch && String(this.properties.storeId || "") === storeId) this.setData({ loading: false });
+        if (current()) this.setData({ loading: false });
       }
     },
+    loadMoreNameMatches() { return this.manualSearch(true); },
     async chooseDuplicate(event) {
       const code = String(event.currentTarget.dataset.code || "");
       const selected = this.data.duplicateMatches.find((item) => item.customerCode === code);
       if (!selected) return;
+      this._manualSearchRequestEpoch = (this._manualSearchRequestEpoch || 0) + 1;
+      this.setData({ loading: false });
       this.resetPhotoRetry();
-      this.setData({ duplicateMatches: [] });
+      this.setData({ duplicateMatches: [], nameSearchCursor: null, nameSearchHasMore: false });
       await this.loadCandidate(selected);
     },
     async loadCandidate(selected, options = {}) {
@@ -311,7 +326,7 @@ Component({
       if (!storeId || !selectedCustomer.customerCode) return;
       const requestEpoch = (this._candidateRequestEpoch || 0) + 1;
       this._candidateRequestEpoch = requestEpoch;
-      this.setData({ duplicateMatches: [], candidate: selectedCustomer, photoUrl: "", photoReady: false, photoLoading: true, message: "正在读取客户照片…", error: false });
+      this.setData({ duplicateMatches: [], nameSearchCursor: null, nameSearchHasMore: false, candidate: selectedCustomer, photoUrl: "", photoReady: false, photoLoading: true, message: "正在读取客户照片…", error: false });
       if (!options.keepSelection) this.triggerEvent("change", { customer: null });
       try {
         const result = await callFace("getActiveStoreCustomerDetail", { storeId, customerCode: selectedCustomer.customerCode });

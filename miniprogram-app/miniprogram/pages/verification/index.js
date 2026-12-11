@@ -293,7 +293,7 @@ Page({
       productIndex: index,
       selectedProduct,
       unitCount: "",
-      unitCountMax: Math.min(999, Math.max(0, Math.trunc(available))),
+      unitCountMax: Math.min(9, Math.max(0, Math.trunc(available))),
       unitCountValid: false
     });
     this.resetFace();

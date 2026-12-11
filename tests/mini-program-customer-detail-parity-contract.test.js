@@ -84,7 +84,7 @@ test("balance and history tables have exact centered single-line column widths",
   assert.match(wxss, /\.balance-table-row\s*\{[^}]*display:\s*table-row;/s);
   assert.match(wxml, /historyType === 'RECHARGE' \|\| historyType === 'REFUND' \|\| historyType === 'PRODUCT_PURCHASE' \? 'recharge-history' : 'compact-history'/);
   assert.match(wxml, /historyType === 'PRODUCT_PURCHASE' \? 'product-history' : ''/);
-  assert.match(wxml, /data-type="RECHARGE"[^>]*>充值<\/button>[\s\S]*data-type="REFUND"[^>]*>退费<\/button>/);
+  assert.match(wxml, /data-type="RECHARGE"[^>]*><text>充值<\/text>[\s\S]*?<\/button>[\s\S]*data-type="REFUND"[^>]*><text>退费<\/text>[\s\S]*?<\/button>/);
   assert.match(wxml, /data-type="PRODUCT_PURCHASE"[^>]*>产品<\/button>/);
   assert.match(wxml, /historyType === 'PRODUCT_PURCHASE' \? '产品' : '项目'/);
   assert.match(wxml, /historyType === 'PRODUCT_PURCHASE' \? '数量' : '次数'/);
@@ -206,6 +206,7 @@ test("profile body survives a photo failure and replaces each selected ten-row h
       return {
         customer: {
           customerCode: "C1", customerName: "客户", customerStatus: "ACTIVE",
+          totalRechargeCount: 2400, totalRefundCount: 20, totalVerificationCount: 2300, totalExperienceCount: 15,
           birthDate: "2000-01-01", createdAt: "2026-08-01T00:00:00Z"
         },
         balances: [],
@@ -265,6 +266,7 @@ test("profile body survives a photo failure and replaces each selected ten-row h
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(Array.from(page.data.recharges, (row) => row.unitLabel).join("|"), "+2 次");
   assert.equal(page.data.historyPage, 2);
+  assert.equal(page.data.profile.totalRechargeCount, 2400, "unit total must survive history paging rather than sum this page");
   assert.equal(page.data.historyHasMore, false);
   page.previousHistoryPage();
   await new Promise((resolve) => setImmediate(resolve));
@@ -272,3 +274,8 @@ test("profile body survives a photo failure and replaces each selected ten-row h
   assert.equal(page.data.historyPage, 1);
   assert.ok(calls.some(({ action, payload }) => action === "getCustomerProfile" && payload.historyPageSize === 10));
 });
+
+ test("customer history tabs use full authorized customer totals, separate from record totals",()=>{
+ for(const f of ['totalRechargeCount','totalRefundCount','totalVerificationCount','totalExperienceCount']) assert.ok(wxml.includes('{{profile.'+f+'}} 次'));
+ assert.match(wxml,/共 \{\{historyTotal\}\} 条/);
+ });

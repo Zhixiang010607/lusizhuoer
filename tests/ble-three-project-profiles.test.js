@@ -128,7 +128,7 @@ for (const type of types) {
       'sqlText', 'fail', 'isSupportedVerificationDeviceSerial', 'verificationBleName',
       'isHc08CompactDeviceType', `${declaration('issueVerificationBleAuthorization')}\nreturn issueVerificationBleAuthorization;`
     )(async () => ({ storeId: '1', staffId: '2' }), async () => {}, async sql => {
-      if (sql.includes('SELECT qualification.*')) return [{ id: '3', expected_device_type: type, valid_seconds: 90 }];
+      if (sql.includes('SELECT qualification.*')) return [{ id: '3', expected_device_type: type, valid_seconds: 90, unit_count: 1 }];
       throw stop;
     }, value => `'${value}'`, fail, helpers.isSupportedVerificationDeviceSerial,
     helpers.verificationBleName, helpers.isHc08CompactDeviceType);

@@ -1,5 +1,7 @@
 # staffAccount 云函数
 
+2026-12-11 单笔核销次数上限调整：当前联动为 `faceRecognition v149`、`staffAccount v112`、`teacherCreate v11`、`verificationPhoto v15`（sharedVersion v14）、`customerRating v11`。只部署faceRecognition v149并核验，再上传以0.3.79为底稿的0.3.81；不执行SQL、不重传其他函数。新正常／体验资格、补录申请及新设备授权只允许1—9次；历史记录、既有设备回执恢复、扣次及工单生成保持原逻辑。以下旧日期版本及迁移步骤仅为历史记录，不据此重跑。
+
 2026-12-10 当前交付包：`staffAccount-v112.zip`。总部及本店主账号可编辑子账号姓名、登录手机号和密码；全系统业务／认证身份和进行中操作共同检查手机号占用，保留原UID、所属门店、状态和业务历史。手机号改绑持久请求、精确UID回读、不确定不重复写；密码独立提交，明文不落库／缓存，响应不确定仅核对原记录，不自动重发。先经新全库备份执行104，再只部署本函数v112和更新小程序；101—103不重跑。faceRecognition v148、verificationPhoto v15、customerRating v11、teacherCreate v11保持，不重新部署。运行配置、两个Timer、短信偏好和核销／魔法柔肤保持。以下日期、版本及“尚未部署”为历史记录。
 
 2026-12-10 当前交付包：`staffAccount-v111.zip`。当前版本联动：`teacherCreate v11`、`faceRecognition v148`、`staffAccount v111`、`verificationPhoto v15`、`customerRating v11`。门店子账号数量不限；先按完整备份门禁执行并验收迁移102，再依次部署上述四个有运行代码变化的函数，最后更新小程序。teacherCreate不重新部署。以下旧日期和版本为历史记录。

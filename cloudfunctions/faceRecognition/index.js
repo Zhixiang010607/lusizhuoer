@@ -7,7 +7,7 @@ const https = require("https");
 const { parseTeacherLookup, lookupCustomerCondition } = require("./teacher-customer-lookup");
 
 const PHOTO_ONLY_FUNCTION = String(process.env.VERIFICATION_PHOTO_ONLY_FUNCTION || "").trim() === "1";
-const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v148";
+const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v149";
 const OPERATIONAL_EXPORT_MAX_ROWS = 1000;
 const CLEANUP_TIMER_TRIGGER_NAME = PHOTO_ONLY_FUNCTION
   ? "cleanup-verification-photo-uploads-hourly"
@@ -2416,10 +2416,13 @@ async function listActiveStoreCustomers(event = {}) {
   const requestedLimit = Number(event.limit);
   const limit = Number.isFinite(requestedLimit) ? Math.min(Math.max(Math.trunc(requestedLimit), 1), 100) : 100;
   const customerName = String(event.customerName || "").trim();
+  const nameMatch = String(event.nameMatch || "exact");
+  if (!["exact", "contains"].includes(nameMatch)) fail("客户姓名查询方式无效。", "BAD_REQUEST");
+  if (nameMatch === "contains" && !customerName) fail("请输入客户姓名。", "BAD_REQUEST");
   const birthDate = optionalBusinessQueryDate(event.birthDate, "客户生日");
   const cursor = activeStoreCustomerCursor(event.cursor);
   if (customerName.length > 100) fail("客户姓名不能超过 100 个字符。", "BAD_REQUEST");
-  if (cursor && customerName && cursor.customerName !== customerName) {
+  if (cursor && customerName && (nameMatch === "contains" ? !cursor.customerName.toLowerCase().includes(customerName.toLowerCase()) : cursor.customerName !== customerName)) {
     fail("客户分页游标与当前姓名查询不一致。", "BAD_REQUEST");
   }
   if (cursor && birthDate && cursor.birthDate !== birthDate) {
@@ -2431,7 +2434,7 @@ async function listActiveStoreCustomers(event = {}) {
        FROM public.customers
       WHERE created_store_id = ${caller.storeId}
         AND customer_status = 'ACTIVE'
-        ${customerName ? `AND customer_name = ${sqlText(customerName)}` : ""}
+        ${customerName ? (nameMatch === "contains" ? `AND STRPOS(LOWER(customer_name), LOWER(${sqlText(customerName)})) > 0` : `AND customer_name = ${sqlText(customerName)}`) : ""}
         ${birthDate ? `AND birth_date = ${sqlText(birthDate)}::date` : ""}
         ${cursor ? `AND (customer_name, COALESCE(birth_date, DATE '0001-01-01'), customer_code) > (${sqlText(cursor.customerName)}, ${sqlText(cursor.birthDate)}::date, ${sqlText(cursor.customerCode)})` : ""}
       ORDER BY customer_name ASC, COALESCE(birth_date, DATE '0001-01-01') ASC, customer_code ASC
@@ -4538,8 +4541,8 @@ async function createVerificationBleQualification(event) {
   if (!customerCode || customerCode.length > 96) fail("必须先确认本门店的活跃客户。", "CUSTOMER_REQUIRED");
   const productId = positiveDatabaseId(event.productId, "项目");
   const unitCount = Number(event.unitCount);
-  if (!Number.isInteger(unitCount) || unitCount < 1 || unitCount > 999) {
-    fail("核销次数必须由办理人员选择，并且是 1 至 999 的整数。", "INVALID_UNIT_COUNT");
+  if (!Number.isInteger(unitCount) || unitCount < 1 || unitCount > 9) {
+    fail("核销次数必须由办理人员选择，并且是 1 至 9 的整数。", "INVALID_UNIT_COUNT");
   }
   const verificationType = String(event.verificationType || "").trim().toUpperCase();
   if (!["NORMAL", "EXPERIENCE"].includes(verificationType)) {
@@ -4893,6 +4896,12 @@ async function issueVerificationBleAuthorization(event) {
   }
   if (String(qualification.expected_device_type).toUpperCase() !== deviceType.toUpperCase()) {
     fail(`设备类型不匹配：本次需要 ${qualification.expected_device_type}。`, "BLE_DEVICE_TYPE_MISMATCH");
+  }
+  // New authorizations follow the current single-verification limit. Existing
+  // device receipts still recover through the unchanged confirmation path.
+  const authorizationUnitCount = Number(qualification.unit_count);
+  if (!Number.isInteger(authorizationUnitCount) || authorizationUnitCount < 1 || authorizationUnitCount > 9) {
+    fail("本次核销仅支持 1 至 9 次，请重新填写后办理。", "INVALID_UNIT_COUNT");
   }
   const canonicalDeviceType = String(qualification.expected_device_type);
   const magicSoftSkinProfile = isHc08CompactDeviceType(canonicalDeviceType) || isAutomaticHc08DeviceType(canonicalDeviceType);
@@ -5370,8 +5379,8 @@ async function createSupplementVerificationApplication(event) {
   }
   const productId = positiveDatabaseId(event.productId, "项目");
   const unitCount = Number(event.unitCount);
-  if (!Number.isInteger(unitCount) || unitCount < 1 || unitCount > 999) {
-    fail("核销次数必须由办理人员填写，并且是 1 至 999 的整数。", "INVALID_UNIT_COUNT");
+  if (!Number.isInteger(unitCount) || unitCount < 1 || unitCount > 9) {
+    fail("核销次数必须由办理人员填写，并且是 1 至 9 的整数。", "INVALID_UNIT_COUNT");
   }
   const requestedTeacherId = String(event.teacherId || "").trim();
   if (caller.role === "teacher" && requestedTeacherId

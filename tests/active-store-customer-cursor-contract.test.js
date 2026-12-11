@@ -168,3 +168,21 @@ test("cursor values are SQL-escaped instead of interpolated as executable text",
   });
   assert.match(subject.sqlCalls[0], /\('O''Brien', '2000-01-01'::date, 'C''002'\)/);
 });
+
+test("verification name contains query stays scoped and treats percent, underscore and quotes literally", async () => {
+  const subject = harness();
+  await subject.listActiveStoreCustomers({storeId: "999", customerName: "小%'_", nameMatch: "contains", limit:20});
+  const sql = subject.sqlCalls[0];
+  assert.match(sql, /created_store_id = 7/);
+  assert.match(sql, /customer_status = 'ACTIVE'/);
+  assert.match(sql, /STRPOS\(LOWER\(customer_name\), LOWER\('小%''_'\)\) > 0/);
+  assert.doesNotMatch(sql, /ILIKE/);
+  assert.match(sql, /LIMIT 21\s*$/);
+});
+test("contains cursor accepts partial names and rejects a different query before SQL", async () => {
+ const h=harness();
+ await h.listActiveStoreCustomers({customerName:'小',nameMatch:'contains',cursor:{customerName:'王小明',birthDate:'2000-01-01',customerCode:'C1'}});
+ assert.equal(h.sqlCalls.length,1);
+ for(const event of [{customerName:'',nameMatch:'contains'},{customerName:'小',nameMatch:'wildcard'},{customerName:'小',nameMatch:'contains',cursor:{customerName:'王明',birthDate:'2000-01-01',customerCode:'C1'}}]) await assert.rejects(h.listActiveStoreCustomers(event),{code:'BAD_REQUEST'});
+ assert.equal(h.sqlCalls.length,1);
+});
