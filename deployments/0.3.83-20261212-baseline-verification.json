@@ -1,0 +1,131 @@
+{
+  "baseline": "0.3.83-20261212",
+  "gitTag": "baseline/0.3.83-20261212-before-ble-fixes",
+  "clientSourceCommit": "d32813db09bb62f16dcdda8d83dcbfa91de1b0a5",
+  "clientReceiptCommit": "3b2960ba2200a6579e8fc578a3dc057a7ceb4258",
+  "miniProgramArchive": "deployments/miniprogram-0.3.83-baseline.zip",
+  "miniProgramSha256": "8d8038921327087fd6633251915f02949128d5e181ac003bd72754787dd5c740",
+  "miniProgramFiles": 308,
+  "developmentUploadVerified": true,
+  "formalReleaseVerified": false,
+  "cloudInventoryCount": 5,
+  "cloudFunctions": [
+    {
+      "name": "staffAccount",
+      "runtimeVersion": "v112",
+      "packageVersion": "112.0.0",
+      "rootFilesMatched": 13,
+      "configurationStable": true,
+      "timers": 2,
+      "zip": "deployments/staffAccount-v112.zip",
+      "zipSha256": "31d7fb4096d82e7247c01a780f5f1a443804763c0c36703cd9da4ba9f3ebbb0d",
+      "codeSha256": {
+        "README.md": "7acebc3eec73c41400cf7820a6760e9c37786121882265ffb527a4da91e23bd0",
+        "hq-review-sms.js": "70a187c6275c282dc51d446b84091b3e91007b8e3090b6c70741ddd2afb74dd3",
+        "index.js": "1dd5dfda4012325b1e9d3107171cac6ac1939a416b12f51646f543a0a732b48b",
+        "package-lock.json": "16acd82133756448372b5de8c29cd517550ac6f21b7887f85fd6e34f0f177e3c",
+        "package.json": "b0917080cac0175626be37fb3df318e53ac2f4ee98f22e8cd0d06df7e074b1ca",
+        "review-sms-sender.js": "da00453d88397d60981d90ed17bc73936da67599d650595c527fb4ce5ef1cd11",
+        "store-profile.js": "d395a2868c836e4f20eedd5f1a995249b203a1f476e1b465b0490831324235ed",
+        "store-subaccount-profile.js": "07df7c715ef948103e2a58f5011e44a08fb828abffeadc8ba6ed51d3cf8eb593",
+        "store-subaccounts.js": "d46314c7219541b62d29fc46631ef67da87bdb8993d7785300218e90d6bd780b",
+        "teacher-profile.js": "895019bf3f242595d6d92ed86f3dd9f10dbdf0414c4b1ad2f45c1995aaa63819",
+        "teacher-team-dashboard.js": "410969045b88fe732db9c1d604db1f232431e967e1b9a453248134efa27c416b",
+        "teacher-team.js": "48c875f9f60d1087ad7d688024835f96e2efbfe1e672c364fbe76ed3540603e1",
+        "timer-guard-diagnostics.js": "b2da8af47e4d71da21f9341ba950b1a9ad95681ca2d6ecc893b36f81d0e7f986"
+      },
+      "localSourcePackagingDifferences": [
+        "README.md"
+      ]
+    },
+    {
+      "name": "faceRecognition",
+      "runtimeVersion": "v150",
+      "packageVersion": "150.0.0",
+      "rootFilesMatched": 8,
+      "configurationStable": true,
+      "timers": 1,
+      "zip": "deployments/faceRecognition-v150.zip",
+      "zipSha256": "3cabef853d5d2ffcd2e2c1c81c9e09e46e3a869180ca1bbd12613ff556778175",
+      "codeSha256": {
+        "index.js": "6488a7a8c7c6d8deb05ab6689a0ac47caf4f97d05f16750ee8e45b5a2cb50719",
+        "teacher-team.js": "701d44e5a57efc7d49b1a3db115cdb396fef0aafef6def5893f42290463d7f39",
+        "teacher-customer-lookup.js": "cf460134e6cc4cac86ce7f240ca4c5ef68728e0091bd25e99f5150a35f18e469",
+        "package.json": "a49d7cb32a4aa2b1ad798ae29062d545b709234cddc51c7f420213f5d28b3bc6",
+        "README.md": "566c069c7102dec32a5a2c6cc4b5c9796ca38dfcc9c772c8ed8dc42fad26267e",
+        "attendance-photo.js": "82d6d2da5f381c293b46e966fad6b5adebb2cc7dea8e2b4428dd3eb3d6b76f3a",
+        "attendance-glyphs.json": "bb19ed8b183a935f45b03dd69a0a12dd6bc75e01d39e4fe5911755e48ca7a835",
+        "attendance-glyphs-LICENSE.txt": "148c524a428f4c84bcdce3717d549649d7248d382a6fefce252f38461f5470eb"
+      },
+      "localSourcePackagingDifferences": []
+    },
+    {
+      "name": "teacherCreate",
+      "runtimeVersion": "teacher-create-v11",
+      "packageVersion": "11.0.0",
+      "rootFilesMatched": 4,
+      "configurationStable": true,
+      "timers": 0,
+      "zip": "deployments/teacherCreate-v11.zip",
+      "zipSha256": "be3941fb1c15833e6592137b64055120c02b4cc0c820d3bd1512670fa93d2560",
+      "codeSha256": {
+        "README.md": "925096cde38a3b92184d218e31c865bf10e400c1cbe1bb5a30a184d4b95ec4f2",
+        "index.js": "aa300906f9a3ccab208be98c7215b81b4c9e67839ae8425f743f94a24e2c3586",
+        "package.json": "58660e71b6236c87651e41edfed532ba76e93145a5e6599e430ad13570e75b8c",
+        "teacher-face.js": "fb5d192e806fb1b79b13230e6aa06530fb2486604574e98911325f9ef320fd67"
+      },
+      "localSourcePackagingDifferences": [
+        "README.md"
+      ]
+    },
+    {
+      "name": "verificationPhoto",
+      "runtimeVersion": "v15",
+      "packageVersion": "15.0.0",
+      "rootFilesMatched": 7,
+      "configurationStable": true,
+      "timers": 1,
+      "zip": "deployments/verificationPhoto-v15.zip",
+      "zipSha256": "18b6dc8aa544faee18b9ef577b5e180f4b5e55ab65b766b144d5778ac85e674b",
+      "codeSha256": {
+        "README.md": "6db4dde2a73722c09589c73ac741c83e9103eb7b3aca514e5f2e5ecc91c880d4",
+        "index.js": "8bf1c2fdc09bdc40255028dab707d471ffe30cf0039f361cb74300e46b625575",
+        "package.json": "75c36e1689d2f6d19d82ed7440fa43350dc80edff9691e60b5445a54ceb5ee66",
+        "read-reliability.js": "32d9678bb76b48304fa3250d85a37834c2b7ad9f1b95f4c05801560a61ef9f6f",
+        "service.js": "f58fdea3ceca8e2b29e84704edfbb1431207fa944337489a25bd1dfaa6e80fbc",
+        "teacher-customer-lookup.js": "cf460134e6cc4cac86ce7f240ca4c5ef68728e0091bd25e99f5150a35f18e469",
+        "teacher-team.js": "701d44e5a57efc7d49b1a3db115cdb396fef0aafef6def5893f42290463d7f39"
+      },
+      "localSourcePackagingDifferences": [
+        "README.md",
+        "index.js"
+      ]
+    },
+    {
+      "name": "customerRating",
+      "runtimeVersion": "v11",
+      "packageVersion": "11.0.0",
+      "rootFilesMatched": 5,
+      "configurationStable": true,
+      "timers": 0,
+      "zip": "deployments/customerRating-v11.zip",
+      "zipSha256": "38acd49f8d4a7932ff85c45f361adb722717b4af04c42f225425558f7a000ae4",
+      "codeSha256": {
+        "README.md": "43ee94ce3c8bc01aa5dc4f0ae2c649d09e536ca81e5d98ae3977b604c5cae146",
+        "index.js": "6427b43a32a9888edcda84d7ec22e8b62fa195eafaef4320373849e4d9dd283a",
+        "package.json": "f4fbb79947ffe168d4bd7026bc170f9c8327569df998762c6e046fa8bc128946",
+        "teacher-customer-lookup.js": "cf460134e6cc4cac86ce7f240ca4c5ef68728e0091bd25e99f5150a35f18e469",
+        "teacher-team.js": "701d44e5a57efc7d49b1a3db115cdb396fef0aafef6def5893f42290463d7f39"
+      },
+      "localSourcePackagingDifferences": [
+        "README.md"
+      ]
+    }
+  ],
+  "capturedAt": "2026-12-11T13:32:42.735830+00:00",
+  "remoteCloudReadsOnly": true,
+  "productionDatabaseWrites": 0,
+  "privateConfigurationArchivedLocally": true,
+  "privateConfigurationOffDeviceBackupVerified": false,
+  "newBleDiscoveryFixApplied": false
+}
