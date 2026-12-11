@@ -1,1 +1,6 @@
-{ "component": true }
+{
+  "component": true,
+  "usingComponents": {
+    "query-customer-search": "/components/query-customer-search/index"
+  }
+}

@@ -34,3 +34,17 @@
   .result-empty { padding: 14px 12px; }
   .search-hint, .selected-store { margin-top: 6px; }
 }
+
+/* Query filters keep their original compact field geometry. */
+.store-search.compact { margin: 0; }
+.compact .search-label { margin-bottom: 6rpx; font-size: 24rpx; }
+.compact .search-box { height: 72rpx; }
+.compact .search-input { font-size: 24rpx; }
+.compact .search-action { height: 68rpx; width: 52rpx !important; flex-basis: 52rpx; }
+@media (min-width: 700px) {
+  .store-search.compact { margin: 0; }
+  .compact .search-label { height: 20px; margin-bottom: 5px; font-size: 14px; }
+  .compact .search-box { height: 42px; }
+  .compact .search-input { font-size: 14px; }
+  .compact .search-action { height: 40px; width: 32px !important; flex-basis: 32px; }
+}

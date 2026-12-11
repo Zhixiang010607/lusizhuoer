@@ -67,13 +67,11 @@ test("customer query keeps the web filter dimensions, role scope, details, and d
     "resetting a customer query must return the time range to today");
   assert.match(wxml, /<view class="customer-row customer-head"><text class="list-row-number">序号<\/text><text>姓名<\/text><text>充值<\/text><text>核销<\/text><text>门店<\/text><text>年龄<\/text><text>业务阶段<\/text><text>建档日期<\/text><text>客户状态<\/text><\/view>/,
     "customer result columns keep recharge and verification after the name and status last");
-  assert.match(wxml, /wx:if="\{\{session\.role === 'hq'\}\}" class="field query-wide"><text class="field-label">门店范围<\/text>/);
+  assert.match(wxml, /wx:if="\{\{session\.role === 'hq'\}\}" class="field query-wide"><store-search[^>]*label="门店范围"/);
   assert.match(wxml, /class="query-grid customer-time-actions"[\s\S]*建档时间[\s\S]*class="customer-query-action"[\s\S]*开始查询/,
     "customer date range and query action share the same control row");
   assert.match(wxss, /\.query-grid\.customer-time-actions \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
-  assert.match(wxml, /class="field"><text class="field-label">客户姓名（可单独填写）<\/text>/);
-  assert.match(wxml, /class="field"><text class="field-label">生日（可单独填写）<\/text>/,
-    "manual customer name and birthday must share one compact phone row");
+  assert.match(wxml, /<query-customer-search[^>]*bindchange="queryCustomerChanged"/);
   assert.match(wxss, /\.query-grid \.field \{ min-width: 0; margin-bottom: 10rpx; \}/);
   assert.match(wxss, /\.query-grid \.input, \.query-grid \.picker \{ min-height: 72rpx;/,
     "customer query controls must use the compact phone density");
@@ -99,7 +97,7 @@ test("recharge, verification, and product query share complete filters and exact
     assert.match(js, new RegExp(field), `business query does not send ${field}`);
   }
   assert.match(js, /callFace\("queryStoreBusinessRecords"/);
-  assert.match(js, /callStaff\("listRetailProductPurchaseReviews"/);
+  assert.match(js, /queryStoreRetailProductRecords[\s\S]*listRetailProductPurchaseReviews/);
   assert.match(js, /\{ label: "产品购买", value: "PURCHASE" \}/);
   assert.match(js, /\{ label: "充值赠送", value: "GIFT" \}/);
   assert.match(js, /pages\/product-purchase-detail\/index\?recordId=/);
@@ -144,14 +142,12 @@ test("recharge, verification, and product query share complete filters and exact
     "the combined product query must visibly distinguish purchases from recharge gifts");
   assert.match(wxml, /summary\.purchase/);
   assert.match(wxml, /summary\.gift/);
-  assert.match(wxml, /wx:if="\{\{session\.role === 'hq'\}\}" class="field"><text class="field-label">门店范围<\/text>/,
+  assert.match(wxml, /wx:if="\{\{session\.role === 'hq'\}\}" class="field"><store-search[^>]*label="门店范围"/,
     "HQ business search must pair store scope with project or product on phones");
   assert.match(wxml, /class="field"><text class="field-label">\{\{recordType === 'PRODUCT_PURCHASE' \? '产品' : '项目'\}\}<\/text>/);
   assert.match(wxml, /class="field query-time \{\{session\.role === 'hq' \? 'query-wide' : ''\}\}"><text class="field-label">时间范围<\/text>/,
     "store searches must use the spare half-row for time while HQ keeps the balanced full-width time row");
-  assert.match(wxml, /class="field"><text class="field-label">客户姓名（可单独填写）<\/text>/);
-  assert.match(wxml, /class="field"><text class="field-label">生日（可单独填写）<\/text>/,
-    "manual business customer lookup must keep name and birthday together");
+  assert.match(wxml, /<query-customer-search[^>]*bindchange="queryCustomerChanged"/);
   assert.match(wxss, /\.query-grid \.field \{ min-width: 0; margin-bottom: 10rpx; \}/);
   assert.match(wxss, /\.query-grid \.input, \.query-grid \.picker \{ min-height: 72rpx;/);
   assert.match(wxss, /\.query-actions button \{ min-height: 72rpx; font-size: 24rpx; \}/,

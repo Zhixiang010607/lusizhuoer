@@ -37,6 +37,7 @@ Page({
     session: {}, loading: false, message: "", error: false, mode: "browse", tableScrollLeft: 0,
     customers: [], page: 1, pageSize: PAGE_SIZE, total: 0, totalPages: 1, hasMore: false, pageJump: "1",
     cursorStack: [null], nextCursor: null,
+    storeSearchOptions: [{ id: "ALL", name: "全部门店" }], selectedStoreId: "ALL", queryStoreId: "",
     stores: [], storeLabels: ["全部门店"], storeIndex: 0,
     processLabels: labels(query.CUSTOMER_PROCESS_OPTIONS), processValues: values(query.CUSTOMER_PROCESS_OPTIONS), processIndex: 0,
     statusLabels: labels(query.CUSTOMER_STATUS_OPTIONS), statusValues: values(query.CUSTOMER_STATUS_OPTIONS), statusIndex: 0,
@@ -74,7 +75,7 @@ Page({
         id: String(store.id || store.store_id || ""),
         label: String(store.store_name || store.storeName || "未命名门店")
       })).filter((store) => store.id);
-      this.setData({ stores, storeLabels: ["全部门店", ...stores.map((store) => store.label)] });
+      this.setData({ storeSearchOptions: [{ id: "ALL", name: "全部门店" }, ...stores.map(store => ({ id: store.id, name: store.label }))], stores, storeLabels: ["全部门店", ...stores.map((store) => store.label)] });
     } catch (error) { this.setData({ message: error.message || "门店范围读取失败", error: true }); }
   },
 
@@ -155,6 +156,13 @@ Page({
   },
 
   setMode(event) { this.invalidateRequest({ mode: event.currentTarget.dataset.mode === "manual" ? "manual" : "browse" }); this.resetPaging(); },
+  chooseQueryStore(event) {
+    const value = Number(event.detail.value) || 0;
+    const storeIndex = Math.max(0, value - 1);
+    const selectedStoreId = value ? this.data.storeSearchOptions[value - 1]?.id || "" : "";
+    this.invalidateRequest({ storeIndex, selectedStoreId, queryStoreId: selectedStoreId === "ALL" ? "" : selectedStoreId, name: "", birthDate: "" });
+  },
+  queryCustomerChanged(event) { this.invalidateRequest({ name: event.detail.customerName || "", birthDate: event.detail.birthDate || "" }); },
   chooseStore(event) { this.invalidateRequest({ storeIndex: Number(event.detail.value) }); },
   chooseProcess(event) { this.invalidateRequest({ processIndex: Number(event.detail.value) }); },
   chooseStatus(event) { this.invalidateRequest({ statusIndex: Number(event.detail.value) }); },
@@ -176,7 +184,7 @@ Page({
   },
   resetSearch() {
     this.invalidateRequest({
-      mode: "browse", storeIndex: 0, processIndex: 0, statusIndex: 0,
+      mode: "browse", storeIndex: 0, selectedStoreId: "ALL", queryStoreId: "", processIndex: 0, statusIndex: 0,
       ...query.defaultTimeFilter(), name: "", birthDate: ""
     });
     this.resetPaging(); this.load(1);

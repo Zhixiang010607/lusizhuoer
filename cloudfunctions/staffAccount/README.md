@@ -1,3 +1,5 @@
+当前版本：`v113`；交付包 `staffAccount-v113.zip`。本轮只新增门店本店产品查询只读action `queryStoreRetailProductRecords`，复用总部产品购买／充值赠送查询的条件、全量汇总、分页、导出及精确工单读取；每次按UID重新读取活跃账号和主／子账号实际门店绑定，所有记录分支与门店目录锁定本店，伪造跨店编号拒绝。原总部审核action继续仅总部，老师无此新入口，不新增写操作。无SQL，无业务数据写入。先原地部署本函数、核验health v113及回下载源码／原配置，再上传0.3.86。faceRecognition v151、teacherCreate v11、verificationPhoto v15/shared v14、customerRating v11保持。health示例：`{"version": "v113"}`。以下旧版本与迁移均为历史记录，不重跑。
+
 2026-12-12 当前联动：`faceRecognition v151`支持客户照片可选建档、主页拍照更新与免拍照体验。完整备份并执行、验收105—107组合事务后只部署faceRecognition，核验后上传0.3.85；本函数运行代码与版本不变。旧日期联动说明为历史记录。
 
 2026-12-11 当前联动：`faceRecognition v150`新增核销工单机器编号只读查询；只部署该函数并验收，再上传0.3.83。其他函数及业务链路不重传，无SQL。下文旧日期矩阵为历史记录。

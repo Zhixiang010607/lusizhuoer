@@ -244,7 +244,8 @@ test("teacher business pages embed store selection in the first normal card and 
     const markup = fs.readFileSync(path.join(mini, "pages", pageName, "index.wxml"), "utf8");
     assert.match(markup, /<store-search wx:if="\{\{session\.role === 'teacher'\}\}"[^>]+bindchange="selectStore"/,
       `${pageName} must keep the teacher fuzzy store search inside a regular business card`);
-    assert.match(markup, />办理门店</);
+    if (pageName === "customer-create") assert.match(markup, /class="business-context"/);
+    else assert.doesNotMatch(markup, /class="business-context"/);
     assert.doesNotMatch(markup, /store-picker-card|第一步：\s*选择办理门店/,
       `${pageName} must not render a standalone store-selection step`);
     assert.doesNotMatch(markup, /<view wx:if="\{\{store\.id\}\}" class="(?:create-workspace|workflow-grid)"/,

@@ -15,10 +15,9 @@
     <view class="workflow-grid">
     <view class="card customer-step-card">
       <view class="card-title"><text>第一步：确认客户</text><text class="badge">本门店活跃客户</text></view>
-      <view wx:if="{{session.role === 'store' && store.id}}" class="business-context"><text>办理门店</text><text>{{store.name}}</text></view>
       <store-search wx:if="{{session.role === 'teacher'}}" stores="{{stores}}" selected-id="{{store.id || ''}}" loading="{{loadingStores}}" disabled="{{busy || locked || verifying || bleRunning || (qualificationActive && bleAuthorizationSent)}}" bindchange="selectStore"></store-search>
       <button wx:if="{{session.role === 'teacher' && !loadingStores && !stores.length}}" class="secondary" bindtap="loadTeacherStores">重试门店列表</button>
-      <customer-picker wx:if="{{store.id && (!qualificationActive || !bleAuthorizationSent)}}" store-id="{{store.id}}" name-only-search="{{true}}" require-photo="{{false}}" bindconfirm="customerConfirmed" bindchange="customerChanged"></customer-picker>
+      <customer-picker wx:if="{{store.id && (!qualificationActive || !bleAuthorizationSent)}}" store-id="{{store.id}}" single-search="{{true}}" name-only-search="{{true}}" require-photo="{{false}}" bindconfirm="customerConfirmed" bindchange="customerChanged" class="business-customer-picker"></customer-picker>
       <view wx:elif="{{qualificationActive && bleAuthorizationSent && customer}}" class="locked-summary">
         <text class="locked-summary-title">{{customer.customerName}}</text>
         <text>设备授权已经发出，必须完成或恢复原设备流程，不能更换客户。</text>
@@ -38,7 +37,7 @@
         <text class="field-label">{{experience ? '体验次数' : '核销次数'}}（必填）</text>
         <input class="input" type="number" inputmode="numeric" maxlength="3" value="{{unitCount}}" bindinput="inputUnitCount" disabled="{{qualificationActive || !selectedProduct}}" placeholder="{{selectedProduct ? '请输入 1 至 ' + unitCountMax + ' 次' : '请先选择项目'}}" />
       </label>
-      <label class="field">
+      <label wx:if="{{session.role !== 'teacher'}}" class="field">
         <text class="field-label">业务老师{{session.role === 'teacher' ? '（自动绑定）' : '（可选）'}}</text>
         <view wx:if="{{session.role === 'teacher'}}" class="readonly-field">{{selectedTeacher ? selectedTeacher.displayName : (store.id ? '请先确认客户并读取本人信息' : '选择门店后确认本人信息')}}</view>
         <picker wx:else range="{{teacherLabels}}" value="{{teacherIndex}}" bindchange="selectTeacher" disabled="{{qualificationActive || !customer || session.role === 'teacher' || !teacherOptionsReady}}">
@@ -52,7 +51,7 @@
     <view wx:if="{{!supplement && !experience}}" class="card workflow-wide {{selectedProduct && teacherReady && unitCountValid ? '' : 'disabled-card'}}">
       <view class="card-title"><text>第三步：客户 1:1 人脸验证</text><text class="badge">{{faceVerified ? '已通过' : '待验证'}}</text></view>
       <view wx:if="{{customer && customer.hasProfilePhoto === false}}" class="message error">该客户尚未录入照片，请先在客户主页拍照补录，再办理正常核销。</view>
-      <camera-capture wx:elif="{{customer && selectedProduct && teacherReady && unitCountValid && !qualificationActive}}" id="verificationCamera" title="拍照并验证客户" bindchange="captureChanged"></camera-capture>
+      <camera-capture wx:elif="{{customer && selectedProduct && teacherReady && unitCountValid && !qualificationActive}}" id="verificationCamera" title="拍照并验证客户" bindchange="captureChanged" allow-switch="{{!experience && !supplement}}"></camera-capture>
       <view wx:elif="{{qualificationActive && faceVerified}}" class="face-locked"><text>客户人脸验证已通过</text><text>资格剩余 {{qualificationSeconds}} 秒</text></view>
       <text wx:else class="section-note">选好客户、项目和次数后拍照验证。</text>
       <button wx:if="{{!qualificationActive}}" class="secondary verify-button" bindtap="verifyFace" loading="{{verifying}}" disabled="{{verifying || !captureReady || !customer || customer.hasProfilePhoto === false || !selectedProduct || !teacherReady || !unitCountValid}}">用该照片验证客户</button>

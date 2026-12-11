@@ -1,0 +1,23 @@
+{
+  "function": "staffAccount",
+  "version": "v113",
+  "artifact": "deployments/staffAccount-v113.zip",
+  "sha256": "bb7db53a4473e837c4fe89db3ed280101efed72702344526523f9f079089e531",
+  "rootSourceFiles": [
+    "README.md",
+    "hq-review-sms.js",
+    "index.js",
+    "package-lock.json",
+    "package.json",
+    "review-sms-sender.js",
+    "store-profile.js",
+    "store-subaccount-profile.js",
+    "store-subaccounts.js",
+    "teacher-profile.js",
+    "teacher-team-dashboard.js",
+    "teacher-team.js",
+    "timer-guard-diagnostics.js"
+  ],
+  "zipRootRuntimeReadmePackageAgree": true,
+  "deploymentVerified": false
+}

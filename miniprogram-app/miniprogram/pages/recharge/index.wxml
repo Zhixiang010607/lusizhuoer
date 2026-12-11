@@ -14,11 +14,10 @@
   <block wx:else>
     <view class="workflow-grid">
     <view class="card customer-step-card">
-      <view class="card-title"><text>第一步：确认客户</text><text class="badge">必须看到照片</text></view>
-      <view wx:if="{{session.role === 'store' && store.id}}" class="business-context"><text>办理门店</text><text>{{store.name}}</text></view>
+      <view class="card-title"><text>第一步：确认客户</text><text class="badge">本门店活跃客户</text></view>
       <store-search wx:if="{{session.role === 'teacher'}}" stores="{{stores}}" selected-id="{{store.id || ''}}" loading="{{loadingStores}}" disabled="{{busy || locked}}" bindchange="selectStore"></store-search>
       <button wx:if="{{session.role === 'teacher' && !loadingStores && !stores.length}}" class="secondary" bindtap="loadTeacherStores">重试门店列表</button>
-      <customer-picker wx:if="{{store.id}}" store-id="{{store.id}}" name-only-search="{{true}}" require-photo="{{false}}" bindconfirm="customerConfirmed" bindchange="customerChanged"></customer-picker>
+      <customer-picker wx:if="{{store.id}}" store-id="{{store.id}}" single-search="{{true}}" name-only-search="{{true}}" require-photo="{{false}}" bindconfirm="customerConfirmed" bindchange="customerChanged" class="business-customer-picker"></customer-picker>
       <text wx:else class="section-note">选择办理门店后即可确认客户</text>
     </view>
 
@@ -31,7 +30,7 @@
         </picker>
       </label>
       <view wx:if="{{refund && selectedProduct}}" class="impact">已购未退 {{selectedProduct.purchasedCount}} 次，当前剩余 {{selectedProduct.remainingCount}} 次；本次最多可退 {{selectedProduct.purchasedCount}} 次。</view>
-      <label class="field">
+      <label wx:if="{{session.role !== 'teacher'}}" class="field">
         <text class="field-label">业务老师{{session.role === 'teacher' ? '（自动绑定）' : '（可选）'}}</text>
         <view wx:if="{{session.role === 'teacher'}}" class="readonly-field">{{selectedTeacher ? selectedTeacher.displayName : (store.id ? '请先确认客户并读取本人信息' : '选择门店后确认本人信息')}}</view>
         <picker wx:else range="{{teacherLabels}}" value="{{teacherIndex}}" bindchange="selectTeacher" disabled="{{!customer || session.role === 'teacher' || loadingOptions}}">

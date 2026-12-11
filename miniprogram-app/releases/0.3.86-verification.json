@@ -1,0 +1,33 @@
+{
+  "version": "0.3.86",
+  "baseVersion": "0.3.85",
+  "repositoryTests": {
+    "passed": 1064,
+    "failed": 0
+  },
+  "protectedCodeUnchanged": {
+    "miniprogram-app/miniprogram/services/ble-verification.js": true,
+    "miniprogram-app/miniprogram/pages/verification/index.js": true,
+    "miniprogram-app/project.config.json": true
+  },
+  "cloudAndDatabaseUnchanged": false,
+  "allFourHqQueries": true,
+  "allSixBusinessEntriesSingleChooser": true,
+  "cameraSwitchRoutes": [
+    "normal-verification",
+    "customer-create",
+    "customer-face"
+  ],
+  "developmentUploadVerified": false,
+  "experienceVersionIndependentlyVerified": false,
+  "reviewSubmitted": false,
+  "formalReleaseVerified": false,
+  "realDeviceCameraVerified": false,
+  "realDeviceStartupVerified": false,
+  "databaseUnchanged": true,
+  "cloudVersion": "staffAccount v113",
+  "storeProductQueryScopedServerSide": true,
+  "teacherAndStoreAutoBindingRowsHidden": true,
+  "storeQuerySingleCustomerField": true,
+  "cloudDeploymentVerified": false
+}

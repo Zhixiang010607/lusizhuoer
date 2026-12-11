@@ -2,9 +2,10 @@
   <view class="capture-heading">
     <view>
       <text class="title">{{title}}</text>
-      <text class="hint">仅允许现场调用前置摄像头拍摄</text>
+      <text class="hint">{{allowSwitch ? (cameraPosition === 'front' ? '现场拍摄 · 前置摄像头' : '现场拍摄 · 后置摄像头') : '仅允许现场调用前置摄像头拍摄'}}</text>
     </view>
-    <text class="state {{captureReady ? 'ready' : ''}}">{{captureReady ? '已拍摄' : '待拍摄'}}</text>
+    <view class="camera-tools"><button wx:if="{{allowSwitch}}" class="camera-switch" bindtap="switchCamera" disabled="{{busy}}"><text class="button-label">{{cameraPosition === 'front' ? '切换后置' : '切换前置'}}</text></button>
+    <text class="state {{captureReady ? 'ready' : ''}}">{{captureReady ? '已拍摄' : '待拍摄'}}</text></view>
   </view>
   <image wx:if="{{previewPath}}" class="preview" src="{{previewPath}}" mode="{{photoOnly ? 'aspectFit' : 'aspectFill'}}"></image>
   <view wx:else class="placeholder">

@@ -1,43 +1,5 @@
 <view class="picker-card">
-  <view class="tabs">
-    <button class="{{mode === 'select' ? 'active' : ''}}" data-mode="select" bindtap="changeMode">现有客户</button>
-    <button class="{{mode === 'manual' ? 'active' : ''}}" data-mode="manual" bindtap="changeMode">{{nameOnlySearch ? '姓名搜索' : '姓名／生日'}}</button>
-  </view>
-  <view wx:if="{{mode === 'select'}}">
-    <view class="customer-select-heading">
-      <text>该门店活跃客户</text>
-      <text>{{listLoading ? (customers.length ? '继续读取中' : '正在读取') : customers.length + ' 位可选'}}</text>
-    </view>
-    <picker mode="selector" range="{{customerLabels}}" value="{{customerPickerIndex}}" bindchange="selectListedCustomer" disabled="{{!customers.length}}">
-      <view class="customer-select-control {{!customers.length ? 'disabled' : ''}}">
-        <text>{{listLoading && !customers.length ? '正在读取本门店活跃客户…' : customerLabels[customerPickerIndex]}}</text>
-        <text class="customer-select-arrow">⌄</text>
-      </view>
-    </picker>
-    <text wx:if="{{customers.length && listLoading}}" class="customer-select-help">点开下拉框后可上下滑动选择已读取客户；其余客户正在继续读取</text>
-    <text wx:elif="{{customers.length}}" class="customer-select-help">点开下拉框后可上下滑动选择全部客户</text>
-    <text wx:if="{{listMessage}}" class="picker-message {{listError ? 'error' : ''}}">{{listMessage}}</text>
-    <button wx:if="{{listError}}" class="list-retry" bindtap="reload" loading="{{listLoading}}" disabled="{{listLoading}}">重新读取客户列表</button>
-  </view>
-  <view wx:else class="manual-fields {{nameOnlySearch ? 'name-only' : ''}}">
-    <input class="field-value" placeholder="{{nameOnlySearch ? '输入客户姓名，可输入部分名字' : '客户姓名'}}" value="{{manualName}}" bindinput="inputName" bindconfirm="manualSearch" confirm-type="search" />
-    <view wx:if="{{!nameOnlySearch}}" class="manual-date-row">
-      <picker class="manual-date-picker" mode="date" value="{{manualBirthday}}" end="{{today}}" bindchange="inputBirthday"><view class="field-value">{{manualBirthday || '选择生日'}}</view></picker>
-      <button wx:if="{{manualBirthday}}" class="clear-date" bindtap="clearBirthday">清除</button>
-    </view>
-    <text wx:if="{{!nameOnlySearch}}" class="manual-help">姓名或生日任填一项；两项都填时同时匹配</text>
-    <button wx:if="{{!nameOnlySearch}}" class="search" bindtap="manualSearch" loading="{{loading}}" disabled="{{loading}}">{{nameOnlySearch ? '查询客户' : '精确查询'}}</button>
-  </view>
-  <view wx:if="{{duplicateMatches.length}}" class="duplicate-list">
-    <text class="duplicate-title">请选择客户</text>
-    <scroll-view class="name-match-list {{nameOnlySearch ? 'instant-matches' : ''}}" scroll-y="{{nameOnlySearch}}" enhanced bindscrolltolower="loadMoreNameMatches" lower-threshold="50" style="--match-rows: {{duplicateMatches.length > 4 ? 4 : duplicateMatches.length}};">
-    <button wx:for="{{duplicateMatches}}" wx:key="customerCode" class="duplicate-option" data-code="{{item.customerCode}}" bindtap="chooseDuplicate">
-      <text>{{item.customerName}}</text>
-      <text>{{item.birthDate}}</text>
-    </button>
-    </scroll-view>
-  </view>
-  <button wx:if="{{nameOnlySearch && nameSearchHasMore && !candidate}}" class="list-retry" bindtap="loadMoreNameMatches" loading="{{loading}}" disabled="{{loading}}">加载更多客户</button>
+  <query-customer-search class="business-customer-search" store-id="{{storeId}}" active-only="{{true}}" bindchange="unifiedCustomerChanged"></query-customer-search>
   <view wx:if="{{candidate}}" class="candidate">
     <view class="customer-photo">
       <image wx:if="{{photoUrl}}" class="customer-photo-image {{photoReady ? 'ready' : ''}}" src="{{photoUrl}}" mode="aspectFit" data-customer-code="{{candidate.customerCode}}" data-photo-url="{{photoUrl}}" bindload="photoLoaded" binderror="photoFailed"></image>

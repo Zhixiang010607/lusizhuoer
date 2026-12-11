@@ -39,6 +39,7 @@ Page({
     session: {}, recordType: "RECHARGE", noun: "充值", loading: false, message: "", error: false,
     mode: "browse", records: [], summary: { ...EMPTY_SUMMARY }, tableScrollLeft: 0,
     page: 1, pageSize: PAGE_SIZE, total: 0, totalPages: 1, pageJump: "1",
+    storeSearchOptions: [{ id: "ALL", name: "全部门店" }], selectedStoreId: "ALL", queryStoreId: "",
     stores: [], storeLabels: ["全部门店"], storeIndex: 0,
     products: [], productLabels: ["全部项目"], productIndex: 0,
     sourceLabels: labels(PRODUCT_SOURCES), sourceValues: values(PRODUCT_SOURCES), sourceIndex: 0,
@@ -58,10 +59,6 @@ Page({
         : "RECHARGE";
     const session = requireSession(["hq", "store"]);
     if (!session) return;
-    if (recordType === "PRODUCT_PURCHASE" && session.role !== "hq") {
-      wx.reLaunch({ url: "/pages/home/index" });
-      return;
-    }
     const typeOptions = recordType === "VERIFICATION" ? query.VERIFICATION_TYPES : query.RECHARGE_TYPES;
     const entryFilters = dashboardFilters(options, typeOptions);
     this.setData({
@@ -94,7 +91,7 @@ Page({
         id: String(store.id || store.store_id || ""),
         label: String(store.store_name || store.storeName || "未命名门店")
       })).filter((store) => store.id);
-      this.setData({ stores, storeLabels: ["全部门店", ...stores.map((store) => store.label)] });
+      this.setData({ storeSearchOptions: [{ id: "ALL", name: "全部门店" }, ...stores.map(store => ({ id: store.id, name: store.label }))], stores, storeLabels: ["全部门店", ...stores.map((store) => store.label)] });
     } catch (error) {
       this.setData({ message: error.message || "门店范围读取失败", error: true });
     }
@@ -127,7 +124,7 @@ Page({
 
   async requestRecords(payload) {
     if (this.data.recordType !== "PRODUCT_PURCHASE") return callFace("queryStoreBusinessRecords", payload);
-    return callStaff("listRetailProductPurchaseReviews", {
+    return callStaff(this.data.session.role === "store" ? "queryStoreRetailProductRecords" : "listRetailProductPurchaseReviews", {
       storeId: payload.storeId || "",
       retailProductId: payload.productId && payload.productId !== "ALL" ? payload.productId : "",
       sourceType: payload.sourceType || "",
@@ -195,6 +192,13 @@ Page({
     const mode = event.currentTarget.dataset.mode === "manual" ? "manual" : "browse";
     this.invalidateRequest({ mode, page: 1, pageJump: "1" });
   },
+  chooseQueryStore(event) {
+    const value = Number(event.detail.value) || 0;
+    const storeIndex = Math.max(0, value - 1);
+    const selectedStoreId = value ? this.data.storeSearchOptions[value - 1]?.id || "" : "";
+    this.invalidateRequest({ storeIndex, selectedStoreId, queryStoreId: selectedStoreId === "ALL" ? "" : selectedStoreId, customerName: "", birthDate: "" });
+  },
+  queryCustomerChanged(event) { this.invalidateRequest({ customerName: event.detail.customerName || "", birthDate: event.detail.birthDate || "" }); },
   chooseStore(event) { this.invalidateRequest({ storeIndex: Number(event.detail.value) }); },
   chooseProduct(event) { this.invalidateRequest({ productIndex: Number(event.detail.value) }); },
   chooseSource(event) { this.invalidateRequest({ sourceIndex: Number(event.detail.value) }); },
@@ -218,7 +222,7 @@ Page({
   },
   resetQuery() {
     this.invalidateRequest({
-      mode: "browse", storeIndex: 0, productIndex: 0, statusIndex: 0, typeIndex: 0,
+      mode: "browse", storeIndex: 0, selectedStoreId: "ALL", queryStoreId: "", productIndex: 0, statusIndex: 0, typeIndex: 0,
       sourceIndex: 0, ...query.defaultTimeFilter(),
       customerName: "", birthDate: "", page: 1, pageJump: "1"
     });

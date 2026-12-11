@@ -73,7 +73,7 @@ async function fetchSnapshot(kind, payload, team=false) {
     // The product endpoint also falls back to productId, so remove that alias.
     const { productId, ...productData } = data;
     const selectedProduct = String(productId || "").trim();
-    return callStaff("listRetailProductPurchaseReviews",{...productData,
+    return callStaff(readSession()?.role === "store" ? "queryStoreRetailProductRecords" : "listRetailProductPurchaseReviews",{...productData,
       retailProductId:selectedProduct.toUpperCase() === "ALL"?"":selectedProduct,
       status:data.statusCategory === "ALL"?"":data.statusCategory||"",limit:10});
   }

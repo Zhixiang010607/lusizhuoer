@@ -50,6 +50,20 @@ function row(customerCode, customerName, birthDate = "2000-01-01") {
   return { customerCode, customerName, birthDate };
 }
 
+test("unified chooser confirms before photo completion and clears a customer when typing starts", async () => {
+  const pending = deferred(); const calls = [];
+  const definition = loadPicker(async (action) => { calls.push(action); return pending.promise; });
+  const { instance, events } = pickerInstance(definition);
+  Object.assign(instance.properties, { singleSearch: true, requirePhoto: false });
+  await instance.reload(); assert.equal(calls.length, 0);
+  const selected = instance.unifiedCustomerChanged({ detail: { customer: row("C-1", "王女士") } });
+  instance.confirm(); assert.equal(events.at(-1).detail.customer.customerCode, "C-1");
+  instance.unifiedCustomerChanged({ detail: { customerName: "", birthDate: "" } });
+  assert.equal(instance.data.candidate, null);
+  pending.resolve({ customer: row("C-1", "王女士"), photoUrl: "https://example.test/old.jpg" });
+  await selected; assert.equal(instance.data.candidate, null); assert.equal(instance.data.photoUrl, "");
+});
+
 test("active customer dropdown reads every cursor page and deduplicates customer codes", async () => {
   const calls = [];
   const firstCursor = { customerName: "乙", birthDate: "2000-01-02", customerCode: "C-2" };
@@ -116,28 +130,16 @@ test("store and mode changes clear the list and ignore late pagination responses
   assert.equal(events.at(-1).detail.customer, null);
 });
 
-test("customer picker renders a native dropdown and keeps exact search separate", () => {
+test("customer picker uses one searchable dropdown and retains its photo confirmation", () => {
   const markup = read("components", "customer-picker", "index.wxml");
-  const style = read("components", "customer-picker", "index.wxss");
-  const source = read("components", "customer-picker", "index.js");
-
-  assert.match(markup, /<picker[^>]*mode="selector"[^>]*range="\{\{customerLabels\}\}"[^>]*bindchange="selectListedCustomer"/);
-  assert.match(markup, /data-mode="manual"[^>]*>\{\{nameOnlySearch \? '姓名搜索' : '姓名／生日'\}\}<\/button>/);
-  assert.match(markup, /姓名或生日任填一项；两项都填时同时匹配/);
-  assert.match(markup, /bindtap="clearBirthday"/);
-  assert.match(markup, />请选择客户<\/text>/);
-  const duplicateMarkup = markup.slice(markup.indexOf('class="duplicate-list"'), markup.indexOf('wx:if="{{candidate}}"'));
-  assert.doesNotMatch(duplicateMarkup, /请选择客户编号|<text[^>]*>\s*\{\{item\.customerCode\}\}/,
-    "duplicate-name choices use name and birthday while the database code remains an internal key");
-  assert.match(markup, /点开下拉框后可上下滑动选择全部客户/);
-  assert.doesNotMatch(markup, /class="customer-list"|bindscrolltolower="loadMoreCustomers"/);
-  assert.match(style, /\.customer-select-control\s*\{[^}]*min-height:\s*84rpx/);
-  assert.match(style, /\.search\s*\{[^}]*display:\s*flex;[^}]*align-items:\s*center;[^}]*justify-content:\s*center;[^}]*line-height:\s*1;[^}]*text-align:\s*center;/s,
-    "the exact-search label must be centered in both axes instead of inheriting the native button line box");
-  assert.match(source, /callFace\("listActiveStoreCustomers", payload\)/);
-  assert.match(source, /if \(cursor\) payload\.cursor = \{ \.\.\.cursor \}/);
-  assert.match(source, /while \(true\)/);
-  assert.doesNotMatch(source, /loadMoreCustomers/);
+  const chooser = read("components", "query-customer-search", "index.wxml");
+  assert.match(markup, /query-customer-search[^>]*active-only="\{\{true\}\}"/);
+  assert.doesNotMatch(markup, /class="tabs"|manual-fields|<picker/);
+  assert.match(chooser, /bindfocus="focus"/);
+  assert.match(chooser, /bindinput="input"/);
+  assert.match(chooser, /bindscrolltolower="more"/);
+  assert.match(chooser, /item.customerName.*item.birthDate/);
+  assert.match(markup, /bindtap="confirm"/);
 });
 
 test("manual lookup accepts either name or birthday and reads every matching cursor page", async () => {

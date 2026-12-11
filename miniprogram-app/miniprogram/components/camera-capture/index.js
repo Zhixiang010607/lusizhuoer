@@ -15,16 +15,21 @@ function base64(path, mimeType = "image/jpeg") {
 }
 
 Component({
-  properties: { title: { type: String, value: "现场拍照" }, photoOnly: { type: Boolean, value: false } },
-  data: { previewPath: "", captureReady: false, busy: false, message: "", error: false },
+  properties: { allowSwitch: { type: Boolean, value: false }, title: { type: String, value: "现场拍照" }, photoOnly: { type: Boolean, value: false } },
+  data: { cameraPosition: "front", previewPath: "", captureReady: false, busy: false, message: "", error: false },
   lifetimes: { detached() { this.clearCapture(); } },
   methods: {
+    switchCamera() {
+      if (!this.properties.allowSwitch || this.data.busy) return;
+      this.reset();
+      this.setData({ cameraPosition: this.data.cameraPosition === "front" ? "back" : "front" });
+    },
     async takePhoto() {
       if (this.data.busy) return;
       this.setData({ busy: true, message: "正在打开摄像头…", error: false });
       try {
         const chosen = await new Promise((resolve, reject) => wx.chooseMedia({
-          count: 1, mediaType: ["image"], sourceType: ["camera"], sizeType: ["original"], camera: "front", success: resolve, fail: reject
+          count: 1, mediaType: ["image"], sourceType: ["camera"], sizeType: ["original"], camera: "front", ...(this.properties.allowSwitch ? { camera: this.data.cameraPosition } : {}), success: resolve, fail: reject
         }));
         let originalPath = chosen.tempFiles && chosen.tempFiles[0] && chosen.tempFiles[0].tempFilePath;
         if (!originalPath) throw new Error("摄像头没有返回照片");

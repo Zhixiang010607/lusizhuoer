@@ -7,7 +7,7 @@
     <view class="query-grid">
       <label wx:if="{{recordType === 'PRODUCT_PURCHASE'}}" class="field {{mode === 'browse' ? '' : 'query-wide'}}"><text class="field-label">产品来源</text><picker range="{{sourceLabels}}" value="{{sourceIndex}}" bindchange="chooseSource"><view class="picker"><text class="picker-value">{{sourceLabels[sourceIndex]}}</text></view></picker></label>
       <block wx:if="{{mode === 'browse'}}">
-        <label wx:if="{{session.role === 'hq'}}" class="field"><text class="field-label">门店范围</text><picker range="{{storeLabels}}" value="{{storeIndex}}" bindchange="chooseStore"><view class="picker"><text class="picker-value">{{storeLabels[storeIndex]}}</text></view></picker></label>
+        <view wx:if="{{session.role === 'hq'}}" class="field"><store-search class="hq-store-search" label="门店范围" compact="{{true}}" stores="{{storeSearchOptions}}" selected-id="{{selectedStoreId}}" bindchange="chooseQueryStore"></store-search></view>
         <label class="field"><text class="field-label">{{recordType === 'PRODUCT_PURCHASE' ? '产品' : '项目'}}</text><picker range="{{productLabels}}" value="{{productIndex}}" bindchange="chooseProduct"><view class="picker"><text class="picker-value">{{productLabels[productIndex]}}</text></view></picker></label>
         <block wx:if="{{recordType !== 'PRODUCT_PURCHASE'}}">
         <label class="field"><text class="field-label">{{recordType === 'VERIFICATION' ? '核销类型' : '申请类型'}}</text><picker range="{{typeLabels}}" value="{{typeIndex}}" bindchange="chooseType"><view class="picker"><text class="picker-value">{{typeLabels[typeIndex]}}</text></view></picker></label>
@@ -19,11 +19,10 @@
         <label wx:if="{{customRange}}" class="field"><text class="field-label">结束日期</text><picker mode="date" value="{{endDate}}" end="{{today}}" bindchange="changeEnd"><view class="picker"><text class="picker-value">{{endDate || '请选择'}}</text></view></picker></label>
       </block>
       <block wx:else>
-        <label wx:if="{{session.role === 'hq'}}" class="field query-wide"><text class="field-label">门店范围</text><picker range="{{storeLabels}}" value="{{storeIndex}}" bindchange="chooseStore"><view class="picker"><text class="picker-value">{{storeLabels[storeIndex]}}</text></view></picker></label>
-        <label class="field"><text class="field-label">客户姓名（可单独填写）</text><input class="input" value="{{customerName}}" bindinput="inputCustomerName" placeholder="输入姓名；同名客户全部显示" /></label>
-        <label class="field"><text class="field-label">生日（可单独填写）</text><picker mode="date" value="{{birthDate}}" end="{{today}}" bindchange="inputBirthDate"><view class="picker"><text class="picker-value">{{birthDate || '选择生日'}}</text></view></picker></label>
+        <view wx:if="{{session.role === 'hq'}}" class="field query-wide"><store-search class="hq-store-search" label="门店范围" compact="{{true}}" stores="{{storeSearchOptions}}" selected-id="{{selectedStoreId}}" bindchange="chooseQueryStore"></store-search></view>
+        <view class="field query-wide"><query-customer-search class="hq-customer-search" store-id="{{queryStoreId}}" bindchange="queryCustomerChanged" aria-label="客户姓名和生日"></query-customer-search></view>
       </block>
-      <view class="button-row query-actions {{mode === 'browse' && !customRange ? 'inline-query-actions' : ''}}"><button class="primary" bindtap="runQuery" loading="{{loading}}" disabled="{{loading}}">开始查询</button></view>
+      <view class="button-row query-actions {{mode === 'browse' && !customRange ? 'inline-query-actions' : ''}}"><button class="primary" bindtap="runQuery" loading="{{loading}}" disabled="{{loading || (mode === 'manual' && !customerName && !birthDate)}}">开始查询</button></view>
     </view>
   </view>
 

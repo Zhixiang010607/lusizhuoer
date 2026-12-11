@@ -39,6 +39,7 @@ function mergeCustomers(current, incoming) {
 
 Component({
   properties: {
+    singleSearch: { type: Boolean, value: false },
     storeId: { type: String, value: "", observer() { this.scheduleReload(); } },
     requirePhoto: { type: Boolean, value: true },
     nameOnlySearch: { type: Boolean, value: false }
@@ -66,6 +67,15 @@ Component({
     }
   },
   methods: {
+    unifiedCustomerChanged(event) {
+      this.cancelNameSearch();
+      this._candidateRequestEpoch = (this._candidateRequestEpoch || 0) + 1;
+      const selected = event.detail.customer;
+      if (selected) { this.resetPhotoRetry(); return this.loadCandidate(selected); }
+      this.resetPhotoRetry();
+      this.setData({ candidate: null, photoUrl: "", photoReady: false, photoLoading: false, message: "", error: false });
+      this.triggerEvent("change", { customer: null });
+    },
     cancelNameSearch() { if (this._nameSearchTimer != null) clearTimeout(this._nameSearchTimer); this._nameSearchTimer = null; },
     scheduleReload() {
       if (this._reloadScheduled || this._detached) return;
@@ -106,7 +116,7 @@ Component({
       this._customerListStoreId = storeId;
       this.setData(reset);
       this.triggerEvent("change", { customer: null });
-      if (this.data.mode !== "select") return;
+      if (this.data.mode !== "select" || this.properties.singleSearch) return;
       const promise = this.loadAllCustomers({ storeId, requestEpoch });
       this._customerListPromise = promise;
       try {

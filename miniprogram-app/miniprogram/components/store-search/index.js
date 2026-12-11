@@ -1,5 +1,7 @@
 Component({
   properties: {
+    label: { type: String, value: "办理门店" },
+    compact: { type: Boolean, value: false },
     stores: { type: Array, value: [], observer: "sync" },
     selectedId: { type: String, value: "", observer: "sync" },
     loading: { type: Boolean, value: false, observer: "sync" },

@@ -6,7 +6,7 @@
     <view class="segmented query-modes"><button class="{{mode === 'browse' ? 'active' : ''}}" data-mode="browse" bindtap="setMode">条件筛选</button><button class="{{mode === 'manual' ? 'active' : ''}}" data-mode="manual" bindtap="setMode">姓名＋生日</button></view>
     <block wx:if="{{mode === 'browse'}}">
       <view class="query-grid customer-browse-grid">
-        <label wx:if="{{session.role === 'hq'}}" class="field query-wide"><text class="field-label">门店范围</text><picker range="{{storeLabels}}" value="{{storeIndex}}" bindchange="chooseStore"><view class="picker"><text class="picker-value">{{storeLabels[storeIndex]}}</text></view></picker></label>
+        <view wx:if="{{session.role === 'hq'}}" class="field query-wide"><store-search class="hq-store-search" label="门店范围" compact="{{true}}" stores="{{storeSearchOptions}}" selected-id="{{selectedStoreId}}" bindchange="chooseQueryStore"></store-search></view>
         <label class="field"><text class="field-label">业务阶段</text><picker range="{{processLabels}}" value="{{processIndex}}" bindchange="chooseProcess"><view class="picker"><text class="picker-value">{{processLabels[processIndex]}}</text></view></picker></label>
         <label class="field"><text class="field-label">客户状态</text><picker range="{{statusLabels}}" value="{{statusIndex}}" bindchange="chooseStatus"><view class="picker"><text class="picker-value">{{statusLabels[statusIndex]}}</text></view></picker></label>
       </view>
@@ -19,12 +19,11 @@
     </block>
     <block wx:else>
       <view class="query-grid">
-        <label wx:if="{{session.role === 'hq'}}" class="field query-wide"><text class="field-label">门店范围</text><picker range="{{storeLabels}}" value="{{storeIndex}}" bindchange="chooseStore"><view class="picker"><text class="picker-value">{{storeLabels[storeIndex]}}</text></view></picker></label>
-        <label class="field"><text class="field-label">客户姓名（可单独填写）</text><input class="input" placeholder="支持姓名包含查询" value="{{name}}" bindinput="inputName" /></label>
-        <label class="field"><text class="field-label">生日（可单独填写）</text><picker mode="date" value="{{birthDate}}" end="{{today}}" bindchange="inputBirthday"><view class="picker"><text class="picker-value">{{birthDate || '选择生日'}}</text></view></picker></label>
+        <view wx:if="{{session.role === 'hq'}}" class="field query-wide"><store-search class="hq-store-search" label="门店范围" compact="{{true}}" stores="{{storeSearchOptions}}" selected-id="{{selectedStoreId}}" bindchange="chooseQueryStore"></store-search></view>
+        <view class="field query-wide"><query-customer-search class="hq-customer-search" store-id="{{queryStoreId}}" bindchange="queryCustomerChanged" aria-label="客户姓名和生日"></query-customer-search></view>
       </view>
     </block>
-    <view wx:if="{{mode !== 'browse'}}" class="button-row"><button class="primary" bindtap="search" loading="{{loading}}" disabled="{{loading}}">开始查询</button></view>
+    <view wx:if="{{mode !== 'browse'}}" class="button-row"><button class="primary" bindtap="search" loading="{{loading}}" disabled="{{loading || (!name && !birthDate)}}">开始查询</button></view>
   </view>
 
   <view class="card customer-summary {{summary.total >= 10000000 || summary.selectedTotal >= 10000000 ? 'large-counts' : ''}}">

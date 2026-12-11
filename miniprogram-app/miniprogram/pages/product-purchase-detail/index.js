@@ -36,8 +36,9 @@ function normalize(row = {}) {
 Page({
   data: { loading: true, message: "", recordId: "", recordCode: "", order: null },
   async onLoad(options) {
-    const session = requireSession(["hq", "teacher"]);
+    const session = requireSession(["hq", "store", "teacher"]);
     if (!session) return;
+    this._storeReader = session.role === "store";
     this._teacherLookup = null;
     if (session.role === "teacher") {
       try { this._teacherLookup = JSON.parse(decodeURIComponent(options.teacherLookup || "")); }
@@ -62,7 +63,7 @@ Page({
     try {
       const result = this._teacherLookup
         ? await callFace("getTeacherLookupProductPurchase", { teacherLookup: this._teacherLookup, recordId: this.data.recordId })
-        : await callStaff("listRetailProductPurchaseReviews", { sourceType: "PURCHASE", purchaseCode: this.data.recordCode, limit: 1, pageNumber: 1 });
+        : await callStaff(this._storeReader ? "queryStoreRetailProductRecords" : "listRetailProductPurchaseReviews", { sourceType: "PURCHASE", purchaseCode: this.data.recordCode, limit: 1, pageNumber: 1 });
       if (epoch !== this._requestEpoch) return;
       const source = (result.orders || []).find((row) => text(row.id) === this.data.recordId && text(field(row, "purchase_code", "purchaseCode")) === this.data.recordCode);
       if (!source) throw new Error("未找到该产品购买工单");

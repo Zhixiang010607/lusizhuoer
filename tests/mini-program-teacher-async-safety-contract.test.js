@@ -361,8 +361,8 @@ test("customer picker uses Shanghai date, disambiguates duplicates by code, and 
   assert.equal(instance.data.photoReady, true);
 
   const markup = read("components", "customer-picker", "index.wxml");
-  assert.match(markup, /duplicateMatches/);
-  assert.match(markup, /data-code="\{\{item\.customerCode\}\}"/);
+  assert.match(markup, /query-customer-search/);
+  assert.match(read("components", "query-customer-search", "index.wxml"), /data-code="\{\{item\.customerCode\}\}"/);
 });
 
 test("customer picker preserves a failed candidate so its photo can be retried", async () => {

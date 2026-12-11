@@ -12,7 +12,7 @@
   </view>
   <view class="card create-photo-card {{store.id ? '' : 'disabled-card'}}">
     <view class="card-title"><text>客户照片（可选）</text><text class="badge">可后补</text></view>
-    <camera-capture wx:if="{{store.id}}" id="customerCamera" title="客户建档照片" bindchange="captureChanged"></camera-capture>
+    <camera-capture wx:if="{{store.id}}" id="customerCamera" title="客户建档照片" bindchange="captureChanged" allow-switch="{{true}}"></camera-capture>
     <text wx:else class="section-note">选择办理门店后即可拍摄客户照片</text>
     <label wx:if="{{captureReady}}" class="consent"><checkbox checked="{{consent}}" bindtap="toggleConsent" color="#a98243" /><text>我已取得客户明确授权：采集并绑定其人脸信息，仅用于本人核销身份验证与业务安全。</text></label>
   </view>

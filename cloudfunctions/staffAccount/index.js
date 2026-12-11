@@ -10,7 +10,7 @@ const crypto = require("node:crypto");
 const ROLES = new Set(["hq", "store", "teacher"]);
 // Change this whenever the function contract changes. It is intentionally
 // non-sensitive and lets the CloudBase console confirm the deployed source.
-const FUNCTION_VERSION = "v112";
+const FUNCTION_VERSION = "v113";
 // Keep every synchronous dashboard response well below CloudBase's 6 MB
 // response-body limit.  The overview returns summary metrics and these small
 // chart samples; the ranking endpoint returns one bounded page at a time.
@@ -3805,8 +3805,14 @@ async function requireRetailProductPurchaseSchema() {
   }
 }
 
-async function listRetailProductPurchaseReviews(caller, event = {}) {
-  requireReviewer(caller);
+async function listRetailProductPurchaseReviews(caller, event = {}, ownStoreQuery = false) {
+  // The store-only route is selected internally, never from event flags.
+  const storeReader = ownStoreQuery === true;
+  if (storeReader) {
+    if (caller.profile?.role !== "store" || !caller.profile?.storeId) fail("仅已绑定门店的门店账号可以查询本店产品", "FORBIDDEN");
+    const requestedStore = String(event.storeId || "").trim();
+    if (requestedStore && numericId(requestedStore, "门店编号") !== numericId(caller.profile.storeId, "门店编号")) fail("只能查询本门店产品记录", "FORBIDDEN");
+  } else requireReviewer(caller);
   await requireRetailProductPurchaseSchema();
   if (!await hasRechargeProductGiftSchema()) {
     fail("充值产品赠送数据库尚未启用，请先执行迁移 061。", "DATABASE_SCHEMA_MISSING");
@@ -3826,7 +3832,7 @@ async function listRetailProductPurchaseReviews(caller, event = {}) {
       : recordCode.startsWith("RC") ? "GIFT"
         : requestedSourceType;
   const storeText = String(event.storeId || "").trim();
-  const storeId = storeText ? numericId(storeText, "门店编号") : "";
+  const storeId = storeReader ? numericId(caller.profile.storeId, "门店编号") : storeText ? numericId(storeText, "门店编号") : "";
   const productText = String(event.retailProductId || event.productId || "").trim();
   const retailProductId = productText ? numericId(productText, "产品编号") : "";
   const customerName = String(event.customerName || "").trim();
@@ -3954,7 +3960,7 @@ async function listRetailProductPurchaseReviews(caller, event = {}) {
   );
   const summarySourceSql = buildSourceSql(false);
   const [stores, products, summaryRows] = await Promise.all([
-    executeSql(`SELECT id AS store_id, store_code, store_name FROM public.stores ORDER BY store_name, store_code, id`),
+    executeSql(`SELECT id AS store_id, store_code, store_name FROM public.stores ${storeReader ? `WHERE id = ${storeId}` : ""} ORDER BY store_name, store_code, id`),
     executeSql(
       `SELECT id AS product_id, product_code, product_name, product_status
          FROM public.retail_products
@@ -5876,6 +5882,9 @@ async function main(event = {}, context = {}) {
   }
   if (action === "reviewOrder") {
     return { ok: true, order: await reviewOrder(caller, event) };
+  }
+  if (action === "queryStoreRetailProductRecords") {
+    return { ok: true, ...(await listRetailProductPurchaseReviews(caller, event, true)) };
   }
   if (action === "listRetailProductPurchaseReviews") {
     return { ok: true, ...(await listRetailProductPurchaseReviews(caller, event)) };

@@ -1,10 +1,15 @@
 const { prepareVerificationCapture } = require("../../services/verification-capture-photo");
 
 Component({
-  properties: { title: { type: String, value: "现场拍照" } },
-  data: { previewPath: "", captureReady: false, busy: false, message: "", error: false },
+  properties: { allowSwitch: { type: Boolean, value: false }, title: { type: String, value: "现场拍照" } },
+  data: { cameraPosition: "front", previewPath: "", captureReady: false, busy: false, message: "", error: false },
   lifetimes: { detached() { this._detached = true; this.clearCapture(); } },
   methods: {
+    switchCamera() {
+      if (!this.properties?.allowSwitch || this.data.busy || this._processing) return;
+      this.reset();
+      this.setData({ cameraPosition: this.data.cameraPosition === "front" ? "back" : "front" });
+    },
     async takePhoto() {
       if (this._processing) return;
       this._processing = true;
@@ -15,7 +20,7 @@ Component({
       const current = () => !this._detached && this._captureEpoch === epoch;
       try {
         const chosen = await new Promise((resolve, reject) => wx.chooseMedia({
-          count: 1, mediaType: ["image"], sourceType: ["camera"], sizeType: ["original"], camera: "front", success: resolve, fail: reject
+          count: 1, mediaType: ["image"], sourceType: ["camera"], sizeType: ["original"], camera: "front", ...(this.properties?.allowSwitch ? { camera: this.data.cameraPosition } : {}), success: resolve, fail: reject
         }));
         if (!current()) return;
         const originalPath = chosen.tempFiles?.[0]?.tempFilePath;

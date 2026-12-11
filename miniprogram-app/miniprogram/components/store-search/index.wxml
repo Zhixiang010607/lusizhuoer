@@ -1,8 +1,8 @@
-<view class="store-search">
-  <text class="search-label">办理门店</text>
+<view class="store-search {{compact ? 'compact' : ''}}">
+  <text class="search-label">{{label}}</text>
   <view class="search-box {{disabled || loading ? 'disabled' : ''}}">
     <text class="search-icon" aria-hidden="true">⌕</text>
-    <input class="search-input" value="{{keyword}}" bindinput="input" bindfocus="focus" disabled="{{disabled || loading}}" maxlength="80" placeholder="{{loading ? '正在读取可办理门店…' : '输入门店名称关键词'}}" aria-label="搜索办理门店" />
+    <input class="search-input" value="{{keyword}}" bindinput="input" bindfocus="focus" disabled="{{disabled || loading}}" maxlength="80" placeholder="{{loading ? '正在读取可办理门店…' : (compact ? '选择门店或输入名称' : '输入门店名称关键词')}}" aria-label="{{compact ? '搜索门店' : '搜索办理门店'}}" />
     <button wx:if="{{keyword}}" class="search-action" bindtap="clear" disabled="{{disabled || loading}}" aria-label="清除门店选择">×</button>
     <button class="search-action" bindtap="toggle" disabled="{{disabled || loading}}" aria-label="展开或收起门店结果" aria-expanded="{{expanded}}">{{expanded ? '⌃' : '⌄'}}</button>
   </view>

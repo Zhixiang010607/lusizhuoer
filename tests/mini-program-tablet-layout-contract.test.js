@@ -260,7 +260,7 @@ test("store and teacher workflows use bounded two-column tablet surfaces", () =>
   for (const wxss of [rechargeWxss, purchaseWxss, verificationWxss]) {
     assert.match(wxss, /\.workflow-grid \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/s);
   }
-  assert.match(pickerWxss, /\.manual-fields \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/s);
+  assert.match(read("miniprogram-app", "miniprogram", "components", "query-customer-search", "index.wxss"), /@media \(min-width: 700px\)[\s\S]*height: 72px/);
   assert.match(cameraWxss, /\.preview, \.placeholder \{ height: 300px;/,
     "the shared camera preview must not become a giant rpx panel on iPad");
 });
