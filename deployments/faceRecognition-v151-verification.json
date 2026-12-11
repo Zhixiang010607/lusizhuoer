@@ -15,5 +15,10 @@
     "attendance-glyphs-LICENSE.txt"
   ],
   "zipRootRuntimeReadmePackageAgree": true,
-  "deploymentVerified": false
+  "deploymentVerified": true,
+  "healthVersion": "v151",
+  "downloadedRootFilesMatched": 9,
+  "protectedConfigurationUnchanged": true,
+  "officialDeployFilesCount": 9,
+  "officialDeployPackSize": "121.5 KB"
 }

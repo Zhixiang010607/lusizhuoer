@@ -39,11 +39,154 @@
     },
     "concurrentBusinessChangesIndependentlyExplained": true
   },
-  "cloudDeploymentVerified": false,
+  "cloudDeploymentVerified": true,
   "cloudVersion": "v151",
-  "developmentUploadVerified": false,
+  "developmentUploadVerified": true,
   "experienceVersionIndependentlyVerified": false,
   "reviewSubmitted": false,
   "formalReleaseVerified": false,
-  "realDeviceStartupVerified": false
+  "realDeviceStartupVerified": false,
+  "sourceCommit": "efcc1f2a223e283fc94d8bc1d6932d8b22b05c7e",
+  "stagedFilesCount": 312,
+  "trackedClientFileCount": 287,
+  "stagedSourceArchiveSha256": "ba4dc2395077c7d39e75512558a30a5d235a88566378fe3cb3ae049075c8f8de",
+  "appid": "wxb053c1bd6c684d8b",
+  "cloudDeploymentReceipt": "deployments/faceRecognition-v151-verification.json",
+  "protectedFunctionsByteIdenticalTo0384": [
+    "finalizeVerificationApplicationInternal",
+    "issueVerificationBleAuthorization",
+    "verifyCustomerFace",
+    "createSupplementVerificationApplication"
+  ],
+  "criticalCloudDependenciesUnchanged": {
+    "@cloudbase/node-sdk": "3.18.3",
+    "@cloudbase/manager-node": "5.6.4",
+    "tencentcloud-sdk-nodejs": "4.1.362",
+    "sharp": "0.34.5",
+    "pinyin-pro": "3.27.0"
+  },
+  "nativeProfileCount": 9,
+  "nativeSimulatorChecks": [
+    {
+      "profile": "390x844",
+      "checks": 11,
+      "noPhotoCreationEnabled": true,
+      "photoEntry": true,
+      "photoPendingAndReplacement": true,
+      "experienceDirectScanReady": true,
+      "normalMissingPhotoBlocked": true,
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "320x568",
+      "checks": 6,
+      "noPhotoCreationEnabled": true,
+      "photoEntry": true,
+      "photoPendingAndReplacement": true,
+      "experienceDirectScanReady": true,
+      "normalMissingPhotoBlocked": true,
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "430x932",
+      "checks": 6,
+      "noPhotoCreationEnabled": true,
+      "photoEntry": true,
+      "photoPendingAndReplacement": true,
+      "experienceDirectScanReady": true,
+      "normalMissingPhotoBlocked": true,
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "768x1024",
+      "checks": 6,
+      "noPhotoCreationEnabled": true,
+      "photoEntry": true,
+      "photoPendingAndReplacement": true,
+      "experienceDirectScanReady": true,
+      "normalMissingPhotoBlocked": true,
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "1024x768",
+      "checks": 6,
+      "noPhotoCreationEnabled": true,
+      "photoEntry": true,
+      "photoPendingAndReplacement": true,
+      "experienceDirectScanReady": true,
+      "normalMissingPhotoBlocked": true,
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "834x1112",
+      "checks": 6,
+      "noPhotoCreationEnabled": true,
+      "photoEntry": true,
+      "photoPendingAndReplacement": true,
+      "experienceDirectScanReady": true,
+      "normalMissingPhotoBlocked": true,
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "1112x834",
+      "checks": 6,
+      "noPhotoCreationEnabled": true,
+      "photoEntry": true,
+      "photoPendingAndReplacement": true,
+      "experienceDirectScanReady": true,
+      "normalMissingPhotoBlocked": true,
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "1024x1366",
+      "checks": 6,
+      "noPhotoCreationEnabled": true,
+      "photoEntry": true,
+      "photoPendingAndReplacement": true,
+      "experienceDirectScanReady": true,
+      "normalMissingPhotoBlocked": true,
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "1366x1024",
+      "checks": 6,
+      "noPhotoCreationEnabled": true,
+      "photoEntry": true,
+      "photoPendingAndReplacement": true,
+      "experienceDirectScanReady": true,
+      "normalMissingPhotoBlocked": true,
+      "productionCalls": 0,
+      "productionWrites": 0
+    }
+  ],
+  "nativeRole": "teacher",
+  "roleMatrixContractTestsPassed": true,
+  "nativeProductionCalls": 0,
+  "nativeProductionWrites": 0,
+  "uploadStartedAtUtc": "2026-12-11T16:13:36.662685+00:00",
+  "officialFinalUploadReceipt": true,
+  "backendFinalEvents": [
+    "progressSuccess",
+    "reportNewRemoteDebug"
+  ],
+  "uploadVerifiedAtSydney": "2026-12-12T03:16:14.890000+11:00",
+  "compiledMainBytes": 1793394,
+  "compiledTotalBytes": 3748093,
+  "postUploadStagedFilesVerified": 312,
+  "postUploadTrackedClientFilesVerified": 287,
+  "postUploadByteMismatches": 0,
+  "userProjectConfigurationPreserved": true,
+  "immutableBaselinesPreserved": [
+    "0.3.79",
+    "0.3.83"
+  ],
+  "officialSizeReceiptSha256": "f23df9117a790f54fa169a5a84443ffa2f052b20c4f6a889478f26c4d6f85e64"
 }
