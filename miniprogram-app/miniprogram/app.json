@@ -41,6 +41,7 @@
     { "root": "packages/report-font", "name": "report-font", "pages": ["index"] },
     { "root": "pages/customer-detail", "pages": ["index"] },
     { "root": "pages/customer-create", "pages": ["index"] },
+    { "root": "pages/customer-face", "pages": ["index"] },
     { "root": "pages/recharge", "pages": ["index"] },
     { "root": "pages/product-purchase", "pages": ["index"] },
     { "root": "pages/product-purchase-detail", "pages": ["index"] },

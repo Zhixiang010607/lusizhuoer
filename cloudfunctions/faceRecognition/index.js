@@ -7,7 +7,7 @@ const https = require("https");
 const { parseTeacherLookup, lookupCustomerCondition } = require("./teacher-customer-lookup");
 
 const PHOTO_ONLY_FUNCTION = String(process.env.VERIFICATION_PHOTO_ONLY_FUNCTION || "").trim() === "1";
-const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v150";
+const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v151";
 const OPERATIONAL_EXPORT_MAX_ROWS = 1000;
 const CLEANUP_TIMER_TRIGGER_NAME = PHOTO_ONLY_FUNCTION
   ? "cleanup-verification-photo-uploads-hourly"
@@ -1938,7 +1938,7 @@ async function getCustomerProfile(event) {
   const customerRows = await executeSql(
     `SELECT c.id, c.customer_code, c.customer_name, c.birth_date, c.notes,
             ${caller.role === "teacher" ? teacherCustomerAccessCondition(caller, "c") : "TRUE"} AS can_edit_customer,
-            c.customer_status, c.customer_process_status,
+            c.customer_status, c.customer_process_status, c.profile_photo_file_id,
             COALESCE((
               SELECT SUM(recharge.unit_count)
                 FROM public.recharge_records recharge
@@ -2133,9 +2133,10 @@ async function getCustomerProfile(event) {
   const productPurchasePage = customerHistoryPage(productPurchaseRows, historyOptions.limit, historyOptions);
   return {
     ok: true,
-    permissions: { canEditNotes: databaseBoolean(customer.can_edit_customer), canSendMessages: databaseBoolean(customer.can_edit_customer) },
+    permissions: { canUpdatePhoto: databaseBoolean(customer.can_edit_customer), canEditNotes: databaseBoolean(customer.can_edit_customer), canSendMessages: databaseBoolean(customer.can_edit_customer) },
     customer: {
       customerCode: customer.customer_code, customerName: customer.customer_name,
+      hasProfilePhoto: Boolean(customer.profile_photo_file_id),
       birthDate: customer.birth_date, notes: customer.notes || "",
       customerStatus: customer.customer_status,
       customerProcessStatus: customer.customer_process_status,
@@ -4580,12 +4581,14 @@ async function createVerificationBleQualification(event) {
     : (requestedTeacherId ? positiveDatabaseId(requestedTeacherId, "老师") : "");
   const message = String(event.message || "").trim();
   if (message.length > 500) fail("门店留言不能超过 500 个字符。", "MESSAGE_TOO_LONG");
-  const faceRequestId = String(event.faceRequestId || "").trim();
-  const faceEvidenceToken = String(event.faceEvidenceToken || "").trim();
-  if (!/^[A-Za-z0-9_-]{8,128}$/.test(faceRequestId)) {
+  const experienceNoFace = experienceVerification && event.experienceNoFace === true;
+  if (event.experienceNoFace === true && !experienceVerification) fail("正常核销必须刷脸。", "FACE_VERIFICATION_REQUIRED");
+  const faceRequestId = experienceNoFace ? null : String(event.faceRequestId || "").trim();
+  const faceEvidenceToken = experienceNoFace ? null : String(event.faceEvidenceToken || "").trim();
+  if (!experienceNoFace && !/^[A-Za-z0-9_-]{8,128}$/.test(faceRequestId)) {
     fail("必须先完成现场拍照及所选客户的 1:1 人脸验证。", "FACE_VERIFICATION_REQUIRED");
   }
-  if (!/^[0-9a-f]{48}$/.test(faceEvidenceToken)) {
+  if (!experienceNoFace && !/^[0-9a-f]{48}$/.test(faceEvidenceToken)) {
     fail("现场人脸照片尚未安全保存，请重新拍照验证。", "FACE_PHOTO_EVIDENCE_REQUIRED");
   }
   if (experienceVerification) {
@@ -4632,6 +4635,7 @@ async function createVerificationBleQualification(event) {
     fail("体验核销必须绑定当前老师。", "TEACHER_REQUIRED");
   }
 
+  if (!experienceNoFace) {
   const draftRows = await executeSql(
     `SELECT evidence_token
        FROM public.verification_photo_drafts
@@ -4647,6 +4651,8 @@ async function createVerificationBleQualification(event) {
   );
   if (!draftRows[0]) {
     fail("现场人脸照片已过期、已使用或不属于当前提交，请重新拍照验证。", "FACE_PHOTO_EVIDENCE_INVALID");
+  }
+
   }
 
   if (experienceVerification) {
@@ -4700,8 +4706,9 @@ async function createVerificationBleQualification(event) {
     && String(row.customer_id) === String(customer.id)
     && String(row.product_id) === String(productId)
     && Number(row.unit_count) === unitCount
-    && String(row.face_request_id) === faceRequestId
-    && String(row.face_evidence_token) === faceEvidenceToken;
+    && String(row.face_request_id || "") === String(faceRequestId || "")
+    && String(row.face_evidence_token || "") === String(faceEvidenceToken || "")
+    && databaseBoolean(row.experience_no_face) === experienceNoFace;
   if (qualification) {
     if (!matchesQualificationRequest(qualification)) fail("该防重复提交编号已经用于另一笔核销。", "IDEMPOTENCY_CONFLICT");
   } else {
@@ -4712,12 +4719,12 @@ async function createVerificationBleQualification(event) {
         `INSERT INTO public.verification_ble_qualifications
            (qualification_token, verification_type, store_id, teacher_id, customer_id,
             product_id, unit_count, submitted_by_account_id, message, face_request_id,
-            face_evidence_token, idempotency_key, expected_device_type, expires_at)
+            face_evidence_token, idempotency_key, expected_device_type, experience_no_face, expires_at)
          VALUES
            (${sqlText(token)}, ${sqlText(verificationType)}, ${caller.storeId}, ${teacherSql},
             ${sqlText(customer.id)}::bigint, ${sqlText(productId)}::bigint, ${unitCount},
-            ${caller.staffId}, ${sqlText(message)}, ${sqlText(faceRequestId)},
-            ${sqlText(faceEvidenceToken)}, ${sqlText(idempotencyKey)}, ${sqlText(deviceType)},
+            ${caller.staffId}, ${sqlText(message)}, ${experienceNoFace ? "NULL" : sqlText(faceRequestId)},
+            ${experienceNoFace ? "NULL" : sqlText(faceEvidenceToken)}, ${sqlText(idempotencyKey)}, ${sqlText(deviceType)}, ${experienceNoFace ? "TRUE" : "FALSE"},
             NOW() + INTERVAL '90 seconds')`
       );
     } catch (error) {
@@ -4759,7 +4766,7 @@ async function createVerificationBleQualification(event) {
         WHERE id = ${sqlText(qualification.id)}::bigint
           AND verification_id IS NULL`
     );
-    fail("本次人脸核验后的 90 秒 BLE 资格已过期，请重新拍照验证。", "BLE_QUALIFICATION_EXPIRED");
+    fail(experienceNoFace ? "本次90秒扫码资格已过期，请重新开始体验核销。" : "本次人脸核验后的 90 秒 BLE 资格已过期，请重新拍照验证。", "BLE_QUALIFICATION_EXPIRED");
   }
   return {
     ok: true,
@@ -4769,6 +4776,7 @@ async function createVerificationBleQualification(event) {
     expiresAt: qualification.expires_at,
     validSeconds,
     faceRequestId: qualification.face_request_id,
+    experienceNoFace: databaseBoolean(qualification.experience_no_face),
     expectedDeviceType: qualification.expected_device_type,
     unitCount: Number(qualification.unit_count),
     verificationType: qualification.verification_type,
@@ -4853,6 +4861,7 @@ async function recoverVerificationBleQualification(event) {
     expiresAt: qualification.expires_at,
     validSeconds: expired ? 0 : validSeconds,
     faceRequestId: qualification.face_request_id,
+    experienceNoFace: databaseBoolean(qualification.experience_no_face),
     authorizationIssued,
     authorizationStatus,
     authorizationDeviceId: authorization?.device_id || "",
@@ -5104,7 +5113,7 @@ async function confirmVerificationBleWorkStarted(event) {
     `SELECT ble_authorization.*, qualification.verification_type, qualification.store_id,
             qualification.teacher_id, qualification.customer_id, qualification.product_id,
             qualification.submitted_by_account_id, qualification.message,
-            qualification.face_request_id, qualification.face_evidence_token,
+            qualification.face_request_id, qualification.face_evidence_token, qualification.experience_no_face,
             qualification.idempotency_key, qualification.qualification_token,
             qualification.units_reserved_at
        FROM public.verification_ble_authorizations AS ble_authorization
@@ -5160,7 +5169,9 @@ async function confirmVerificationBleWorkStarted(event) {
   const customerRows = await executeSql(
     `SELECT customer_code FROM public.customers WHERE id = ${sqlText(authorization.customer_id)}::bigint LIMIT 1`
   );
-  const finalResult = await finalizeVerificationApplicationInternal({
+  const finalResult = databaseBoolean(authorization.experience_no_face)
+    ? await finalizeExperienceWithoutFace(authorization, caller)
+    : await finalizeVerificationApplicationInternal({
     ...event,
     storeId: String(authorization.store_id),
     customerCode: customerRows?.[0]?.customer_code,
@@ -5187,6 +5198,19 @@ async function confirmVerificationBleWorkStarted(event) {
       WHERE id = ${sqlText(authorization.qualification_id)}::bigint`
   );
   return { ...finalResult, bleFinalized: true, bleDeviceId: deviceId };
+}
+
+async function finalizeExperienceWithoutFace(authorization, caller) {
+  if (caller.role !== "teacher" || authorization.verification_type !== "EXPERIENCE"
+      || String(authorization.submitted_by_account_id) !== String(caller.staffId)) {
+    fail("免拍照体验只能由当前老师办理。", "FORBIDDEN");
+  }
+  await executeSql(`SELECT public.finalize_experience_without_face_v107(
+    ${sqlText(authorization.authorization_token)}::varchar, ${sqlText(caller.staffId)}::bigint)`);
+  const result = await recoverBusinessSubmission({ storeId: String(authorization.store_id),
+    recordType: "VERIFICATION", clientRequestId: String(authorization.idempotency_key) });
+  if (!result.complete || !result.verificationId) fail("体验核销结果需要核对，请勿重复扫码。", "VERIFICATION_CREATE_FAILED");
+  return result;
 }
 
 async function finalizeVerificationApplicationInternal(event) {
@@ -6300,6 +6324,13 @@ async function deleteCustomerRecord(storeId, personId) {
   }
 }
 
+function customerFaceService() { return require("./customer-face")({
+  activeCaller: activeCustomerProfileCaller, customerCode: customerStatusCode,
+  executeSql, sqlText, scope: customerProfileScope, fail, requestKey: optionalClientRequestId,
+  cleanImage, faceClient, inspectFaceImage, inspectLiveness, required,
+  uploadPhoto: uploadCustomerPhoto, deletePhoto: deleteUploadedFile, deletePerson: deleteFacePerson
+}); }
+
 async function registerCustomer(event) {
   const caller = await activeCustomerCreationCaller(event);
   const name = String(event.customerName || "").trim();
@@ -6307,8 +6338,9 @@ async function registerCustomer(event) {
   const notes = String(event.notes || "").trim();
   const clientRequestId = optionalClientRequestId(event.clientRequestId);
   const consent = event.consent === true;
+  const hasPhoto = event.imageBase64 !== undefined && event.imageBase64 !== null && event.imageBase64 !== "";
   if (!name || name.length > 64) fail("Customer name is required and must not exceed 64 characters.");
-  if (!consent) fail("Explicit customer consent is required before collecting a face photo.", "CONSENT_REQUIRED");
+  if (hasPhoto && !consent) fail("Explicit customer consent is required before collecting a face photo.", "CONSENT_REQUIRED");
   if (notes.length > 500) fail("Notes must not exceed 500 characters.");
 
   let personId = customerCode(caller.storeId, clientRequestId);
@@ -6321,6 +6353,9 @@ async function registerCustomer(event) {
         && String(existing.birth_date || "").slice(0, 10) === birthDate
         && String(existing.notes || "") === notes;
       if (!sameRequestData) fail("同一个 clientRequestId 已用于另一份客户资料，请重新发起建档。", "IDEMPOTENCY_CONFLICT");
+      if (hasPhoto && (!existing.face_person_id || !existing.profile_photo_file_id)) {
+        fail("该请求已完成无照片建档，请到客户主页拍照补录。", "IDEMPOTENCY_CONFLICT");
+      }
       return {
         ok: true,
         idempotentReplay: true,
@@ -6345,6 +6380,27 @@ async function registerCustomer(event) {
         }
       };
     }
+  }
+
+  if (!hasPhoto) {
+    if (!clientRequestId) fail("无照片建档需要有效请求编号，请更新客户端。", "BAD_REQUEST");
+    await executeSql(`INSERT INTO public.customers
+      (customer_code, customer_name, birth_date, notes, customer_status, customer_process_status,
+       total_recharge_count, total_verification_count, total_experience_count, created_store_id, created_by_account_id)
+      VALUES (${sqlText(personId)}, ${sqlText(name)}, ${sqlText(birthDate)}::date, ${sqlText(notes)},
+       'ACTIVE', 'INFORMATION_ONLY', 0, 0, 0, ${caller.storeId}, ${caller.staffId})
+      ON CONFLICT (customer_code) DO NOTHING`);
+    const customer = await findCustomerByCode(personId);
+    if (!customer || String(customer.created_store_id) !== String(caller.storeId)
+        || String(customer.created_by_account_id) !== String(caller.staffId)
+        || customer.customer_name !== name || String(customer.birth_date || "").slice(0, 10) !== birthDate
+        || String(customer.notes || "") !== notes) {
+      fail("客户保存结果需要核对，请使用同一请求重试。", "CUSTOMER_SAVE_RESULT_UNCERTAIN");
+    }
+    return { ok: true, customer: { id: String(customer.id), customerCode: customer.customer_code,
+      customerName: name, birthDate, notes, storeId: String(caller.storeId),
+      photoFileId: customer.profile_photo_file_id || "", facePersonId: customer.face_person_id || "",
+      customerStatus: customer.customer_status, customerProcessStatus: customer.customer_process_status } };
   }
 
   const { base64, buffer } = cleanImage(event.imageBase64);
@@ -8102,6 +8158,8 @@ exports.main = async (event = {}, context = {}) => {
     if (action === "resolveTeacherAttendanceLocation") return await resolveTeacherAttendanceLocation(event);
     if (action === "clockInTeacherAttendance") return await clockInTeacherAttendance(event);
     if (action === "getAttendancePhoto") return await getAttendancePhoto(event);
+    if (action === "getCustomerFaceProfile") return await customerFaceService().get(event);
+    if (action === "saveCustomerFacePhoto") return await customerFaceService().save(event);
     if (action === "registerCustomer") return await registerCustomer(event);
     if (action === "listActiveStoreCustomers") return await listActiveStoreCustomers(event);
     if (action === "queryTeamInactiveVerificationCustomers") return await teacherTeamReads().safeRead(async () => queryInactiveVerificationCustomers(event, await teacherTeamReads().context(event)));

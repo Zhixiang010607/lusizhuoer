@@ -82,14 +82,16 @@ Page({
     if (!this.data.store.id) return this.setData({ message: "请先选择本次建立客户的门店", error: true });
     const name = String(this.data.name || "").trim();
     if (!name || !this.data.birthDate) return this.setData({ message: "姓名和生日必须填写", error: true });
-    if (!this.data.consent) return this.setData({ message: "必须取得客户明确授权", error: true });
-    const capture = this.selectComponent("#customerCamera").getCapture();
-    if (!capture) return this.setData({ message: "必须完成现场拍照", error: true });
+    const camera = this.selectComponent("#customerCamera");
+    const capture = camera?.getCapture();
+    if (capture && !this.data.consent) return this.setData({ message: "拍照建档前必须取得客户明确授权", error: true });
     this._requestId = this._requestId || requestId();
     const clientRequestId = this._requestId;
-    this.setData({ busy: true, message: "正在检查现场照片尺寸…", error: false });
+    this.setData({ busy: true, message: capture ? "正在检查现场照片尺寸…" : "正在建立客户资料…", error: false });
     try {
-      const prepared = await prepareCustomerCapture(capture, { getCanvas: () => new Promise((resolve, reject) => {
+      let prepared;
+      if (capture) {
+      prepared = await prepareCustomerCapture(capture, { getCanvas: () => new Promise((resolve, reject) => {
         this.createSelectorQuery().select("#customerPhotoCanvas").fields({ node: true }).exec((result) => {
           if (result && result[0] && result[0].node) resolve(result[0].node);
           else reject(new Error("照片缩放组件未就绪，请退出小程序后重试（P04）"));
@@ -98,20 +100,21 @@ Page({
       this.setData({ message: "正在由服务端检测照片质量与活体…" });
       await callFace("validateCapture", { storeId: this.data.store.id, imageBase64: prepared.imageBase64 });
       this.setData({ message: "照片检测通过，正在建立人脸档案并写入客户资料…" });
+      }
       const result = await callFace("registerCustomer", {
         storeId: this.data.store.id, customerName: name, birthDate: this.data.birthDate,
-        notes: String(this.data.notes || "").trim(), consent: true,
-        imageBase64: prepared.imageBase64, clientRequestId
+        notes: String(this.data.notes || "").trim(), consent: Boolean(capture && this.data.consent),
+        ...(prepared ? { imageBase64: prepared.imageBase64 } : {}), clientRequestId
       });
       const savedCustomer = result.customer || {};
       const code = String(savedCustomer.customerCode || "").trim();
       const facePersonId = String(savedCustomer.facePersonId || "").trim();
       const photoFileId = String(savedCustomer.photoFileId || "").trim();
-      if (!code || !facePersonId || !photoFileId) {
+      if (!code || (capture && (!facePersonId || !photoFileId))) {
         throw new Error("服务端未读回客户编号、人脸标识和照片引用，禁止显示创建成功");
       }
-      this.selectComponent("#customerCamera").reset();
-      this.setData({ name: "", birthDate: "", notes: "", consent: false, message: "客户已完整建立，正在打开客户主页…", error: false });
+      camera?.reset();
+      this.setData({ name: "", birthDate: "", notes: "", consent: false, message: "客户已建立，正在打开客户主页…", error: false });
       this._requestId = "";
       wx.redirectTo({ url: `/pages/customer-detail/index?customerCode=${encodeURIComponent(code)}` });
     } catch (error) { this.setData({ message: error.message || "客户建立失败；不会显示半成品成功", error: true }); }

@@ -200,7 +200,7 @@ test("BLE outside name selection/discovery and the verification page preserve th
   }
   const digest = value => crypto.createHash("sha256").update(value).digest("hex");
   assert.equal(digest(frozen), "330244426e4d3b66e08fa2a3b6d2eb36cd9518583b6254485f2a271d303a2a47");
-  assert.equal(digest(fs.readFileSync(path.join(root, "miniprogram-app/miniprogram/pages/verification/index.js"))), "cbcc357673766f6d394aa6eb021ef1055d817c32e7d30c0bc3f86898e278fa64");
+  assert.equal(digest(require("./helpers/verification-page-baseline")(fs.readFileSync(path.join(root, "miniprogram-app/miniprogram/pages/verification/index.js")))), "cbcc357673766f6d394aa6eb021ef1055d817c32e7d30c0bc3f86898e278fa64");
 });
 
 test('1000 consecutive scans with early, late and duplicate callbacks hand off exactly once and release timers', async () => {

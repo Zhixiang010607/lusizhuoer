@@ -133,7 +133,7 @@ function mapMessages(rows) {
 
 Page({
   data: {
-    session: {}, canManageStatus: false, canEditNotes: false, canSendMessages: false, lookupMode: false,
+    session: {}, canManageStatus: false, canUpdatePhoto: false, canEditNotes: false, canSendMessages: false, lookupMode: false,
     customerCode: "", profile: null, balances: [], retailProductSummary: [],
     retailSummaryScrollable: false, retailSummaryViewportHeight: 68,
     recharges: [], refunds: [], verifications: [], experiences: [], productPurchases: [],
@@ -170,6 +170,11 @@ Page({
     });
     void this.load();
   },
+  onShow() { if (this._photoNeedsRefresh) { this._photoNeedsRefresh = false; void this.load(); } },
+  updatePhoto() {
+    if (!this.data.canUpdatePhoto) return;
+    wx.navigateTo({ url: `/pages/customer-face/index?customerCode=${encodeURIComponent(this.data.customerCode)}` });
+  },
   readPayload(payload) { return this._teacherLookup ? { ...payload, teacherLookup: this._teacherLookup } : payload; },
   lookupSuffix() { return this._teacherLookup ? `&teacherLookup=${encodeURIComponent(JSON.stringify(this._teacherLookup))}` : ""; },
   onUnload() {
@@ -188,7 +193,7 @@ Page({
     this._profileEpoch = epoch;
     this._historyState = freshHistoryState();
     this.setData({
-      loading: true, message: "", error: false, canEditNotes: false, canSendMessages: false,
+      loading: true, message: "", error: false, canUpdatePhoto: false, canEditNotes: false, canSendMessages: false,
       profile: null, balances: [], retailProductSummary: [], retailSummaryScrollable: false, retailSummaryViewportHeight: 68,
       recharges: [], refunds: [], verifications: [], experiences: [], productPurchases: [],
       visibleHistory: [], historyPage: 1, historyTotal: 0, historyTotalPages: 1, historyPageInput: "1", historyHasMore: false, historyLoading: false, historyScrollLeft: 0,
@@ -196,7 +201,6 @@ Page({
       notesEditing: false, notesChanged: false, notesMessage: "", notesError: false,
       statusMessage: "", statusError: false
     });
-    void this.loadPhoto();
     try {
       const result = await callFace("getCustomerProfile", this.readPayload({
         customerCode: this.data.customerCode,
@@ -216,6 +220,7 @@ Page({
       const notes = String(profile.notes || "");
       this.setData({
         profile,
+        canUpdatePhoto: result.permissions?.canUpdatePhoto === true,
         canEditNotes: result.permissions?.canEditNotes === true,
         canSendMessages: result.permissions?.canSendMessages === true,
         balances: mapBalances(result.balances),
@@ -227,6 +232,10 @@ Page({
         productPurchases: mapHistory(result.productPurchases, "PRODUCT_PURCHASE"),
         notes, originalNotes: notes
       });
+      if (profile.hasProfilePhoto === false) {
+        this._photoEpoch = Number(this._photoEpoch || 0) + 1;
+        this.setData({ photoUrl: "", photoLoading: false, photoMessage: "", photoError: false });
+      } else { void this.loadPhoto(); }
       this.syncHistory();
       void this.loadMessages({ reset: true });
     } catch (error) {

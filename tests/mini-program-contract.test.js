@@ -20,7 +20,7 @@ assert.ok(!(app.requiredPrivateInfos || []).includes("chooseMedia"), "chooseMedi
 const expectedPages = [
   "login", "password-reset", "company-intro", "project-intro", "home", "product-management", "product-create", "product-detail", "retail-product-management", "retail-product-create",
   "hq-directory", "hq-sms-settings", "store-create", "store-detail", "store-edit", "teacher-edit", "store-subaccounts", "store-subaccount-edit", "teacher-create", "teacher-detail", "teacher-face", "team-operations", "team-dashboard", "teacher-customers", "teacher-customer-query", "daily-report", "daily-report-tracking", "training-materials", "attendance", "work-calendar", "attendance-tracking", "reviews",
-  "customers", "inactive-customers", "low-balance-customers", "rating-analysis", "customer-detail", "customer-create", "recharge", "product-purchase", "product-purchase-detail", "verification", "records", "order-detail"
+  "customers", "inactive-customers", "low-balance-customers", "rating-analysis", "customer-detail", "customer-create", "customer-face", "recharge", "product-purchase", "product-purchase-detail", "verification", "records", "order-detail"
 ];
 assert.deepEqual(app.pages, [
   "pages/company-intro/index", "pages/login/index", "pages/password-reset/index", "pages/home/index",
@@ -36,7 +36,7 @@ assert.deepEqual([...registeredPages].sort(), [
   "the complete isolated mini-program page inventory must remain registered");
 assert.equal(new Set((app.subPackages || []).map(({ root: packageRoot }) => packageRoot)).size,
   (app.subPackages || []).length, "business subpackage roots must be unique");
-assert.equal((app.subPackages || []).length, 39,
+assert.equal((app.subPackages || []).length, 40,
   "project introductions, heavy authenticated pages, and the shared PDF font must stay outside the main package");
 for (const page of expectedPages) {
   assert.ok(registeredPages.includes(`pages/${page}/index`), `missing mini-program page ${page}`);
@@ -118,7 +118,7 @@ assert.match(home, /session\.role === 'teacher'.*EXPERIENCE/s);
 
 const customerCreate = read("pages", "customer-create", "index.js");
 assert.ok(customerCreate.indexOf('callFace("validateCapture"') < customerCreate.indexOf('callFace("registerCustomer"'));
-assert.match(customerCreate, /if \(!code \|\| !facePersonId \|\| !photoFileId\)/,
+assert.match(customerCreate, /if \(!code \|\| \(capture && \(!facePersonId \|\| !photoFileId\)\)\)/,
   "customer creation must require database readback proof for the code, face identity, and stored photo");
 
 const recharge = read("pages", "recharge", "index.js");

@@ -1,0 +1,49 @@
+{
+  "version": "0.3.85",
+  "baseVersion": "0.3.84",
+  "bleSha256": "0c23fdb81208f93853148a76e8ba44741afc83de594d4b2fee0fadab1df16a48",
+  "bleEntireFileUnchanged": true,
+  "normalFaceFinalizerUnchanged": true,
+  "customerPhotoOptional": true,
+  "customerPhotoAndFaceAtomicUpdate": true,
+  "customerPhotoImmutableReceipts": true,
+  "existingCustomerEditPermissionsPreserved": true,
+  "experienceNoPhotoDirectScan": true,
+  "deviceWorkingReceiptRequiredBeforeQuotaDeduction": true,
+  "normalMissingPhotoPrompt": true,
+  "allBusinessPickersUseSameFuzzyNameSearch": true,
+  "projectRenamePreservesIdConfigurationAndCommand": true,
+  "repositoryTests": {
+    "passed": 1046,
+    "failed": 0
+  },
+  "isolatedPostgresChecks": 27,
+  "productionTestBusinessWrites": 0,
+  "databaseMigration": {
+    "combinedSql": "database/cloudbase-console/105-107-apply.sql",
+    "applied": true,
+    "backupVerified": true,
+    "backupBaseTableCount": 52,
+    "postChangeReadiness": {
+      "receiptTable": true,
+      "immutableReceiptTrigger": true,
+      "serviceSelect": true,
+      "serviceInsert": true,
+      "noServiceUpdateDelete": true,
+      "anonDenied": true,
+      "authenticatedDenied": true,
+      "rlsEnabled": true,
+      "experienceWriter": true,
+      "experienceExecute": true,
+      "noPublicExperienceExecute": true
+    },
+    "concurrentBusinessChangesIndependentlyExplained": true
+  },
+  "cloudDeploymentVerified": false,
+  "cloudVersion": "v151",
+  "developmentUploadVerified": false,
+  "experienceVersionIndependentlyVerified": false,
+  "reviewSubmitted": false,
+  "formalReleaseVerified": false,
+  "realDeviceStartupVerified": false
+}

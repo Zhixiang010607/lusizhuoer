@@ -18,7 +18,7 @@
       <view wx:if="{{session.role === 'store' && store.id}}" class="business-context"><text>办理门店</text><text>{{store.name}}</text></view>
       <store-search wx:if="{{session.role === 'teacher'}}" stores="{{stores}}" selected-id="{{store.id || ''}}" loading="{{loadingStores}}" disabled="{{busy || locked}}" bindchange="selectStore"></store-search>
       <button wx:if="{{session.role === 'teacher' && !loadingStores && !stores.length}}" class="secondary" bindtap="loadTeacherStores">重试门店列表</button>
-      <customer-picker wx:if="{{store.id}}" store-id="{{store.id}}" bindconfirm="customerConfirmed" bindchange="customerChanged"></customer-picker>
+      <customer-picker wx:if="{{store.id}}" store-id="{{store.id}}" name-only-search="{{true}}" require-photo="{{false}}" bindconfirm="customerConfirmed" bindchange="customerChanged"></customer-picker>
       <text wx:else class="section-note">选择办理门店后即可确认客户</text>
     </view>
 

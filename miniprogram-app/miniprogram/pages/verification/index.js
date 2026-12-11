@@ -351,6 +351,7 @@ Page({
     this.syncReady();
   },
   async verifyFace() {
+    if (!this.data.experience && this.data.customer?.hasProfilePhoto === false) return this.setData({ faceMessage: "该客户尚未录入照片，请先在客户主页拍照补录，再办理正常核销。", faceError: true });
     if (this.data.verifying) return;
     const capture = this.selectComponent("#verificationCamera").getCapture();
     const unitCount = Number(this.data.unitCount);
@@ -403,7 +404,7 @@ Page({
       unitCountValid: countReady,
       teacherReady,
       ready: Boolean(this.data.store.id && this.data.customer && this.data.selectedProduct && teacherReady && countReady
-        && (this.data.supplement || (this.data.faceVerified && this.data.faceRequestId && this.data.faceEvidenceToken))
+        && (this.data.supplement || this.data.experience || (this.data.faceVerified && this.data.faceRequestId && this.data.faceEvidenceToken))
         && !this.data.locked && !this.data.qualificationActive)
     });
   },
@@ -424,7 +425,7 @@ Page({
     this.setData({ busy: true, message: "正在准备设备核销，本次尚未扣次。", error: false });
     try {
       const qualification = await callFace("createVerificationBleQualification", {
-        ...identity, faceRequestId: this.data.faceRequestId, faceEvidenceToken: this.data.faceEvidenceToken, clientRequestId: intent.clientRequestId
+        ...identity, ...(this.data.experience ? { experienceNoFace: true } : {}), faceRequestId: this.data.faceRequestId, faceEvidenceToken: this.data.faceEvidenceToken, clientRequestId: intent.clientRequestId
       });
       if (!qualification || typeof qualification !== "object") {
         throw Object.assign(new Error("设备资格返回为空，本次没有扣次。"), { code: "BLE_QUALIFICATION_INCOMPLETE" });
@@ -434,7 +435,7 @@ Page({
       }
       const validSeconds = Number(qualification.validSeconds || 0);
       if (!qualification.qualificationToken || !Number.isInteger(validSeconds) || validSeconds < 1 || validSeconds > 90
-        || !qualification.faceRequestId || String(qualification.faceRequestId) !== String(this.data.faceRequestId)
+        || (this.data.experience ? qualification.experienceNoFace !== true : (!qualification.faceRequestId || String(qualification.faceRequestId) !== String(this.data.faceRequestId)))
         || Number(qualification.unitCount) !== unitCount) {
         throw Object.assign(new Error("服务端没有返回完整的 BLE 核销资格，本次没有扣次。"), { code: "BLE_QUALIFICATION_INCOMPLETE" });
       }
@@ -567,7 +568,7 @@ Page({
     this.setData({
       qualification: null, qualificationActive: false, qualificationSeconds: 0,
       bleWindowVisible: false, bleRunning: false, bleAuthorizationSent: false,
-      message: "扫码已超时，本次没有扣次，请重新拍照验证。", error: true
+      message: (this.data.experience ? "扫码已超时，本次没有扣次，请重新开始体验核销。" : "扫码已超时，本次没有扣次，请重新拍照验证。"), error: true
     });
     this.resetFace();
   },
@@ -609,7 +610,7 @@ Page({
       return null;
     }
     if (!recovered?.found || !recovered.qualificationToken) {
-      throw Object.assign(new Error("服务端未找到本次设备资格，本次没有扣次，请重新拍照验证。"), { code: "BLE_QUALIFICATION_NOT_FOUND" });
+      throw Object.assign(new Error((this.data.experience ? "服务端未找到本次设备资格，本次没有扣次，请重新开始体验核销。" : "服务端未找到本次设备资格，本次没有扣次，请重新拍照验证。")), { code: "BLE_QUALIFICATION_NOT_FOUND" });
     }
     const authorizationStatus = String(recovered.authorizationStatus || "").toUpperCase();
     if (["EXPIRED", "FAILED"].includes(authorizationStatus)) {
@@ -624,7 +625,7 @@ Page({
         throw Object.assign(new Error("设备授权已经发出，但资格窗口已结束；正在恢复原设备结果，不能更换客户或重复核销。"), { code: "BLE_AUTHORIZATION_RECOVERY_REQUIRED" });
       }
       this.expireQualification();
-      throw Object.assign(new Error("90 秒设备资格已过期，本次没有扣次，请重新拍照验证。"), { code: "BLE_QUALIFICATION_EXPIRED" });
+      throw Object.assign(new Error((this.data.experience ? "90 秒设备资格已过期，本次没有扣次，请重新开始体验核销。" : "90 秒设备资格已过期，本次没有扣次，请重新拍照验证。")), { code: "BLE_QUALIFICATION_EXPIRED" });
     }
     if (String(recovered.qualificationToken) !== String(this.data.qualification?.qualificationToken || "")
       || String(recovered.faceRequestId || "") !== String(this.data.faceRequestId || "")
@@ -863,7 +864,7 @@ Page({
           bleErrorDetail: "",
           bleReceiveDiagnostic: "",
           message: hadTerminalAuthorization
-            ? "云端已确认上次设备授权失效且未生成核销工单、未扣次；旧锁已解除，请重新拍照并开始新一笔核销。"
+            ? (this.data.experience ? "云端已确认上次设备授权失效且未生成核销工单、未扣次；旧锁已解除，请重新开始体验核销。" : "云端已确认上次设备授权失效且未生成核销工单、未扣次；旧锁已解除，请重新拍照并开始新一笔核销。")
             : "上次仅完成人脸验证，尚未向设备授权、没有扣次，现已取消；可以重新选择客户。",
           error: false
         });

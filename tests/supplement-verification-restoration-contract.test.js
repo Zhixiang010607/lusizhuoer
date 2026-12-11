@@ -60,7 +60,7 @@ assert.match(hotfixMigration, /SUPPLEMENT_VERIFICATION_CREATE_V80/);
 assert.match(hotfixVerifySql, /supplement_qualified_identifiers/);
 assert.match(hotfixVerifySql, /supplement_service_role_only/);
 
-assert.match(face, /const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION \? "v14" : "v150"/);
+assert.match(face, /const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION \? "v14" : "v151"/);
 assert.match(face, /async function createSupplementVerificationApplication\(event\)/);
 assert.match(face, /caller\.role === "teacher"[\s\S]*requestedTeacherId !== String\(caller\.teacherId\)/);
 assert.match(face, /create_supplement_verification_application\(/);
@@ -85,8 +85,8 @@ assert.match(verificationJs, /if \(this\.data\.supplement\) return this\.submitS
 assert.match(verificationJs, /callFace\("createSupplementVerificationApplication"/);
 assert.match(verificationJs, /submission\.begin\("SUPPLEMENT"/);
 assert.match(verificationWxml, /wx:if="\{\{!supplement\}\}" class="card submit-card[\s\S]*<view wx:else class="card submit-card[\s\S]*提交总部审核/);
-assert.match(verificationWxml, /wx:if="\{\{!supplement\}\}"[\s\S]*camera-capture/,
-  "face capture must stay on normal/experience only");
+assert.match(verificationWxml, /wx:if="\{\{!supplement && !experience\}\}"[\s\S]*camera-capture/,
+  "face capture stays on normal only; supplement and experience do not require it");
 assert.match(verificationWxml, /wx:if="\{\{!supplement\}\}"[\s\S]*扫码并连接设备/,
   "BLE controls must stay on normal/experience only");
 assert.match(reviewsJs, /type === "verification" \? "VERIFICATION"/);

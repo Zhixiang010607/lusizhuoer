@@ -213,3 +213,8 @@
   .history-tabs button { flex-direction: row; gap: 6px; }
   .history-unit-total { font-size: 14px; }
 }
+
+.profile-top { flex-wrap: wrap; }
+.profile-top .profile-name { flex: 1 1 180rpx; min-width: 0; }
+.profile-top .customer-photo-action { margin: 0 0 0 auto; flex: none; width: auto; max-width: 100%; padding: 0 20rpx; height: 64rpx; min-height: 64rpx; line-height: 1; display: flex; align-items: center; justify-content: center; box-sizing: border-box; white-space: nowrap; }
+@media (min-width: 700px) { .profile-top .profile-name { flex-basis: 150px; } .profile-top .customer-photo-action { height: 36px; min-height: 36px; padding: 0 14px; font-size: 14px; } }

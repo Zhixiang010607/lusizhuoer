@@ -12,6 +12,7 @@
           <text class="profile-sub">{{profile.storeLabel}}</text>
           <text class="profile-sub">{{profile.birthDateLabel}}</text>
         </view>
+        <button wx:if="{{canUpdatePhoto}}" class="small-action customer-photo-action" bindtap="updatePhoto">{{profile.hasProfilePhoto ? '拍照替换' : '拍照补录'}}</button>
       </view>
       <view wx:if="{{photoMessage}}" class="section-message {{photoError ? 'error' : ''}}">{{photoMessage}}</view>
 

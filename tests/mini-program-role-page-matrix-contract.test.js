@@ -57,6 +57,7 @@ const ROLE_MATRIX = Object.freeze({
   "pages/records/index": ["hq", "store"],
   "pages/customer-detail/index": ["hq", "store", "teacher"],
   "pages/order-detail/index": ["hq", "store", "teacher"],
+  "pages/customer-face/index": ["hq", "store", "teacher"],
   "pages/customer-create/index": ["store", "teacher"],
   "pages/recharge/index": ["store", "teacher"],
   "pages/product-purchase/index": ["store", "teacher"],

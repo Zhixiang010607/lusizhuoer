@@ -1,5 +1,5 @@
 <view class="page">
-  <view class="page-heading"><text class="eyebrow">现场建档</text><text class="title">建立客户</text><text class="subtitle">{{store.id ? '当前门店：' + store.name + '。照片、资料、人脸档案必须由服务端整体成功。' : '请在客户资料中选择本次建立客户的门店。'}}</text></view>
+  <view class="page-heading"><text class="eyebrow">现场建档</text><text class="title">建立客户</text><text class="subtitle">{{store.id ? '当前门店：' + store.name + '。可先填写姓名和生日，照片以后补录。' : '请在客户资料中选择本次建立客户的门店。'}}</text></view>
   <view class="create-workspace">
   <view class="card create-details-card">
     <view class="card-title"><text>客户资料</text><text class="badge">{{store.id ? '当前门店' : '先选门店'}}</text></view>
@@ -11,12 +11,12 @@
     <label class="field"><text class="field-label">客户备注（可选）</text><textarea class="textarea" maxlength="500" value="{{notes}}" bindinput="inputNotes" disabled="{{!store.id || busy}}" placeholder="最多 500 字"></textarea></label>
   </view>
   <view class="card create-photo-card {{store.id ? '' : 'disabled-card'}}">
-    <view class="card-title"><text>拍摄客户照片</text><text class="badge">现场拍摄</text></view>
+    <view class="card-title"><text>客户照片（可选）</text><text class="badge">可后补</text></view>
     <camera-capture wx:if="{{store.id}}" id="customerCamera" title="客户建档照片" bindchange="captureChanged"></camera-capture>
     <text wx:else class="section-note">选择办理门店后即可拍摄客户照片</text>
-    <label class="consent"><checkbox checked="{{consent}}" bindtap="toggleConsent" color="#a98243" /><text>我已取得客户明确授权：采集并绑定其人脸信息，仅用于本人核销身份验证与业务安全。</text></label>
+    <label wx:if="{{captureReady}}" class="consent"><checkbox checked="{{consent}}" bindtap="toggleConsent" color="#a98243" /><text>我已取得客户明确授权：采集并绑定其人脸信息，仅用于本人核销身份验证与业务安全。</text></label>
   </view>
-  <button class="primary submit create-submit" bindtap="submit" loading="{{busy}}" disabled="{{busy || !store.id || !captureReady || !consent}}">验证照片并建立客户</button>
+  <button class="primary submit create-submit" bindtap="submit" loading="{{busy}}" disabled="{{busy || !store.id || (captureReady && !consent)}}">建立客户</button>
   </view>
   <view wx:if="{{message}}" class="message {{error ? 'error' : 'success'}}">{{message}}</view>
   <canvas type="2d" id="customerPhotoCanvas" class="customer-photo-canvas" aria-hidden="true"></canvas>

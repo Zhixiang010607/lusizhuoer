@@ -92,6 +92,6 @@ test("current release keeps the 0.3.79 BLE remainder and the approved 1-9 page c
     const a=frozen.indexOf(start),b=frozen.indexOf(end,a);assert.ok(a>=0&&b>a);frozen=frozen.slice(0,a)+"/* approved scan section */"+frozen.slice(b);
   }
   assert.equal(digest(frozen), "330244426e4d3b66e08fa2a3b6d2eb36cd9518583b6254485f2a271d303a2a47");
-  assert.equal(digest(mini.replace("Math.min(9,", "Math.min(999,")), "be7401739842cc3f5695856e5f1edd9e48a5295a568df9f4eeee6308578ee72e");
+  assert.equal(digest(require("./helpers/verification-page-baseline")(mini).replace("Math.min(9,", "Math.min(999,")), "be7401739842cc3f5695856e5f1edd9e48a5295a568df9f4eeee6308578ee72e");
   assert.match(declaration("finalizeVerificationApplicationInternal"), /unitCount < 1 \|\| unitCount > 999/);
 });

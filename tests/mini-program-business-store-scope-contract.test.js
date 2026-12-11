@@ -333,7 +333,7 @@ test("store-scoped controls stay disabled until the embedded store and customer 
   assert.match(purchase, /<textarea[^>]*disabled="\{\{!customer\}\}"[^>]*placeholder="\{\{customer \?/,
     "product-purchase notes must be disabled before a customer is confirmed");
 
-  assert.match(verification, /<camera-capture wx:if="\{\{customer && selectedProduct && teacherReady && unitCountValid && !qualificationActive\}\}"/,
+  assert.match(verification, /<camera-capture wx:elif="\{\{customer && selectedProduct && teacherReady && unitCountValid && !qualificationActive\}\}"/,
     "verification camera access must wait for the complete scoped selection while allowing a store to omit the teacher");
   assert.match(verification, /<textarea[^>]*disabled="\{\{qualificationActive \|\| !customer\}\}"[^>]*placeholder="\{\{customer \?/,
     "verification notes must be disabled before a customer is confirmed");

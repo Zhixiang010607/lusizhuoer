@@ -1,0 +1,19 @@
+<view class="page">
+  <view class="face-heading"><text class="title">客户照片</text><button class="secondary back" bindtap="back" disabled="{{busy}}">返回</button></view>
+  <view class="card">
+    <view class="card-title"><text>{{customerName || '正在读取客户…'}}</text><text class="badge">{{hasProfilePhoto ? '替换照片' : '补录照片'}}</text></view>
+    <text class="section-note">拍摄客户本人正脸；保存成功后使用新照片进行核销人脸验证。</text>
+    <view wx:if="{{profileLoaded && (!pending || captureReady)}}" class="photo-editor">
+      <camera-capture id="customerFaceCamera" title="客户照片" photo-only="{{true}}" bindchange="captureChanged"></camera-capture>
+      <view wx:if="{{busy}}" class="photo-mask"></view>
+    </view>
+    <checkbox-group wx:if="{{captureReady}}" bindchange="consentChanged"><label class="consent"><checkbox value="consent" checked="{{consent}}" disabled="{{busy}}" color="#a98243" /><text>已取得客户明确授权，采集并保存其照片和人脸信息，用于本人核销身份验证。</text></label></checkbox-group>
+    <view class="face-actions">
+      <button wx:if="{{captureReady}}" class="primary" bindtap="save" loading="{{busy}}" disabled="{{busy || loading || !consent}}">{{pending ? '重试保存' : '保存照片'}}</button>
+      <button wx:if="{{pending || error}}" class="secondary" bindtap="load" disabled="{{busy || loading}}" loading="{{loading}}">重新核对</button>
+      <button wx:if="{{pending && !captureReady}}" class="secondary" bindtap="restart" disabled="{{busy || loading}}">重新拍摄</button>
+    </view>
+    <view wx:if="{{message}}" class="message {{error ? 'error' : 'success'}}">{{message}}</view>
+  </view>
+  <canvas type="2d" id="customerPhotoCanvas" class="customer-photo-canvas" aria-hidden="true"></canvas>
+</view>

@@ -1,6 +1,14 @@
+# 本轮 v151：客户照片可选建档、主页拍照更新与免拍照体验
+
+当前版本：`v151`；交付包`faceRecognition-v151.zip`。先通过完整备份门禁执行105—107组合迁移并独立验收，再原地部署本函数、核验health与回下载源码，最后上传0.3.85。仅新增客户照片可选建档及拍照同步更新人脸；正常核销继续刷脸；体验改为免拍照直接取得90秒扫码资格，沿用BLE与一次性授权，状态2回执后调用107独立事务扣老师额度并落单，历史带脸体验兼容。当前五个云函数中仅本函数更新；staffAccount v112、teacherCreate v11、verificationPhoto v15/shared v14、customerRating v11保持。历史v150等章节仅供追溯，不据此重跑旧迁移。
+
+无照片仅写姓名、生日等资料，不调用人脸和存储；有照片仍先校验授权、质量和活体。`getCustomerFaceProfile`／`saveCustomerFacePhoto`复用客户备注编辑权限；无关系老师的精确查询只读权不授予更新。新照片和新PersonId原子切换，旧文件与旧人员库身份保留；105不可变回执记录旧／新引用，重复提交和数据库超时先回读同一请求，不删除不确定已提交资源。客户主页照片随新图更新，历史工单引用不重写。
+
+ZIP根目录在原八文件基础上必须包含`customer-face.js`，不要嵌套目录。
+
 # 本轮 v150：核销工单机器编号只读查询
 
-新增`getVerificationMachineInfo`，核对原有角色／门店／老师客户查询权限及精确工单ID和工单号，只返回与正常／体验核销成功关联的FINALIZED授权完整机器编号；历史无关联返回空值，补录不猜测机器。只增加读取，不修改蓝牙、刷脸、签发授权、次数预留／扣减或落单。无需SQL；先原地部署本函数并核验health及回下载代码，再上传0.3.83开发版。staffAccount v112、teacherCreate v11、verificationPhoto v15/shared v14、customerRating v11均不重传，运行配置保持。当前上传包`faceRecognition-v150.zip`，当前版本：`v150`。
+新增`getVerificationMachineInfo`，核对原有角色／门店／老师客户查询权限及精确工单ID和工单号，只返回与正常／体验核销成功关联的FINALIZED授权完整机器编号；历史无关联返回空值，补录不猜测机器。只增加读取，不修改蓝牙、刷脸、签发授权、次数预留／扣减或落单。无需SQL；先原地部署本函数并核验health及回下载代码，再上传0.3.83开发版。staffAccount v112、teacherCreate v11、verificationPhoto v15/shared v14、customerRating v11均不重传，运行配置保持。当前上传包`faceRecognition-v150.zip`，历史版本：`v150`。
 
 # faceRecognition 云函数
 
@@ -21,7 +29,7 @@
 
 该函数仅在 CloudBase 后端运行，用于门店与老师共享的客户建档、照片质量检测、私有照片留存、人脸人员库录入、1:1 核验和业务数据接口。总部只保留查询、审核、管理与已有记录读取，不能新建客户或业务工单。客户不需要提供身份证。核销单照片的列表、原图、导出及三个补充照片位上传已拆到独立的 `verificationPhoto v14`；当前静态前端不再把这些照片动作发给本函数。
 
-当前版本：`v150`
+历史版本：`v150`
 
 本版只读导出：客户、充值／退费、核销查询支持 exportAll=true；保持原登录身份、门店条件、状态和时间筛选，一条 SQL 最多读取1001条，超过1000条拒绝导出，不分页拼接。无 SQL、无工单写入或审核状态机变更。
 
@@ -233,7 +241,7 @@ v99 的 `recoverBusinessSubmission` 仅允许原提交账号、原门店按同�
 
 ## 部署
 
-上传包文件名必须为 `faceRecognition-v150.zip`。把本目录中的 `index.js`、`teacher-team.js`、`teacher-customer-lookup.js`、`package.json`、`README.md`、`attendance-photo.js`、`attendance-glyphs.json` 和 `attendance-glyphs-LICENSE.txt` 放在 ZIP 根目录；不要再套一层目录。函数入口为 `index.main`，部署时安装 `package.json` 依赖。交付前必须回读 ZIP 根目录的 README 与运行时代码，确认两者均为 `v150`。
+历史v150上传包文件名为 `faceRecognition-v150.zip`。把本目录中的 `index.js`、`teacher-team.js`、`teacher-customer-lookup.js`、`package.json`、`README.md`、`attendance-photo.js`、`attendance-glyphs.json` 和 `attendance-glyphs-LICENSE.txt` 放在 ZIP 根目录；不要再套一层目录。函数入口为 `index.main`，部署时安装 `package.json` 依赖。交付前必须回读 ZIP 根目录的 README 与运行时代码，当时确认两者均为 `v150`。
 
 在 `faceRecognition` 的触发器配置编辑器中填写以下完整配置。CloudBase 只接受顶层 `triggers` 数组；不要在这里填写业务事件、`action` 或 `cleanupToken`：
 
