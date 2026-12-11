@@ -1,0 +1,19 @@
+{
+  "function": "faceRecognition",
+  "version": "v151",
+  "artifact": "deployments/faceRecognition-v151.zip",
+  "sha256": "79596cd6e5c78a724dcd1c2c7b2a0e86b66092f0157ec7958da76279c04163ef",
+  "rootSourceFiles": [
+    "index.js",
+    "customer-face.js",
+    "teacher-team.js",
+    "teacher-customer-lookup.js",
+    "package.json",
+    "README.md",
+    "attendance-photo.js",
+    "attendance-glyphs.json",
+    "attendance-glyphs-LICENSE.txt"
+  ],
+  "zipRootRuntimeReadmePackageAgree": true,
+  "deploymentVerified": false
+}
