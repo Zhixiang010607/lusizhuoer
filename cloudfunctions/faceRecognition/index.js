@@ -7,7 +7,7 @@ const https = require("https");
 const { parseTeacherLookup, lookupCustomerCondition } = require("./teacher-customer-lookup");
 
 const PHOTO_ONLY_FUNCTION = String(process.env.VERIFICATION_PHOTO_ONLY_FUNCTION || "").trim() === "1";
-const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v149";
+const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v150";
 const OPERATIONAL_EXPORT_MAX_ROWS = 1000;
 const CLEANUP_TIMER_TRIGGER_NAME = PHOTO_ONLY_FUNCTION
   ? "cleanup-verification-photo-uploads-hourly"
@@ -1422,6 +1422,25 @@ async function verificationPhotoContext(event, options = {}) {
     && String(record.submitted_by_account_id) === String(caller.staffId)
     && databaseBoolean(record.within_edit_window);
   return { caller, record, verificationId, canEdit };
+}
+
+async function getVerificationMachineInfo(event) {
+  // Reuse the existing exact-record read boundary; never accept a device ID from the client.
+  const { record, verificationId } = await verificationPhotoContext(event, { allowTeacherLookupRead: true });
+  const recordCode = String(event.recordCode || "").trim().toUpperCase();
+  if (!recordCode || recordCode !== String(record.verification_code || "").trim().toUpperCase()) {
+    fail("工单编号与机器编号查询不一致。", "VERIFICATION_RECORD_MISMATCH");
+  }
+  const response = { ok: true, recordId: String(verificationId), recordCode, machineNumber: "" };
+  if (!["NORMAL", "EXPERIENCE"].includes(String(record.verification_type))) return response;
+  const rows = await executeSql(
+    `SELECT device_id
+       FROM public.verification_ble_authorizations
+      WHERE verification_id = ${verificationId}::bigint
+        AND authorization_status = 'FINALIZED'
+      LIMIT 1`
+  );
+  return { ...response, machineNumber: String(rows[0]?.device_id || "").trim() };
 }
 
 function teacherBusinessAttributionSourceCondition(alias, recordFamily) {
@@ -8099,6 +8118,7 @@ exports.main = async (event = {}, context = {}) => {
     if (action === "queryTeacherCustomers") return await queryTeacherCustomers(event);
     if (action === "getTeacherLookupProductPurchase") return await getTeacherLookupProductPurchase(event);
     if (action === "getTeacherWorkspace") return await getTeacherWorkspace(event);
+    if (action === "getVerificationMachineInfo") return await getVerificationMachineInfo(event);
     if (action === "getHqTeacherWorkspace") return await getHqTeacherWorkspace(event);
     if (action === "getTeacherBusinessCustomers") return await getTeacherBusinessCustomers(event);
     if (action === "listActiveTeachers") return await listActiveTeachers(event);

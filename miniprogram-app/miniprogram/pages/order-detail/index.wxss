@@ -153,3 +153,11 @@
 .slot-placeholder > text { min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
 
 @media (max-width: 699px) { .detail-grid .detail-time { grid-column: 1 / -1; } }
+
+/* Normal and experience orders share the last row between time and machine. */
+.detail-grid-machine .detail-time { grid-column: auto; }
+.detail-grid .machine-number { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+@media (min-width: 700px) {
+  .detail-grid.detail-grid-machine { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .detail-grid .machine-number { font-size: 14px; }
+}

@@ -1401,3 +1401,53 @@ test("a late rating denial cannot overwrite another order's rating state", async
   assert.equal(page.data.ratingLoading, false);
   assert.equal(page.data.ratingError, "");
 });
+
+test('machine number is read for the exact order for each existing detail role', async () => {
+  for (const role of ['hq', 'store', 'teacher']) {
+    const calls = [];
+    const {page: definition} = loadHelpers({callFace: async (action, payload) => {
+      calls.push({action, payload});
+      return {recordId: '42', recordCode: 'VX-EXAMPLE', machineNumber: 'LA112233445566'};
+    }});
+    const p = pageInstance(definition, {session: {role}, baseType: 'VERIFICATION', order: {id: '42', recordCode: 'VX-EXAMPLE'}});
+    await p.loadMachineInfo();
+    assert.equal(p.data.machineNumber, 'LA112233445566');
+    assert.equal(calls[0].action, 'getVerificationMachineInfo');
+    assert.equal(calls[0].payload.recordId, '42');
+    assert.equal(calls[0].payload.recordCode, 'VX-EXAMPLE');
+    assert.equal(p.data.machineError, false);
+  }
+});
+
+test('machine number errors stay distinct from missing history and can be retried', async () => {
+  let fail = true;
+  const {page: definition} = loadHelpers({callFace: async () => {
+    if (fail) throw Error('unavailable');
+    return {recordId: '42', recordCode: 'VX-EXAMPLE', machineNumber: ''};
+  }});
+  const p = pageInstance(definition, {baseType: 'VERIFICATION', order: {id: '42', recordCode: 'VX-EXAMPLE'}});
+  await p.loadMachineInfo(); assert.equal(p.data.machineError, true);
+  fail = false; await p.loadMachineInfo();
+  assert.equal(p.data.machineError, false); assert.equal(p.data.machineNumber, '');
+});
+
+test('machine number rejects mismatched and late order responses without affecting order facts', async () => {
+  let resolve;
+  const {page: definition} = loadHelpers({callFace: () => new Promise(r => {resolve = r;})});
+  const p = pageInstance(definition, {baseType: 'VERIFICATION', order: {id: '42', recordCode: 'VX-EXAMPLE'}});
+  const flight = p.loadMachineInfo(); p.data.order = {id: '43', recordCode: 'VX-NEXT'};
+  resolve({recordId: '42', recordCode: 'VX-EXAMPLE', machineNumber: 'OLD'}); await flight;
+  assert.equal(p.data.machineNumber, ''); assert.equal(p.data.order.id, '43');
+  p.data.machineLoading = false;
+  const next = p.loadMachineInfo(); resolve({recordId: '44', recordCode: 'VX-WRONG', machineNumber: 'WRONG'}); await next;
+  assert.equal(p.data.machineError, true); assert.equal(p.data.machineNumber, '');
+});
+
+test('supplement and recharge detail do not request a machine number', async () => {
+  let calls = 0;
+  const {page: definition} = loadHelpers({callFace: () => {calls++;}});
+  for (const data of [{baseType: 'RECHARGE'}, {baseType: 'VERIFICATION', isSupplement: true}]) {
+    await pageInstance(definition, {...data, order: {id: '42', recordCode: 'EXAMPLE'}}).loadMachineInfo();
+  }
+  assert.equal(calls, 0);
+});

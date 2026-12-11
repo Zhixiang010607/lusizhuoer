@@ -12,10 +12,11 @@
 
     <view class="card detail-card">
       <view class="card-title"><text>{{noun}}信息</text><text class="badge">数据库原单</text></view>
-      <view class="detail-grid {{baseType === 'VERIFICATION' ? 'detail-grid-three' : 'detail-grid-reviewed'}}">
+      <view class="detail-grid {{baseType === 'VERIFICATION' ? 'detail-grid-three' : 'detail-grid-reviewed'}} {{baseType === 'VERIFICATION' && !isSupplement ? 'detail-grid-machine' : ''}}">
         <view><text>工单类型</text><text class="detail-value">{{order.typeLabel}}</text></view>
         <view><text>次数</text><text class="detail-value">{{order.unitCount}} 次</text></view>
         <view class="detail-time"><text>提交时间</text><text class="detail-value">{{order.submittedAt}}</text></view>
+        <view wx:if="{{baseType === 'VERIFICATION' && !isSupplement}}" class="detail-machine" bindtap="retryMachineInfo"><text>机器编号</text><text class="detail-value machine-number" selectable>{{machineLoading ? '读取中…' : (machineError ? '点击重新读取' : (machineNumber || '未留存'))}}</text></view>
         <view wx:if="{{baseType === 'RECHARGE'}}" class="detail-time"><text>审核时间</text><text class="detail-value">{{order.reviewedAt}}</text></view>
       </view>
     </view>

@@ -1,0 +1,13 @@
+{
+  "function": "faceRecognition",
+  "version": "v150",
+  "environment": "rusizhuoer-d9gbcsgym07651694",
+  "healthVerified": true,
+  "downloadedRootFilesMatched": 8,
+  "protectedConfigurationUnchanged": true,
+  "zipSha256": "3cabef853d5d2ffcd2e2c1c81c9e09e46e3a869180ca1bbd12613ff556778175",
+  "machineLookupReadOnly": true,
+  "existingVerificationCodePreserved": true,
+  "productionDatabaseWrites": 0,
+  "sqlRequired": false
+}

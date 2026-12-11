@@ -1,0 +1,129 @@
+{
+  "version": "0.3.83",
+  "baseVersion": "0.3.82",
+  "sourceCommit": null,
+  "baselineTag": "baseline/0.3.79-20261211-complete",
+  "normalAndExperienceMachineNumber": true,
+  "machineNumberFromFinalizedOrderAuthorization": true,
+  "existingRecordPermissionsPreserved": true,
+  "legacyMissingAndReadErrorDistinct": true,
+  "timeAndMachineEqualWidth": true,
+  "bleSha256": "53d399d9b00dbd1465ce5a4196d9a3ca1fff7d9acba33a7e1490ab17883f4ff8",
+  "bleMatchesOriginal0379": true,
+  "existingCloudCodeUnchangedExceptAdditiveRead": true,
+  "verificationPageJsUnchanged": true,
+  "orderReceiptUnchanged": true,
+  "repositoryTests": {
+    "passed": 991,
+    "failed": 0
+  },
+  "cloudDeployment": {
+    "function": "faceRecognition",
+    "version": "v150",
+    "healthVerified": true,
+    "rootSourceFilesMatched": 8,
+    "protectedConfigurationUnchanged": true,
+    "receipt": "deployments/faceRecognition-v150-verification.json"
+  },
+  "productionDatabaseWrites": 0,
+  "sqlRequired": false,
+  "webPublished": false,
+  "developmentUploadVerified": false,
+  "experienceVersionIndependentlyVerified": false,
+  "reviewSubmitted": false,
+  "formalReleaseVerified": false,
+  "status": "cloud and native checks verified; pending development upload",
+  "nativeProfileCount": 9,
+  "nativeSimulatorChecks": [
+    {
+      "profile": "1024x1366",
+      "sdk": "3.18.1",
+      "normalAndExperience": true,
+      "timeAndMachineEqualWidth": true,
+      "fullMachineNumberVisible": true,
+      "legacyMissingAndReadErrorDistinct": "covered by runtime tests",
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "1024x768",
+      "sdk": "3.18.1",
+      "normalAndExperience": true,
+      "timeAndMachineEqualWidth": true,
+      "fullMachineNumberVisible": true,
+      "legacyMissingAndReadErrorDistinct": "covered by runtime tests",
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "1112x834",
+      "sdk": "3.18.1",
+      "normalAndExperience": true,
+      "timeAndMachineEqualWidth": true,
+      "fullMachineNumberVisible": true,
+      "legacyMissingAndReadErrorDistinct": "covered by runtime tests",
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "1366x1024",
+      "sdk": "3.18.1",
+      "normalAndExperience": true,
+      "timeAndMachineEqualWidth": true,
+      "fullMachineNumberVisible": true,
+      "legacyMissingAndReadErrorDistinct": "covered by runtime tests",
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "320x568",
+      "sdk": "3.18.1",
+      "normalAndExperience": true,
+      "timeAndMachineEqualWidth": true,
+      "fullMachineNumberVisible": true,
+      "legacyMissingAndReadErrorDistinct": "covered by runtime tests",
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "390x844",
+      "sdk": "3.18.1",
+      "normalAndExperience": true,
+      "timeAndMachineEqualWidth": true,
+      "fullMachineNumberVisible": true,
+      "legacyMissingAndReadErrorDistinct": "native verified",
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "430x932",
+      "sdk": "3.18.1",
+      "normalAndExperience": true,
+      "timeAndMachineEqualWidth": true,
+      "fullMachineNumberVisible": true,
+      "legacyMissingAndReadErrorDistinct": "covered by runtime tests",
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "768x1024",
+      "sdk": "3.18.1",
+      "normalAndExperience": true,
+      "timeAndMachineEqualWidth": true,
+      "fullMachineNumberVisible": true,
+      "legacyMissingAndReadErrorDistinct": "covered by runtime tests",
+      "productionCalls": 0,
+      "productionWrites": 0
+    },
+    {
+      "profile": "834x1112",
+      "sdk": "3.18.1",
+      "normalAndExperience": true,
+      "timeAndMachineEqualWidth": true,
+      "fullMachineNumberVisible": true,
+      "legacyMissingAndReadErrorDistinct": "covered by runtime tests",
+      "productionCalls": 0,
+      "productionWrites": 0
+    }
+  ]
+}
