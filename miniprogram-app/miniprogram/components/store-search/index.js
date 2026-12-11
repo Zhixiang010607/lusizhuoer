@@ -24,7 +24,7 @@ Component({
       this.filter();
     },
     filter() {
-      const keyword = String(this.data.keyword || "").trim().toLowerCase();
+      const keyword = this.data.compact && !this._editing ? "" : String(this.data.keyword || "").trim().toLowerCase();
       const matches = (this.data.stores || []).map((store, index) => {
         const name = String(store.name || ""), at = name.toLowerCase().indexOf(keyword);
         return { id: String(store.id || ""), name, value: index + 1,

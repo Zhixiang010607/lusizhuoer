@@ -113,3 +113,13 @@ test("automatic teacher and store bindings are hidden without changing manual se
     assert.match(markup, /bindchange="selectTeacher"/);
   }
 });
+
+test("a query store dropdown initially shows all options even when all stores is selected", () => {
+  let definition;
+  vm.runInNewContext(fs.readFileSync(path.join(mini, "components/store-search/index.js"), "utf8"), { Component: value => definition = value });
+  const c = Object.assign({ data: { ...definition.data, compact: true, stores: [{id:"ALL",name:"全部门店"},{id:"7",name:"示例门店"}], selectedId:"ALL" },
+    setData(patch) { Object.assign(this.data, patch); }, triggerEvent() {}
+  }, definition.methods);
+  c.sync(); c.focus(); assert.equal(c.data.matches.length, 2);
+  c.input({detail:{value:"示例"}}); assert.equal(c.data.matches.length, 1); assert.equal(c.data.matches[0].id, "7");
+});
