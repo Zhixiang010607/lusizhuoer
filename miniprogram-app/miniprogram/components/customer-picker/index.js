@@ -57,6 +57,7 @@ Component({
     },
     detached() {
       this._detached = true;
+      this.cancelNameSearch();
       this._customerListPromise = null;
       this._customerListStoreId = "";
       this._customerListRequestEpoch = (this._customerListRequestEpoch || 0) + 1;
@@ -65,6 +66,7 @@ Component({
     }
   },
   methods: {
+    cancelNameSearch() { if (this._nameSearchTimer != null) clearTimeout(this._nameSearchTimer); this._nameSearchTimer = null; },
     scheduleReload() {
       if (this._reloadScheduled || this._detached) return;
       this._reloadScheduled = true;
@@ -78,6 +80,7 @@ Component({
       this._photoRetryCount = 0;
     },
     async reload() {
+      this.cancelNameSearch();
       const storeId = String(this.properties.storeId || "");
       if (storeId && this.data.mode === "select" && this._customerListPromise && this._customerListStoreId === storeId) {
         return this._customerListPromise;
@@ -200,6 +203,7 @@ Component({
         && this.data.mode === "select";
     },
     changeMode(event) {
+      this.cancelNameSearch();
       const mode = String(event.currentTarget.dataset.mode || "");
       if (!['select', 'manual'].includes(mode) || mode === this.data.mode) return;
       this._customerListRequestEpoch = (this._customerListRequestEpoch || 0) + 1;
@@ -219,11 +223,15 @@ Component({
       return undefined;
     },
     inputName(event) {
+      this.cancelNameSearch();
       this._manualSearchRequestEpoch = (this._manualSearchRequestEpoch || 0) + 1;
       this._candidateRequestEpoch = (this._candidateRequestEpoch || 0) + 1;
       this.resetPhotoRetry();
       this.setData({ loading: false, manualName: event.detail.value, duplicateMatches: [], nameSearchCursor: null, nameSearchHasMore: false, candidate: null, photoUrl: "", photoReady: false, photoLoading: false, message: "", error: false });
       this.triggerEvent("change", { customer: null });
+      if (this.properties.nameOnlySearch && this.data.mode === "manual" && String(event.detail.value || "").trim()) {
+        this._nameSearchTimer = setTimeout(() => { this._nameSearchTimer = null; if (!this._detached) void this.manualSearch(); }, 250);
+      }
     },
     inputBirthday(event) {
       this._manualSearchRequestEpoch = (this._manualSearchRequestEpoch || 0) + 1;
@@ -252,6 +260,7 @@ Component({
       }
     },
     async manualSearch(append = false) {
+      this.cancelNameSearch();
       append = append === true;
       const fuzzy = this.properties.nameOnlySearch === true;
       if (append && (this.data.loading || !this.data.nameSearchHasMore)) return;
@@ -288,7 +297,7 @@ Component({
           if (hasMore) this._nameSearchCursors.add(key);
           if (fuzzy) {
             this.setData({ nameSearchCursor: nextCursor, nameSearchHasMore: hasMore });
-            if (hasMore || matches.length !== 1 || append) {
+            {
               this.setData({ duplicateMatches: matches, message: matches.length ? `已找到 ${matches.length} 位匹配客户，请选择${hasMore ? '；可继续加载' : ''}` : "未找到当前门店的活跃客户", error: false });
               return;
             }

@@ -26,16 +26,22 @@
 .duplicate-option text:first-child { font-weight: 850; }
 .duplicate-option text:last-child { color: #74695c; }
 .candidate { display: flex; gap: 18rpx; margin-top: 18rpx; padding: 18rpx; background: #fff; border: 1rpx solid #dfcfb4; border-radius: 16rpx; }
-.customer-photo { width: 128rpx; height: 156rpx; flex: none; background: #eee4d6; border-radius: 14rpx; }
-.photo-placeholder { display: flex; align-items: center; justify-content: center; color: #8a7d6d; font-size: 24rpx; text-align: center; }
-.candidate-info { display: flex; min-width: 0; flex-direction: column; justify-content: center; gap: 8rpx; color: #7c7062; font-size: 24rpx; }
-.candidate-name { color: #302a22; font-size: 30rpx; font-weight: 800; }
+.customer-photo { position: relative; width: 128rpx; height: 156rpx; flex: none; overflow: hidden; background: #eee4d6; border-radius: 14rpx; }
+.customer-photo-image { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.customer-photo-image.ready { opacity: 1; }
+.photo-placeholder { position: absolute; inset: 0; padding: 8rpx; box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: #8a7d6d; font-size: 24rpx; text-align: center; }
+.candidate-info { display: flex; flex: 1; min-width: 0; flex-direction: column; justify-content: center; gap: 8rpx; color: #7c7062; font-size: 24rpx; }
+.candidate-heading { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10rpx; }
+.candidate-info > text { overflow-wrap: anywhere; }
+.candidate-name { min-width: 0; flex: 1 0 60rpx; overflow-wrap: anywhere; color: #302a22; font-size: 30rpx; font-weight: 800; }
 .confirm { height: 82rpx; min-height: 82rpx; display: flex; align-items: center; justify-content: center; margin-top: 14rpx; padding: 0 24rpx; color: #fffdf8; background: #6f532e; border-radius: 14rpx; font-size: 26rpx; font-weight: 800; line-height: 1; text-align: center; }
 .confirm[disabled] { color: #9b9082; background: #e7ddce; }
 .picker-message { display: block; margin-top: 13rpx; color: #675b4b; font-size: 24rpx; line-height: 1.45; }
 .picker-message.error { color: #a1322d; }
 .list-retry { min-height: 68rpx; display: flex; align-items: center; justify-content: center; margin: 12rpx 0 0; color: #74592d; background: #f4e7d0; border-radius: 14rpx; font-size: 24rpx; font-weight: 750; line-height: 1; }
-.retry { margin-top: 12rpx; color: #74592d; background: #f4e7d0; border-radius: 14rpx; font-size: 24rpx; }
+.candidate-heading .retry { flex: none; width: 136rpx; height: 56rpx; min-height: 56rpx; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0 8rpx; box-sizing: border-box; color: #74592d; background: #f4e7d0; border-radius: 10rpx; font-size: 24rpx; line-height: 1; white-space: nowrap; }
+.retry::after { border: 0; }
+.retry[disabled] { color: #9b9082; opacity: 1; }
 
 @media (min-width: 700px) {
   .picker-card { padding: 16px; border-width: 1px; border-radius: 16px; }
@@ -64,7 +70,8 @@
   .confirm { width: min(360px, 100%); height: 48px; min-height: 48px; margin: 12px auto 0; padding: 0 18px; border-radius: 11px; font-size: 16px; }
   .picker-message { margin-top: 10px; font-size: 14px; }
   .list-retry { width: min(260px, 100%); min-height: 44px; margin: 10px auto 0; border-radius: 10px; font-size: 14px; }
-  .retry { width: min(320px, 100%); margin: 10px auto 0; border-radius: 11px; font-size: 14px; }
+  .candidate-heading { gap: 10px; }
+  .candidate-heading .retry { width: 100px; height: 34px; min-height: 34px; margin: 0; padding: 0 8px; border-radius: 8px; font-size: 14px; }
 }
 
 /* Native v2 button defaults must not squeeze the selected birthday. */
@@ -75,3 +82,8 @@ button { min-width: 0; max-width: 100%; box-sizing: border-box; }
 @media (min-width: 700px) and (max-width: 1099px) { .manual-fields { grid-template-columns: minmax(0, 1fr); } }
 
 .manual-fields.name-only .field-value { box-sizing: border-box; min-width: 0; }
+
+.name-match-list { height: auto; }
+.instant-matches { height: calc(var(--match-rows) * 88rpx); }
+.instant-matches .duplicate-option { margin-bottom: 10rpx; }
+@media (min-width:700px) { .instant-matches { height: calc(var(--match-rows) * 56px); } .instant-matches .duplicate-option { margin-bottom: 8px; } }

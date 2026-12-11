@@ -80,7 +80,8 @@ function measureMainPackage(directory) {
 measureMainPackage(mini);
 const reachableNpmBytes = ["@cloudbase/js-sdk/index.js", "@cloudbase/adapter-wx_mp/index.js"]
   .reduce((total, file) => total + fs.statSync(path.join(mini, "miniprogram_npm", file)).size, 0);
-assert.ok(mainApplicationBytes + reachableNpmBytes < 1.8 * 1024 * 1024,
+// Express the documented 200 KiB reserve exactly rather than rounding to 1.8 MiB.
+assert.ok(mainApplicationBytes + reachableNpmBytes < 2 * 1024 * 1024 - 200 * 1024,
   "estimated raw main package must retain at least a 200KB margin below WeChat's 2MB limit");
 
 const allClientSource = [...fs.readdirSync(path.join(mini, "services")).map((file) => read("services", file)),

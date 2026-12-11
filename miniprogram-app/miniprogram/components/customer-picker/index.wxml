@@ -26,26 +26,32 @@
       <button wx:if="{{manualBirthday}}" class="clear-date" bindtap="clearBirthday">清除</button>
     </view>
     <text wx:if="{{!nameOnlySearch}}" class="manual-help">姓名或生日任填一项；两项都填时同时匹配</text>
-    <button class="search" bindtap="manualSearch" loading="{{loading}}" disabled="{{loading}}">{{nameOnlySearch ? '查询客户' : '精确查询'}}</button>
+    <button wx:if="{{!nameOnlySearch}}" class="search" bindtap="manualSearch" loading="{{loading}}" disabled="{{loading}}">{{nameOnlySearch ? '查询客户' : '精确查询'}}</button>
   </view>
   <view wx:if="{{duplicateMatches.length}}" class="duplicate-list">
     <text class="duplicate-title">请选择客户</text>
+    <scroll-view class="name-match-list {{nameOnlySearch ? 'instant-matches' : ''}}" scroll-y="{{nameOnlySearch}}" enhanced bindscrolltolower="loadMoreNameMatches" lower-threshold="50" style="--match-rows: {{duplicateMatches.length > 4 ? 4 : duplicateMatches.length}};">
     <button wx:for="{{duplicateMatches}}" wx:key="customerCode" class="duplicate-option" data-code="{{item.customerCode}}" bindtap="chooseDuplicate">
       <text>{{item.customerName}}</text>
       <text>{{item.birthDate}}</text>
     </button>
+    </scroll-view>
   </view>
   <button wx:if="{{nameOnlySearch && nameSearchHasMore && !candidate}}" class="list-retry" bindtap="loadMoreNameMatches" loading="{{loading}}" disabled="{{loading}}">加载更多客户</button>
   <view wx:if="{{candidate}}" class="candidate">
-    <image wx:if="{{photoUrl}}" class="customer-photo" src="{{photoUrl}}" mode="aspectFill" data-customer-code="{{candidate.customerCode}}" data-photo-url="{{photoUrl}}" bindload="photoLoaded" binderror="photoFailed"></image>
-    <view wx:else class="customer-photo photo-placeholder">照片待读取</view>
+    <view class="customer-photo">
+      <image wx:if="{{photoUrl}}" class="customer-photo-image {{photoReady ? 'ready' : ''}}" src="{{photoUrl}}" mode="aspectFit" data-customer-code="{{candidate.customerCode}}" data-photo-url="{{photoUrl}}" bindload="photoLoaded" binderror="photoFailed"></image>
+      <view wx:if="{{!photoReady}}" class="photo-placeholder">{{error ? '照片暂不可用' : (photoUrl || photoLoading ? '照片加载中' : '照片待读取')}}</view>
+    </view>
     <view class="candidate-info">
-      <text class="candidate-name">{{candidate.customerName}}</text>
+      <view class="candidate-heading">
+        <text class="candidate-name">{{candidate.customerName}}</text>
+        <button wx:if="{{error || !requirePhoto}}" class="retry" bindtap="retryPhoto" loading="{{photoLoading}}" disabled="{{loading || photoLoading}}">{{photoLoading ? '读取中' : '重读照片'}}</button>
+      </view>
       <text>{{candidate.birthDate}}</text>
       <text>{{candidate.customerCode}}</text>
     </view>
   </view>
   <button wx:if="{{candidate}}" class="confirm" bindtap="confirm" disabled="{{requirePhoto && !photoReady}}">{{!requirePhoto || photoReady ? '确认这位客户' : (photoLoading ? '正在读取客户照片…' : '客户照片尚未就绪')}}</button>
-  <button wx:if="{{candidate && (error || !requirePhoto)}}" class="retry" bindtap="retryPhoto" loading="{{photoLoading}}" disabled="{{loading || photoLoading}}">单独重读这张照片</button>
   <text wx:if="{{message}}" class="picker-message {{error ? 'error' : ''}}">{{message}}</text>
 </view>

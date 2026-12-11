@@ -25,8 +25,6 @@
 .monthly-project-head { color: #4a3825; background: #f9efdf; font-size: 24rpx; font-weight: 800; }
 .monthly-project-head text, .monthly-metric text { display: block; white-space: nowrap; }
 .monthly-metric { color: #4a3825; font-size: 24rpx; font-weight: 750; }
-.monthly-available { background: #f7ead3; }
-.monthly-available text { color: #80602c; }
 .monthly-overview-empty { min-height: 112rpx; display: flex; align-items: center; justify-content: center; }
 .subsection { margin-top: 26rpx; padding-top: 24rpx; border-top: 1rpx solid #e5d6bd; }
 .experience-project-panel > .subsection:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
@@ -283,7 +281,6 @@
   .phone-table-row { min-height: 96rpx; border-top: 1rpx solid #eadcc5; color: #4a3825; }
   .phone-table-head > text, .phone-table-row > text, .phone-table-action { min-width: 0; padding: 12rpx 4rpx; display: flex; align-items: center; justify-content: center; font-size: 24rpx; line-height: 1.45; text-align: center; white-space: normal; overflow-wrap: anywhere; word-break: break-all; }
   .phone-table-row .phone-cell-name { padding: 12rpx 8rpx; font-weight: 800; }
-  .phone-table-row .phone-current-available { background: #f7ead3; color: #80602c; font-weight: 800; }
   .phone-delete-configuration { width: auto !important; min-width: 64rpx; min-height: 64rpx; margin: 0; padding: 0 6rpx; display: flex; align-items: center; justify-content: center; color: #74592d; background: #fffaf3; border: 1rpx solid #d8c5a3; border-radius: 8rpx; font-size: 24rpx; line-height: 1; white-space: nowrap; }
   .security-panel .teacher-edit-entry { width: 140rpx !important; min-height: 64rpx; }
 }

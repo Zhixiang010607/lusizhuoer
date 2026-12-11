@@ -29,7 +29,7 @@ function loadPicker(callFace) {
       if (id === "../../services/query-tools") return { businessToday: () => "2099-12-31" };
       throw new Error(`unexpected customer-picker dependency ${id}`);
     },
-    console, Date, Math, Promise, String, Number, Boolean, Object, Array, Set
+    console, Date, Math, Promise, String, Number, Boolean, Object, Array, Set, setTimeout, clearTimeout
   }, { filename: "components/customer-picker/index.js" });
   assert.ok(definition);
   return definition;
@@ -255,13 +255,13 @@ test("verification fuzzy search reads matching pages on demand and clears stale 
  assert.equal(calls[0].nameMatch,'contains');assert.equal(calls[0].limit,20);assert.equal(calls[0].birthDate,undefined);
  await p.loadMoreNameMatches();assert.equal(calls.length,2);assert.equal(p.data.duplicateMatches.length,2);
  p.data.manualName='旧';const pending=p.manualSearch();p.inputName({detail:{value:'新'}});assert.equal(p.data.loading,false);
- late.resolve({customers:[row('OLD','旧姓名')],hasMore:false});await pending;assert.equal(p.data.duplicateMatches.length,0);assert.equal(p.data.candidate,null);
+ late.resolve({customers:[row('OLD','旧姓名')],hasMore:false});await pending;assert.equal(p.data.duplicateMatches.length,0);assert.equal(p.data.candidate,null);p.cancelNameSearch();
 });
 test("a fuzzy result can be confirmed while its photo is pending and after photo failure", async () => {
  const photo=deferred();
  const d=loadPicker(async(a)=>a==='listActiveStoreCustomers'?{customers:[row('C1','王小明')],hasMore:false}:photo.promise);
  const {instance:p,events}=pickerInstance(d);Object.assign(p.properties,{nameOnlySearch:true,requirePhoto:false});p.data.manualName='小';
- const pending=p.manualSearch();await new Promise(r=>setImmediate(r));
+ await p.manualSearch();const pending=p.chooseDuplicate({currentTarget:{dataset:{code:'C1'}}});await new Promise(r=>setImmediate(r));
  assert.equal(p.data.candidate.customerCode,'C1');assert.equal(p.data.photoLoading,true);p.confirm();assert.equal(events.at(-1).detail.customer.customerCode,'C1');
  photo.reject(Error('照片不可用'));await pending;p.confirm();assert.equal(events.at(-1).detail.customer.customerCode,'C1');assert.equal(p.data.photoReady,false);
 });
@@ -270,3 +270,14 @@ test("fuzzy pagination rejects repeated cursors instead of looping or duplicatin
  const d=loadPicker(async()=>({customers:[row('C1','小明')],hasMore:true,nextCursor:c}));const{instance:p}=pickerInstance(d);p.properties.nameOnlySearch=true;p.data.manualName='小';
  await p.manualSearch();await p.loadMoreNameMatches();assert.equal(p.data.error,true);assert.match(p.data.message,/分页信息无效/);assert.equal(p.data.duplicateMatches.length,1);
 });
+
+ test("typing a partial customer name automatically queries once and requires explicit result selection", async()=>{
+ const calls=[];const d=loadPicker(async(a,p)=>{calls.push({...p});return {customers:[row('C1','王小明')],hasMore:false};});const {instance:p}=pickerInstance(d);p.properties.nameOnlySearch=true;p.data.mode='manual';
+ p.inputName({detail:{value:'王'}});p.inputName({detail:{value:'小明'}});await new Promise(r=>setTimeout(r,300));
+ assert.equal(calls.length,1);assert.equal(calls[0].customerName,'小明');assert.equal(calls[0].nameMatch,'contains');assert.equal(p.data.duplicateMatches.length,1);assert.equal(p.data.candidate,null);p.cancelNameSearch();
+ });
+ test("clear, store change and detach cancel a pending instant search without querying", async()=>{
+ for(const stop of ['clear','store','detach']){const calls=[];const d=loadPicker(async(a,p)=>{calls.push(p);return{customers:[],hasMore:false};});const{instance:p}=pickerInstance(d);p.properties.nameOnlySearch=true;p.data.mode='manual';p.inputName({detail:{value:'小'}});
+ if(stop==='clear')p.inputName({detail:{value:''}});if(stop==='store'){p.properties.storeId='8';await p.reload();}if(stop==='detach')d.lifetimes.detached.call(p);await new Promise(r=>setTimeout(r,280));assert.equal(calls.length,0,stop);
+ }
+ });
