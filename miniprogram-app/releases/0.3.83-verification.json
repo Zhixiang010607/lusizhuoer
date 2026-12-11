@@ -1,7 +1,7 @@
 {
   "version": "0.3.83",
   "baseVersion": "0.3.82",
-  "sourceCommit": null,
+  "sourceCommit": "d32813db09bb62f16dcdda8d83dcbfa91de1b0a5",
   "baselineTag": "baseline/0.3.79-20261211-complete",
   "normalAndExperienceMachineNumber": true,
   "machineNumberFromFinalizedOrderAuthorization": true,
@@ -28,11 +28,11 @@
   "productionDatabaseWrites": 0,
   "sqlRequired": false,
   "webPublished": false,
-  "developmentUploadVerified": false,
+  "developmentUploadVerified": true,
   "experienceVersionIndependentlyVerified": false,
   "reviewSubmitted": false,
   "formalReleaseVerified": false,
-  "status": "cloud and native checks verified; pending development upload",
+  "status": "verified development upload; faceRecognition v150 deployed; no review or formal release verified",
   "nativeProfileCount": 9,
   "nativeSimulatorChecks": [
     {
@@ -125,5 +125,212 @@
       "productionCalls": 0,
       "productionWrites": 0
     }
-  ]
+  ],
+  "stagedFilesCount": 308,
+  "trackedClientFileCount": 283,
+  "stagedSourceArchiveSha256": "8d8038921327087fd6633251915f02949128d5e181ac003bd72754787dd5c740",
+  "appid": "wxb053c1bd6c684d8b",
+  "uploadStartedAtUtc": "2026-12-11T06:59:00.127313+00:00",
+  "uploadAttempts": [
+    {
+      "startedAtUtc": "2026-12-11T06:50:39.679589+00:00",
+      "officialCliExitCode": 0,
+      "errorCode": 10,
+      "result": "official CLI timeout; no final success receipt observed before scoped close",
+      "developmentUploadVerified": false
+    },
+    {
+      "startedAtUtc": "2026-12-11T06:59:00.127313+00:00",
+      "transportCorrection": "official helper restarted DevTools with TLS-verified HTTPS_PROXY route",
+      "result": "official final upload success after verified transport correction",
+      "officialCliExitCode": 0,
+      "developmentUploadVerified": true,
+      "completedAt": "2026-12-11T15:01:48.425+08:00"
+    }
+  ],
+  "officialReceipt": "✔ upload",
+  "officialCliExitCode": 0,
+  "backendFinalEvents": [
+    {
+      "timestamp": "2026-12-11T15:01:48.425+08:00",
+      "event": "progressSuccess"
+    },
+    {
+      "timestamp": "2026-12-11T15:01:48.425+08:00",
+      "event": "reportNewRemoteDebug"
+    }
+  ],
+  "compiledSizes": {
+    "total": 3735210,
+    "packages": [
+      {
+        "name": "TOTAL",
+        "size": 3735210
+      },
+      {
+        "name": "main",
+        "size": 1792853
+      },
+      {
+        "name": "/packages/report-font/",
+        "size": 764275
+      },
+      {
+        "name": "/pages/attendance-tracking/",
+        "size": 25198
+      },
+      {
+        "name": "/pages/attendance/",
+        "size": 46172
+      },
+      {
+        "name": "/pages/customer-create/",
+        "size": 9438
+      },
+      {
+        "name": "/pages/customer-detail/",
+        "size": 48671
+      },
+      {
+        "name": "/pages/customers/",
+        "size": 23704
+      },
+      {
+        "name": "/pages/daily-report-tracking/",
+        "size": 21699
+      },
+      {
+        "name": "/pages/daily-report/",
+        "size": 17491
+      },
+      {
+        "name": "/pages/hq-directory/",
+        "size": 31054
+      },
+      {
+        "name": "/pages/hq-sms-settings/",
+        "size": 7002
+      },
+      {
+        "name": "/pages/inactive-customers/",
+        "size": 30325
+      },
+      {
+        "name": "/pages/low-balance-customers/",
+        "size": 32562
+      },
+      {
+        "name": "/pages/order-detail/",
+        "size": 84766
+      },
+      {
+        "name": "/pages/product-create/",
+        "size": 6199
+      },
+      {
+        "name": "/pages/product-detail/",
+        "size": 38365
+      },
+      {
+        "name": "/pages/product-management/",
+        "size": 6992
+      },
+      {
+        "name": "/pages/product-purchase-detail/",
+        "size": 8570
+      },
+      {
+        "name": "/pages/product-purchase/",
+        "size": 15672
+      },
+      {
+        "name": "/pages/project-intro/",
+        "size": 213203
+      },
+      {
+        "name": "/pages/rating-analysis/",
+        "size": 42460
+      },
+      {
+        "name": "/pages/recharge/",
+        "size": 28530
+      },
+      {
+        "name": "/pages/records/",
+        "size": 27010
+      },
+      {
+        "name": "/pages/retail-product-create/",
+        "size": 5546
+      },
+      {
+        "name": "/pages/retail-product-management/",
+        "size": 9821
+      },
+      {
+        "name": "/pages/reviews/",
+        "size": 33788
+      },
+      {
+        "name": "/pages/store-detail/",
+        "size": 29907
+      },
+      {
+        "name": "/pages/store-edit/",
+        "size": 17013
+      },
+      {
+        "name": "/pages/store-subaccount-edit/",
+        "size": 16220
+      },
+      {
+        "name": "/pages/store-subaccounts/",
+        "size": 19090
+      },
+      {
+        "name": "/pages/teacher-customer-query/",
+        "size": 13800
+      },
+      {
+        "name": "/pages/teacher-customers/",
+        "size": 11547
+      },
+      {
+        "name": "/pages/teacher-detail/",
+        "size": 84874
+      },
+      {
+        "name": "/pages/teacher-edit/",
+        "size": 15603
+      },
+      {
+        "name": "/pages/teacher-face/",
+        "size": 10736
+      },
+      {
+        "name": "/pages/team-dashboard/",
+        "size": 25696
+      },
+      {
+        "name": "/pages/team-operations/",
+        "size": 10978
+      },
+      {
+        "name": "/pages/training-materials/",
+        "size": 35199
+      },
+      {
+        "name": "/pages/verification/",
+        "size": 51923
+      },
+      {
+        "name": "/pages/work-calendar/",
+        "size": 21258
+      }
+    ]
+  },
+  "postUploadTrackedClientFilesMatch": 283,
+  "postUploadStageFilesMatch": 308,
+  "userProjectConfigurationPreserved": true,
+  "baseline0379ArchiveAndTagPreserved": true
 }
