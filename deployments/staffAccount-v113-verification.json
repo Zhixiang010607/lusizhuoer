@@ -19,5 +19,11 @@
     "timer-guard-diagnostics.js"
   ],
   "zipRootRuntimeReadmePackageAgree": true,
-  "deploymentVerified": false
+  "deploymentVerified": true,
+  "healthVersion": "v113",
+  "downloadedRootFilesMatched": 13,
+  "protectedConfigurationUnchanged": true,
+  "unchangedTimerCount": 2,
+  "officialDeployFilesCount": 13,
+  "officialDeployPackSize": "133.4 KB"
 }

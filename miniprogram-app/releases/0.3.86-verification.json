@@ -29,5 +29,6 @@
   "storeProductQueryScopedServerSide": true,
   "teacherAndStoreAutoBindingRowsHidden": true,
   "storeQuerySingleCustomerField": true,
-  "cloudDeploymentVerified": false
+  "cloudDeploymentVerified": true,
+  "cloudDeploymentReceipt": "deployments/staffAccount-v113-verification.json"
 }

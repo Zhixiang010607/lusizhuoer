@@ -33,8 +33,8 @@
 }
 
 .camera-tools { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 10rpx; }
-.camera-switch { min-width: 0; height: 52rpx; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0 14rpx; border: 1rpx solid #d8c5a3; border-radius: 10rpx; background: #fff; color: #74592d; font-size: 24rpx; line-height: 1; box-sizing: border-box; white-space: nowrap; }
+.camera-switch { width: 144rpx !important; max-width: 144rpx; min-width: 0; height: 52rpx; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0 14rpx; border: 1rpx solid #d8c5a3; border-radius: 10rpx; background: #fff; color: #74592d; font-size: 24rpx; line-height: 1; box-sizing: border-box; white-space: nowrap; }
 .camera-switch::after { border: 0; }
-@media (min-width: 700px) { .camera-tools { gap: 6px; } .camera-switch { height: 30px; padding: 0 10px; border-width: 1px; border-radius: 7px; font-size: 14px; } }
+@media (min-width: 700px) { .camera-tools { gap: 6px; } .camera-switch { width: 92px !important; max-width: 92px; height: 30px; padding: 0 10px; border-width: 1px; border-radius: 7px; font-size: 14px; } }
 
 .capture-heading > view:first-child { flex: 1; min-width: 0; }
