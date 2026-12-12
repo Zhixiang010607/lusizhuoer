@@ -27,10 +27,10 @@ const webJs = read("training-materials.js");
 const authUi = read("auth-ui.js");
 const phoneAuth = read("cloudbase-phone-auth.js");
 
-test("staffAccount v113 and migration 086 define the private training library", () => {
-  assert.match(cloud, /const FUNCTION_VERSION = "v113"/);
-  assert.equal(cloudPackage.version, "113.0.0");
-  assert.match(cloudReadme, /当前版本：`v113`/);
+test("staffAccount v114 and migration 086 define the private training library", () => {
+  assert.match(cloud, /const FUNCTION_VERSION = "v114"/);
+  assert.equal(cloudPackage.version, "114.0.0");
+  assert.match(cloudReadme, /当前版本：`v114`/);
   assert.equal(consoleMigration, migration);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.training_materials/);
   assert.match(migration, /client_request_id VARCHAR\(64\) NOT NULL UNIQUE/);

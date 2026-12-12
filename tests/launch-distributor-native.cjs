@@ -1,0 +1,4 @@
+'use strict';
+// Launch only the synthetic fixture prepared below .codex-private.
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+(async()=>{assert.ok(process.argv[2]&&process.argv[3],'Supply miniprogram-automator module path and QA project path');const sdk=path.resolve(process.argv[2]),project=path.resolve(process.argv[3]),privateRoot=path.resolve('.codex-private');assert.ok(project.startsWith(privateRoot+path.sep));assert.ok(fs.existsSync(path.join(project,'QA-NETWORK-BLOCKED')));require(sdk+'/out/MiniProgram').default.prototype.checkVersion=async()=>{};const m=await require(sdk).launch({projectPath:project,port:9551,timeout:30000});try{assert.equal(await m.evaluate(()=>getApp().globalData.qaFixtureName),'distributor-isolated');console.log('Network-blocked distributor fixture ready on loopback 9551');}finally{await m.disconnect();}})().catch(e=>{console.error(e.message);process.exitCode=1;});

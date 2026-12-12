@@ -1,0 +1,157 @@
+{
+  "date": "2026-12-12",
+  "sourceBaseline": "07b33d28aaab58da2d4af4e2290836c788a716d0",
+  "scope": "Distributor management and assigned-store-only read portal; original verification writers retained",
+  "nodeTests": {
+    "passed": 1116,
+    "failed": 0,
+    "skipped": 0
+  },
+  "sqlAndActualApi": {
+    "checks": 221,
+    "largeReadRows": 10000,
+    "parallelLargeReads": 8,
+    "largeReadElapsedMs": 826,
+    "productionWrites": 0,
+    "scope": "assigned stores only, empty never global"
+  },
+  "isolatedSqlSuites": {
+    "passed": 11,
+    "failed": 0
+  },
+  "independentConnectionConcurrency": {
+    "scenarios": 28,
+    "maxConnections": 32,
+    "passed": true
+  },
+  "nativeProfiles": [
+    {
+      "size": "320x568",
+      "states": 13,
+      "selectorWarnings": 0,
+      "exceptions": 0,
+      "alignmentAndArrowGeometryPassed": true
+    },
+    {
+      "size": "390x844",
+      "states": 13,
+      "selectorWarnings": 0,
+      "exceptions": 0,
+      "alignmentAndArrowGeometryPassed": true
+    },
+    {
+      "size": "430x932",
+      "states": 13,
+      "selectorWarnings": 0,
+      "exceptions": 0,
+      "alignmentAndArrowGeometryPassed": true
+    },
+    {
+      "size": "768x1024",
+      "states": 13,
+      "selectorWarnings": 0,
+      "exceptions": 0,
+      "alignmentAndArrowGeometryPassed": true
+    },
+    {
+      "size": "834x1112",
+      "states": 13,
+      "selectorWarnings": 0,
+      "exceptions": 0,
+      "alignmentAndArrowGeometryPassed": true
+    },
+    {
+      "size": "1024x1366",
+      "states": 13,
+      "selectorWarnings": 0,
+      "exceptions": 0,
+      "alignmentAndArrowGeometryPassed": true
+    },
+    {
+      "size": "1024x768",
+      "states": 13,
+      "selectorWarnings": 0,
+      "exceptions": 0,
+      "alignmentAndArrowGeometryPassed": true
+    },
+    {
+      "size": "1112x834",
+      "states": 13,
+      "selectorWarnings": 0,
+      "exceptions": 0,
+      "alignmentAndArrowGeometryPassed": true
+    },
+    {
+      "size": "1366x1024",
+      "states": 13,
+      "selectorWarnings": 0,
+      "exceptions": 0,
+      "alignmentAndArrowGeometryPassed": true
+    }
+  ],
+  "nativeStates": 117,
+  "protectedOriginalFiles": {
+    "count": 111,
+    "changed": 0
+  },
+  "productionReadOnlyPreflight": {
+    "readOnly": true,
+    "sql109Installed": false,
+    "unexpectedRoles": 0,
+    "prerequisitesReady": true,
+    "roleConstraintReady": true,
+    "protected108Unchanged": true,
+    "liveVersions": {
+      "staffAccount": "v113",
+      "faceRecognition": "v152",
+      "verificationPhoto": "v15",
+      "verificationPhotoShared": "v14"
+    },
+    "productionWrites": 0
+  },
+  "cloudArchives": {
+    "staffAccount": {
+      "version": "v114",
+      "archive": "deployments/staffAccount-v114.zip",
+      "sha256": "52331544b89337240a9d578979fc900cdd99387886b44cc8448aef5910267e49",
+      "fileCount": 14,
+      "sourceByteComparison": true
+    },
+    "distributorPortal": {
+      "version": "v1",
+      "archive": "deployments/distributorPortal-v1.zip",
+      "sha256": "986f0696297b94a4ab59042ff7cee9eb219c449575957ce01c62006ffda281ff",
+      "fileCount": 5,
+      "sourceByteComparison": true
+    }
+  },
+  "dependencyAudit": {
+    "affectedPackages": 25,
+    "critical": 4,
+    "high": 7,
+    "moderate": 14,
+    "upgraded": false,
+    "note": "Aggregated dependency advisories; not 25 proven exploitable application endpoints."
+  },
+  "deployment": {
+    "sql109Applied": false,
+    "staffAccountV114Deployed": false,
+    "distributorPortalV1Deployed": false,
+    "miniProgramUploaded": false,
+    "webPublished": false
+  },
+  "commands": [
+    "node --test tests/*.test.js",
+    "node tests/verify-distributor-scope-db.cjs <installed-pg-module>",
+    "node tests/critical-concurrency-postgres.check.cjs (fresh disposable loopback cluster only; see tests/distributor-qa.md)",
+    "python3 tests/prepare-distributor-native-fixture.py",
+    "node tests/verify-distributor-native.cjs <installed-miniprogram-automator> (one run per native profile)"
+  ],
+  "sourceSecretScan": {
+    "textSourceFiles": 1532,
+    "findings": 0,
+    "secretValuesLogged": false
+  },
+  "userProjectConfigPreserved": true,
+  "sqlCopiesIdentical": true
+}

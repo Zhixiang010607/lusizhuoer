@@ -41,7 +41,7 @@ function createStoreSubaccountProfiles({executeSql,sqlText,numericId,validatePas
    entry=await phase(caller,s,id,'CLAIM','PROFILE','',{}, {uid,phone:before.phone,name:String(current.Name||''),status:String(current.UserStatus||'')});
    if(entry.claimed===true){
     if(entry.kind==='PASSWORD'){
-     try{const r=await manager().user.modifyUser({uid,password});passwordWritten=r?.Data?.Success!==false;}catch(_){/* Cannot verify or replay an uncertain password write. */}
+     try{const r=await manager().user.modifyUser({uid,password});passwordWritten=r?.Data?.Success===true;}catch(_){/* Cannot verify or replay an uncertain password write. */}
     }else if(before.phone!==after.phone){
      try{await manager().user.modifyUser({uid,phone:after.phone,...(newName?{name:newName}:{})});}catch(_){/* Exact UID readback decides; never retry the Auth write. */}
     }
@@ -52,6 +52,10 @@ function createStoreSubaccountProfiles({executeSql,sqlText,numericId,validatePas
   }else{
    const current=await user(uid),oldName=entry.auth_before?.name,expectedName=oldName===`staff_${before.phone}`?`staff_${after.phone}`:oldName;
    if(phone(current.Phone)!==after.phone||String(current.Name||'')!==expectedName||String(current.UserStatus||'')!==entry.auth_before?.status)return{ok:true,pendingResult:true,message:'手机号改绑结果尚待确认，请核对原操作结果',...await read(s)};
+  }
+  if(entry.kind==='PROFILE'&&before.phone!==after.phone){
+   try{await available(before.phone,uid,`staff_${before.phone}`);}
+   catch(_){return{ok:true,pendingResult:true,message:'新号已改绑，原手机号释放尚待确认，请核对原操作结果',...await read(s)};}
   }
   await phase(caller,s,id,'COMPLETE');
   if((await receipt(s,id))?.state!=='COMPLETED')fail('CHILD_EDIT_PENDING');

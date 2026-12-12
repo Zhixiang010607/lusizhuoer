@@ -1,0 +1,42 @@
+<view class="page">
+  <view class="page-heading dealer-heading"><text class="title">{{title}}</text><button class="secondary compact" bindtap="back">返回</button></view>
+  <view wx:if="{{message}}" class="message {{error ? 'error' : 'success'}}">{{message}}</view>
+  <view wx:if="{{pending}}" class="search-panel">
+    <text class="pending-note">{{pending.owned ? '本次操作尚待确认，请先核对保存结果。' : '其他总部正在处理此账号，请由原操作人核对结果。'}}</text>
+    <button wx:if="{{pending.owned}}" class="secondary full-action" bindtap="recover" loading="{{saving}}" disabled="{{saving}}">核对保存结果</button>
+  </view>
+  <block wx:if="{{view === 'directory'}}">
+    <view class="directory-tabs dealer-tabs"><button class="{{directoryTab === 'query' ? 'active' : ''}}" data-value="query" bindtap="directoryTab">名称查询</button><button class="{{directoryTab === 'all' ? 'active' : ''}}" data-value="all" bindtap="directoryTab">全部经销商</button></view>
+    <view wx:if="{{directoryTab === 'query'}}" class="search-panel"><view class="search-fields"><label><text>经销商名称</text><input value="{{nameQuery}}" data-key="nameQuery" bindinput="input" placeholder="输入经销商名称" /></label><label><text>联系电话</text><input value="{{phoneQuery}}" data-key="phoneQuery" bindinput="input" placeholder="输入联系电话" type="number" /></label></view><button class="primary full-action" bindtap="search" disabled="{{loading}}">开始查询</button></view>
+    <view wx:else class="search-panel"><view class="section-heading dealer-heading"><text>全部经销商</text><button class="secondary compact" data-view="create" bindtap="navigate">新建账号</button></view></view>
+  </block>
+  <block wx:if="{{view === 'detail' && profile}}">
+    <view class="search-panel"><view class="section-heading dealer-heading"><view class="dealer-section-title"><text>账号资料</text><text class="dealer-status">{{profile.status === 'ACTIVE' ? '活跃' : '封存'}}</text></view><button class="secondary compact" bindtap="overview">查看业务汇总与排名</button></view><view class="dealer-facts"><view class="dealer-fact wide"><text>经销商名称</text><text>{{profile.name}}</text></view><view class="dealer-fact"><text>负责人姓名</text><text>{{profile.contactName}}</text></view><view class="dealer-fact"><text>联系电话</text><text>{{profile.phone}}</text></view></view></view>
+    <view class="search-panel"><view class="section-heading dealer-heading"><text>经销商账号管理</text><button class="secondary compact" data-view="edit" bindtap="navigate">修改资料</button></view><view class="search-actions"><button class="secondary" data-view="password" bindtap="navigate">修改密码</button><button class="secondary danger-button" bindtap="status" loading="{{saving}}" disabled="{{saving || pending}}">{{profile.status === 'ACTIVE' ? '封存账号' : '激活账号'}}</button></view><button class="secondary full-action" data-view="assign" bindtap="navigate">分配门店</button></view>
+  </block>
+  <view wx:if="{{view === 'create' || view === 'edit'}}" class="search-panel">
+    <view class="section-heading"><text>基本资料</text></view><view class="search-fields">
+      <label><text>经销商名称</text><input value="{{name}}" data-key="name" bindinput="input" placeholder="请输入经销商名称" maxlength="64" disabled="{{saving || pending}}" /></label>
+      <label><text>负责人姓名</text><input value="{{contactName}}" data-key="contactName" bindinput="input" placeholder="请输入负责人姓名" maxlength="64" disabled="{{saving || pending}}" /></label>
+      <label><text>登录手机号 / 联系电话</text><input value="{{phone}}" data-key="phone" bindinput="input" placeholder="请输入11位手机号" type="number" maxlength="11" disabled="{{saving || pending}}" /></label>
+      <label wx:if="{{view === 'create'}}"><text>初始密码</text><view class="dealer-password"><input value="{{password}}" data-key="password" bindinput="input" password="{{!showPassword}}" placeholder="请输入初始密码" maxlength="32" disabled="{{saving}}" /><button bindtap="togglePassword">{{showPassword ? '隐藏' : '显示'}}</button></view></label>
+    </view>
+    <text wx:if="{{view === 'create'}}" class="pending-note">8–32位，以字母或数字开头；大写、小写、数字、特殊字符中至少包含三类。</text>
+    <button class="primary full-action" bindtap="save" loading="{{saving}}" disabled="{{loading || saving || pending}}">{{view === 'create' ? '创建账号' : '保存资料'}}</button>
+  </view>
+  <view wx:if="{{view === 'password'}}" class="search-panel"><view class="section-heading"><text>登录密码</text></view><view class="search-fields"><label><text>新密码</text><view class="dealer-password"><input value="{{password}}" data-key="password" bindinput="input" password="{{!showPassword}}" maxlength="32" placeholder="请输入新密码" disabled="{{saving || pending}}" /><button bindtap="togglePassword">{{showPassword ? '隐藏' : '显示'}}</button></view></label><label><text>确认新密码</text><input value="{{passwordAgain}}" data-key="passwordAgain" bindinput="input" password="{{!showPassword}}" maxlength="32" placeholder="再次输入新密码" disabled="{{saving || pending}}" /></label></view><text class="pending-note">8–32位，以字母或数字开头；大写、小写、数字、特殊字符中至少包含三类。</text><button class="primary full-action" bindtap="save" loading="{{saving}}" disabled="{{loading || saving || pending}}">保存新密码</button></view>
+  <view wx:if="{{view === 'assign' && profile}}" class="search-panel"><view class="section-heading"><text>{{profile.name}}</text></view><store-search wx:if="{{chooserVisible}}" label="门店名称" hide-all="{{true}}" stores="{{storeOptions}}" selected-id="" loading="{{loading}}" disabled="{{saving || pending}}" bindchange="addStore" /><text class="pending-note">已选择 {{draftIds.length}} 家门店</text></view>
+  <block wx:if="{{view === 'directory' || view === 'detail' || view === 'assign' || view === 'stores'}}">
+    <view wx:for="{{groups}}" wx:for-item="group" wx:key="key" class="table-section {{group.key === 'ARCHIVED' ? 'archived-section' : ''}}">
+      <view class="section-heading"><text>{{group.label}}</text><text>{{group.total}} {{view === 'directory' ? '个' : '家'}}</text></view>
+      <scroll-view wx:if="{{group.rows.length}}" class="table-scroll" scroll-x enhanced show-scrollbar="false" data-visible-rows="{{group.rows.length}}"><view class="data-table">
+        <view class="table-row table-head"><text>序号</text><text>{{view === 'directory' ? '经销商名称' : '门店名称'}}</text><text>负责人</text><text>联系电话</text><text>{{view === 'directory' ? '门店' : view === 'assign' ? '操作' : '状态'}}</text><text wx:if="{{view === 'stores'}}">完整地址</text></view>
+        <view wx:for="{{group.rows}}" wx:key="id" class="table-row"><text>{{item.number}}</text><text wx:if="{{view === 'directory'}}" class="link" data-id="{{item.id}}" bindtap="openAccount">{{item.name}}</text><text wx:else class="link" data-id="{{item.id}}" bindtap="openStore">{{item.name}}</text><text>{{item.contact || '—'}}</text><text>{{item.phone || '—'}}</text><text wx:if="{{view === 'directory'}}">{{item.storeCount}} 家</text><text wx:elif="{{view === 'assign'}}" class="link" data-id="{{item.id}}" bindtap="removeStore">移除</text><text wx:else>{{item.status === 'ACTIVE' ? '活跃' : '封存'}}</text><text wx:if="{{view === 'stores'}}">{{item.address || '—'}}</text></view>
+      </view></scroll-view>
+      <view wx:elif="{{!loading}}" class="table-empty">{{view === 'directory' && directoryTab === 'query' && !searched ? '请先查询' : '暂无记录'}}</view>
+      <view wx:if="{{group.pages > 1}}" class="directory-pagination"><view class="directory-page-controls"><button data-key="{{group.key}}" data-page="{{group.page - 1}}" bindtap="changePage" disabled="{{group.page <= 1}}">上一页</button><text class="directory-page-status">第 {{group.page}} / {{group.pages}} 页</text><button data-key="{{group.key}}" data-page="{{group.page + 1}}" bindtap="changePage" disabled="{{group.page >= group.pages}}">下一页</button></view><view class="directory-page-jump"><text>跳至第</text><input type="number" value="{{group.input}}" data-key="{{group.key}}" bindinput="inputPage" /><text>页</text><button class="directory-jump-button" data-key="{{group.key}}" bindtap="jump">跳转</button></view></view>
+    </view>
+  </block>
+  <button wx:if="{{view === 'assign'}}" class="primary full-action" bindtap="save" loading="{{saving}}" disabled="{{loading || saving || pending}}">保存分配</button>
+  <view class="safe-bottom"></view>
+</view>

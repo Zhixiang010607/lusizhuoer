@@ -6,6 +6,7 @@ const reviewNotifications = require("../../services/review-notifications");
 
 const ROLE_META = Object.freeze({
   hq: { title: "总部数据看板", subtitle: "真实数据库统计 · 默认显示今天" },
+  distributor: { title: "经销商数据看板", subtitle: "" },
   store: { title: "门店全局视图", subtitle: "业务汇总与门店资料" },
   teacher: { title: "我的工作台", subtitle: "查看本人有效业务、项目汇总与体验项目剩余次数" }
 });
@@ -67,8 +68,7 @@ function businessRecordsView(items, type) {
 function rankingView(items = []) {
   const rows = (Array.isArray(items) ? items : []).map((row) => ({
     ...row,
-    // Use the master code accepted by both existing detail routes; numeric
-    // teacher IDs can otherwise collide with an unrelated staff-account ID.
+    // Detail routes use master codes, not staff IDs.
     profileRef: /^[1-9]\d*$/.test(String(row.entityId || "")) ? String(row.entityCode || "").trim() : ""
   }));
   const visibleRows = Math.min(10, rows.length);
@@ -159,6 +159,7 @@ Page({
   data: {
     reviewNoticeReady: false, reviewNoticeTotal: 0, reviewNoticeCounts: { purchase: 0, recharge: 0, refund: 0, verification: 0 },
     session: {}, roleTitle: "", roleSubtitle: "", loading: true, message: "", error: false, isTeamLeader:false,
+    reportReader: false,
     overviewMenuOpen: false, businessMenuOpen: false, learningMenuOpen: false, learningPopoverStyle: "", queryMenuOpen: false, coreMetricsMenuOpen: false, managementMenuOpen: false, reviewMenuOpen: false,
     rangePreset: "TODAY", rangeOptions: readyRangeOptions("TODAY"),
     rangeMoreOptions: dashboard.RANGE_OPTIONS.slice(3), rangeMoreIndex: 0, rangeMoreLabel: "更多", rangeStart: "", rangeEnd: "",
@@ -190,6 +191,9 @@ Page({
       reviewNoticeCounts: ready ? event.detail.counts : { purchase: 0, recharge: 0, refund: 0, verification: 0 } });
   },
 
+  openDistributorStores() {
+    if (this.data.session.role === "distributor") { this.closeMenus(); wx.navigateTo({url:"/pages/distributors/index?view=stores"}); }
+  },
   async onShow() {
     const startupEpoch = Number(this._startupEpoch || 0) + 1;
     this._startupEpoch = startupEpoch;
@@ -198,7 +202,7 @@ Page({
     const session = requireSession();
     if (!session) return;
     const meta = ROLE_META[session.role] || { title: "工作台", subtitle: "" };
-    this.setData({ session, roleTitle: meta.title, roleSubtitle: meta.subtitle, message: "", error: false });
+    this.setData({ session, roleTitle: meta.title, roleSubtitle: meta.subtitle, message: "", error: false, reportReader: ["hq", "distributor"].includes(session.role) });
     if (this._reviewUnsubscribe) this._reviewUnsubscribe();
     this._reviewUnsubscribe = session.role === "hq"
       ? reviewNotifications.subscribe(state => this.onReviewNotificationUpdate({ detail: state })) : null;
@@ -558,7 +562,7 @@ Page({
 
   selectHqDashboardTab(event) {
     const tab = String(event.currentTarget.dataset.tab || "");
-    if (this.data.session.role !== "hq" || !["business", "ranking"].includes(tab)
+    if (!["hq", "distributor"].includes(this.data.session.role) || !["business", "ranking"].includes(tab)
       || tab === this.data.hqDashboardTab || this.data.hqExporting) return;
     this.closeMenus({ hqDashboardTab: tab, message: "", error: false });
     wx.pageScrollTo({ scrollTop: 0, duration: 0 });
@@ -889,7 +893,7 @@ Page({
     this.setData(hqProjectSelection(this.data.hqProducts, product.id ? [product.id] : []), () => this.loadHqRanking(1));
   },
   openHqProductPicker() {
-    if (this.data.session?.role !== "hq" || this.data.loading || this.data.hqRankingLoading || this.data.hqExporting) return;
+    if (!["hq", "distributor"].includes(this.data.session?.role) || this.data.loading || this.data.hqRankingLoading || this.data.hqExporting) return;
     const ids = hqSelectedProductIds(this.data);
     this.setData({ hqProductPickerOpen: true, hqProductDraftIds: ids, hqProductDraftAll: !ids.length,
       hqProductDraftOptions: this.data.hqProducts.filter(p => p.id).map(p => ({ ...p, selected: ids.includes(p.id) })), hqProductDraftError: "" });
@@ -922,9 +926,10 @@ Page({
   nextHqPage() { if (!this.data.hqRankingPage.nextDisabled) this.loadHqRanking(this.data.hqRankingPage.page + 1); },
   openHqRankedProfile(event) {
     const { id, dimension } = event.currentTarget.dataset;
-    if (this.data.session?.role !== "hq" || this.data.hqRankingLoading || this.data.hqRankingError
+    if (!["hq", "distributor"].includes(this.data.session?.role) || this.data.hqRankingLoading || this.data.hqRankingError
       || !["store", "teacher"].includes(dimension) || dimension !== this.data.hqDimension) return;
     const row = this.data.hqRanking.find((item) => String(item.entityId) === String(id));
+    if (dimension === "teacher" && this.data.session.role === "distributor") return;
     if (!row?.profileRef) return;
     const route = dimension === "store" ? "store-detail/index?storeRef" : "teacher-detail/index?teacherRef";
     wx.navigateTo({ url: `/pages/${route}=${encodeURIComponent(row.profileRef)}` });
@@ -1066,9 +1071,11 @@ Page({
   },
   manageStoreSubaccounts() { if (this.data.session?.role === "store" && this.data.session.canManageStoreSubaccounts) wx.navigateTo({ url: "/pages/store-subaccounts/index" }); },
   openManagement(event) {
+    if (this.data.session.role !== "hq") return;
     const type = String(event.currentTarget.dataset.type || "project");
     this.closeMenus();
-    if (type === "project") wx.navigateTo({ url: "/pages/product-management/index" });
+    if (type === "region") wx.navigateTo({ url: "/pages/distributors/index" });
+    else if (type === "project") wx.navigateTo({ url: "/pages/product-management/index" });
     else if (type === "product") wx.navigateTo({ url: "/pages/retail-product-management/index" });
     else wx.navigateTo({ url: `/pages/hq-directory/index?type=${encodeURIComponent(type)}` });
   },

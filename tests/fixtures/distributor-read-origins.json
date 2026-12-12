@@ -1,0 +1,342 @@
+[
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "databaseBoolean",
+    "sha256": "68ea92fbab0f32dbef5057c717bc9072ea8e259ca0624d35ba79e8e6c162ef85"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "positiveDatabaseId",
+    "sha256": "31363d611754635a73cae6a0bbeccdeb77088abcd4d545e5819ede9f21ba030d"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "customerStatusSql",
+    "sha256": "b269dca9b0b79353935d11ea974805c1ce21d986f5a845eda9a9ed592b12a6a9"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "temporalNumber",
+    "sha256": "b0d80e4ccd818006ae3364b0f06c5544b3e4d73b641a13d398ff8554b7efa740"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "sqlTemporalText",
+    "sha256": "9b60bae068387affb07d9f014bd89f30ee50cf55966edab4a008a16bce92d46a"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "parseSqlRows",
+    "sha256": "87f2735e5fc6c9bf4fe9ffdd651a2fac0052436d1dfb1f5b7858f7a588e17fbd"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "teacherBusinessAttributionSourceCondition",
+    "sha256": "0a66a7f67a58621b007dae08ed04532837b14d9f8e0d486c810085fca61d866f"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "trustedBusinessTeacherIdSql",
+    "sha256": "1319b234ec6574d2af6d7269299b25a36e5ba87f225614193c302ef87d8aff19"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "scopedQueryCursorTimestamp",
+    "sha256": "1c5fa997fa25d836ecb469a590fb3015a89a7cc11ea3d82c1474382de57d831a"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "businessQueryDatabaseId",
+    "sha256": "0a3aff963a71ff8eda38af6bdfbfcb54ba1c66ee2707e573e383841af678714c"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "optionalBusinessQueryDate",
+    "sha256": "123bd2b4a50ed52ab57df973c412dc4aa2f6d2bc9a26a0b4a22d83744e0cf332"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "customerStatusCode",
+    "sha256": "b9dd5bcc20b0a90f435d37bceeb029377778251b4a28826285b1ceba33a99da8"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "customerHistoryOptions",
+    "sha256": "ff1aa7d9512d932088ed8d9a8a3dc85ae1435c35f4d38e8e33d5bc97a0fcc2ce"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "customerHistorySql",
+    "sha256": "5b8cb78ad73e871662418e27bc0d22b2a991a428d3824dae184c782cd8c5d2d8"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "customerHistoryPage",
+    "sha256": "7af2263a978150c4c364e32f9544e12cb1c9a2ebd14a150342471153dd6646b7"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "mapCustomerRecharges",
+    "sha256": "7c5e2a84264c4eaaa733c6ffa07b961c5657b4a0e521cec0521dee9198ed1319"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "mapCustomerVerifications",
+    "sha256": "54d66691ec151548f38fb9ad821abb4d31b76fafa0de97a45a09845dc84a2ab8"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "mapCustomerProductPurchases",
+    "sha256": "bb93123f04906324b1f2e17e70dd1b5bc2cb89ea49c6018fbdaf18eb109142a3"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "queryStoreCustomers",
+    "sha256": "13a90688953b97197dcf443d2be02af29e01dd3f7b5ffef225460225c9c34bad"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "inactiveVerificationCursor",
+    "sha256": "f3cecaecd61b8d54d58d57bae8f10ab4adf0f5e0ea450dc5a993e8604f4e1808"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "operationalBalanceCategory",
+    "sha256": "f12750d449a20aa92893ee817e2720634dd2f6d1bc4c9e8fe739d3bf87703cac"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "queryInactiveVerificationCustomers",
+    "sha256": "b413fabaa4e8addd7d8845c5b476f3a05e65f5ec130b5626d148077e7f4098dc"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "lowBalanceCursor",
+    "sha256": "81e99f8011f47a13660be3067f387e3333212aed6422cdcc4fa24440f8dcb6e8"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "queryLowBalanceCustomers",
+    "sha256": "69ce86cfe154457c209cfbc96c1171315ce07a4c89723898846d77c589769e68"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "queryStoreBusinessRecords",
+    "sha256": "340551f0db16c4b71c98ce6b6812fb880bdf917f44bc8f513f5515fc6d8423ed"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "customerListPageSize",
+    "sha256": "3dd8f62e7c64fa98a7e4a797d8f2ae3286002061aa8b24d9bd3d7470cc555795"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "getStoreDashboard",
+    "sha256": "aa2b145f4483c31de77f2255ec763adc0207c9a809e5cb58a4679ad8b8247488"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "storeAnalyticsRange",
+    "sha256": "ebec83dea5ae60698ba1fc06fb7eff8c5a24ac0641878e47eb01be6231405591"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "storeAnalyticsEventCte",
+    "sha256": "e79ba1b16aee8ff032f55251315ebad6fc967c78ffa13ecc652c23167a87a655"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "storeAnalyticsCounts",
+    "sha256": "4fc64d7de2e27fbd2d1a0090504b248674c0933ba33869a57519315309915f92"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "storeAnalyticsDateText",
+    "sha256": "ac1621a56784f7a5d0710a06f502616abe53cf63fa5b214229f050f651d030fb"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "storeAnalyticsMetricColumns",
+    "sha256": "fcba334799f8796069c71f64b94e2376608df6ab7f6e5a1b6de385d2ba7f4181"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "getStoreBusinessAnalytics",
+    "sha256": "2ed4003afbb77942d5a28440d5c921f970a9e47b3365819970f6aba94eb3bc5e"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "getCustomerProfile",
+    "sha256": "37f3b1d63d11621bcc596cd560b2ea868ec72a1e22e95557ad138c83649c4928"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "customerMessageOptions",
+    "sha256": "4d694ea0d4a1c9eeb431f2e09af69e271ac648005111f8fffd7e4730dda9fa39"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "mapCustomerMessage",
+    "sha256": "609c4fa9cdb55d2527dc13bf0998a2596ebaf0c922cc820fb060ea270c47549d"
+  },
+  {
+    "source": "cloudfunctions/faceRecognition/index.js",
+    "function": "listCustomerMessages",
+    "sha256": "721065d49e37a4b442df647007c962fa26130abae4c303bb34518aef596ddc9f"
+  },
+  {
+    "source": "cloudfunctions/staffAccount/index.js",
+    "function": "numericId",
+    "sha256": "1a2c2bdda486e073cb02b7df91147110a03861b04f233fb22d876d1f2943cf28"
+  },
+  {
+    "source": "cloudfunctions/staffAccount/index.js",
+    "function": "strictDashboardDate",
+    "sha256": "00d5e7b411ea7719ee614334eaa09b4513cc6a2bf25e78c08bdc972484144a35"
+  },
+  {
+    "source": "cloudfunctions/staffAccount/index.js",
+    "function": "dashboardDateRange",
+    "sha256": "a906eb594aa2a77e3a701dc969c4675d2ed578df213556b4ffa279681304bf37"
+  },
+  {
+    "source": "cloudfunctions/staffAccount/index.js",
+    "function": "dashboardReadMode",
+    "sha256": "036864f7036218f22582e598a14c59a5e0c979ac9dfc35ebd1d2295c12f4cb3d"
+  },
+  {
+    "source": "cloudfunctions/staffAccount/index.js",
+    "function": "strictDashboardPositiveInteger",
+    "sha256": "6607a00f9d8d695cf474f142f15feaa788badcba0b152eddab8e9188db293a36"
+  },
+  {
+    "source": "cloudfunctions/staffAccount/index.js",
+    "function": "dashboardRankingRequest",
+    "sha256": "24e112a152d65e215e5ceb6d0683c91a1dc33cb7a0080cd28515e54c181ccb17"
+  },
+  {
+    "source": "cloudfunctions/staffAccount/index.js",
+    "function": "hqDashboardRankingRequest",
+    "sha256": "febcdcd0493b47b29d94e322f82c7c0d7a5e38f6d7f3facbd392ebcacd8ed6b2"
+  },
+  {
+    "source": "cloudfunctions/staffAccount/index.js",
+    "function": "dashboardProductSummaryRequest",
+    "sha256": "6ce9bd9d3ef9211badc44873cfc52d963c5378b00cc8d9493fe509d195bd3abc"
+  },
+  {
+    "source": "cloudfunctions/staffAccount/index.js",
+    "function": "hqDashboardDateSql",
+    "sha256": "280ebbfe75f41649242ddefff6798314bc74ba195d7f45615d0f6a83873fe7df"
+  },
+  {
+    "source": "cloudfunctions/staffAccount/index.js",
+    "function": "hqBusinessEventsCte",
+    "sha256": "d0197282cff7143ee01332e86f87a393c67e22c7c8b51500e523ea47b0cd95ce"
+  },
+  {
+    "source": "cloudfunctions/staffAccount/index.js",
+    "function": "hqDashboardRankingProjection",
+    "sha256": "15c40aa41a4be9c25a05ad206a936d8358d802f0dbf50f52972489c848917854"
+  },
+  {
+    "source": "cloudfunctions/staffAccount/index.js",
+    "function": "hqDashboardRow",
+    "sha256": "a15a19cb48c774fa6f441078272650da507ea0ebd538a62364091edbcba2cdb5"
+  },
+  {
+    "source": "cloudfunctions/staffAccount/index.js",
+    "function": "hqDashboardRangeFromTotal",
+    "sha256": "ccdc77d71685056fa1402ca4123289c9a7b2806156d8e6924478c9efb69bd880"
+  },
+  {
+    "source": "cloudfunctions/staffAccount/index.js",
+    "function": "hqDashboardRankingMetricColumn",
+    "sha256": "1a12e02313a89c62f5724d8278f638777f31483251f2bf241e98f6c201134ab2"
+  },
+  {
+    "source": "cloudfunctions/staffAccount/index.js",
+    "function": "reviewOrderTeacherAttributionCondition",
+    "sha256": "77d38793e79bf2e53d3c0015d69b01139c92e40bbfc91f2bf4a07536069b7208"
+  },
+  {
+    "source": "cloudfunctions/staffAccount/index.js",
+    "function": "reviewFilterSql",
+    "sha256": "5181e1a764d4f5572b3b135439b225434d9050674ed0afbc64bbd9b155690401"
+  },
+  {
+    "source": "cloudfunctions/staffAccount/index.js",
+    "function": "listReviewOrders",
+    "sha256": "db04ad898bf3de7dd89f2cf170e9388b60f8d712a127e77ac23683aa791eec15"
+  },
+  {
+    "source": "cloudfunctions/staffAccount/index.js",
+    "function": "listRetailProductPurchaseReviews",
+    "sha256": "cf6f5b9a01fb130459ec110ace860ba1fa456be4d3e48082f53c99186f026e79"
+  },
+  {
+    "source": "cloudfunctions/customerRating/index.js",
+    "function": "sqlId",
+    "sha256": "94aed40319231aae50016609552fe9723078feab22ee44cfe5779570617439a7"
+  },
+  {
+    "source": "cloudfunctions/customerRating/index.js",
+    "function": "numberScore",
+    "sha256": "a42d96cb3703391924e246c552a3ef7c5f70f66cb0adb57755fed77b52cf7488"
+  },
+  {
+    "source": "cloudfunctions/customerRating/index.js",
+    "function": "pageNumber",
+    "sha256": "c01d168fbae56652bbb49e1454ecaac36eef40372c21ab6997956f12b552a24d"
+  },
+  {
+    "source": "cloudfunctions/customerRating/index.js",
+    "function": "pageSize",
+    "sha256": "e0a4f9f0800ec07e043076b8c6f2164628d6d8c21da48802c707351b103022a2"
+  },
+  {
+    "source": "cloudfunctions/customerRating/index.js",
+    "function": "dateOnly",
+    "sha256": "1472df2b5d3ed33b9ec200c80ec951d819c4d3ef6fca5b42e91b475d7a8d7d63"
+  },
+  {
+    "source": "cloudfunctions/customerRating/index.js",
+    "function": "ratingDateRange",
+    "sha256": "2a13607d45126326f35bfa842259f0d94e1c3616dc900a4d48b829b938d3e799"
+  },
+  {
+    "source": "cloudfunctions/customerRating/index.js",
+    "function": "ratingScores",
+    "sha256": "6fa543f481149c8fe156e38eb215a6de4e75982518a6b5d83cdbd627d487583b"
+  },
+  {
+    "source": "cloudfunctions/customerRating/index.js",
+    "function": "ratingAnalysisBaseConditions",
+    "sha256": "8016c6d79156075cfbdde0812be58742510ea0ded2a44f0e07a66c6b9fa48c5a"
+  },
+  {
+    "source": "cloudfunctions/customerRating/index.js",
+    "function": "ratingAnalysisCte",
+    "sha256": "65bfd692d9a68115dc1893f772fb7b0351ba507b885fa3a06cc2d6e8d64703e6"
+  },
+  {
+    "source": "cloudfunctions/customerRating/index.js",
+    "function": "getRatingAnalysisOptions",
+    "sha256": "cab3a55153e5650f86e26850706d2ad68ac682f1fd45841376f9d26b51bebc82"
+  },
+  {
+    "source": "cloudfunctions/customerRating/index.js",
+    "function": "queryRatingAnalysis",
+    "sha256": "9ce693bb46eabafed21f2052fcb1a1e16f021285389e367827d8d702e51f6acb"
+  },
+  {
+    "source": "cloudfunctions/customerRating/index.js",
+    "function": "publicRating",
+    "sha256": "603acb29e0de49ccb942c20d33b87815f36a437135d39f36f30dc4398cb87447"
+  },
+  {
+    "source": "cloudfunctions/customerRating/index.js",
+    "function": "ratingForVerification",
+    "sha256": "23ff476868308a52f6e46ec24774da271c5536b159c9896f2807fe025c36a88b"
+  }
+]

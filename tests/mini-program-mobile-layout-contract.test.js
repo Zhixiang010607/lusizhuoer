@@ -101,7 +101,7 @@ test("mini-program keeps the company brand in native navigation without duplicat
 
   assert.equal(json.navigationBarTitleText, "露思卓儿", "the native mini-program title keeps the brand visible above every role home");
   assert.match(wxml, /class="workspace-topbar"/);
-  assert.match(wxml, /<view wx:if="\{\{session\.role === 'hq'\}\}"><text class="topbar-role hq-page-title">\{\{roleTitle\}\}<\/text><\/view>/,
+  assert.match(wxml, /<view wx:if="\{\{reportReader\}\}"><text class="topbar-role hq-page-title">\{\{roleTitle\}\}<\/text><\/view>/,
     "HQ content must match the web page title without a duplicate brand heading");
   assert.match(wxml, /<view wx:else><text class="topbar-eyebrow">[\s\S]*class="topbar-title">露思卓儿<\/text>/,
     "teacher/store content keeps the brand structure while their web parity is retained");
@@ -145,7 +145,7 @@ test("all three mini-program homes preserve business content in the refreshed br
     "wrapped summary rows must use measured height rather than an obsolete fixed row estimate");
   assert.match(wxml, /session\.role === 'teacher'/);
   assert.match(wxml, /session\.role === 'store'/);
-  assert.match(wxml, /session\.role === 'hq'/);
+  assert.match(wxml, /reportReader/);
   assert.match(wxss, /\.record-tabs\s*\{[^}]*grid-template-columns:\s*repeat\(4,/s);
   assert.match(wxss, /\.hq-ranking-control-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*\.85fr\)\s+minmax\(0,\s*1\.15fr\)[^}]*align-items:\s*end/s,
     "the standard-phone HQ filter card must use a compact two-by-two grid instead of four tall rows");

@@ -1,0 +1,1 @@
+function blocked(){throw Error('QA_NETWORK_BLOCKED')};module.exports={getApp:blocked,getAuth:blocked};

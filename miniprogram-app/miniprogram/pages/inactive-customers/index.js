@@ -77,10 +77,10 @@ Page({
   async onLoad(options = {}) {
     let session;
     if(options.scope === "TEAM") {this.setData({teamScope:true});try{session=await requireTeamAccess();}catch(error){this.setData({message:error.message,error:true});return;}}
-    else session = requireSession(["hq", "store"]);
+    else session = requireSession(["hq", "store", "distributor"]);
     if (!session) return;
     this.setData({ session });
-    if (session.role === "hq") await this.loadStores();
+    if (["hq", "distributor"].includes(session.role)) await this.loadStores();
   },
 
   async onShow(){if(this.data.teamScope&&this.data.session.role==="teacher"){this.clearResults();try{await requireTeamAccess();}catch(error){this.setData({message:error.message,error:true});}}},
@@ -144,7 +144,7 @@ Page({
 
   basePayload(limit = PAGE_SIZE) {
     const payload = { minimumDays: String(this.data.minimumDays || "").trim(), limit };
-    if (this.data.session.role === "hq" && this.data.storeIndex > 0) {
+    if (["hq", "distributor"].includes(this.data.session.role) && this.data.storeIndex > 0) {
       payload.storeId = this.data.stores[this.data.storeIndex - 1]?.id || "";
     }
     return payload;
@@ -300,7 +300,7 @@ Page({
   },
 
   selectedStoreName() {
-    if (this.data.session.role !== "hq") return String(this.data.session.storeName || "本门店");
+    if (!["hq", "distributor"].includes(this.data.session.role)) return String(this.data.session.storeName || "本门店");
     if (this.data.storeIndex <= 0) return "全部门店";
     return String(this.data.stores[this.data.storeIndex - 1]?.name || "指定门店");
   },

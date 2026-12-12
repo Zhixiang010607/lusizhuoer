@@ -1,6 +1,6 @@
 # 本轮 v152：建档照片状态随客户列表传递
 
-当前版本：`v152`；交付包`faceRecognition-v152.zip`。无SQL。活动客户列表仅新增 hasProfilePhoto 布尔值，不返回照片文件引用；照片下载仍后台独立进行。正常核销可在照片尚未下载时知道客户尚未建档并提示补录；体验免人脸规则不变。BLE、授权、扣次及最终落单逻辑未改。联动当前 staffAccount v113 与小程序0.3.86，完整矩阵见仓库 docs/releases/current-cloud-versions.md。
+当前版本：`v152`；交付包`faceRecognition-v152.zip`。无SQL。活动客户列表仅新增 hasProfilePhoto 布尔值，不返回照片文件引用；照片下载仍后台独立进行。正常核销可在照片尚未下载时知道客户尚未建档并提示补录；体验免人脸规则不变。BLE、授权、扣次及最终落单逻辑未改。联动当前 staffAccount v114 / distributorPortal v1 与小程序0.3.86，完整矩阵见仓库 docs/releases/current-cloud-versions.md。
 
 以下为历史发布记录，不据此重复运行迁移或重传旧包。
 

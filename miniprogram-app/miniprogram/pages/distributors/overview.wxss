@@ -1,0 +1,7 @@
+@import "../home/index.wxss";
+/* Reuse established header actions; native buttons must not retain default width/margins. */
+.detail-topbar { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16rpx; }
+.detail-topbar .hq-page-title { min-width:0;overflow-wrap:anywhere; }
+.detail-topbar .topbar-actions { display:flex;justify-content:flex-end;align-items:center;gap:10rpx;margin-left:auto; }
+.detail-topbar .topbar-actions .ui-button { width:auto !important;min-width:0;margin:0;flex:none;padding:0 16rpx;white-space:nowrap;color:#74592d;background:#f4e7d0;border:1rpx solid #d8bc8c; }
+@media(min-width:700px){.detail-topbar{gap:16px;}.detail-topbar .topbar-actions{gap:10px;}.detail-topbar .topbar-actions .ui-button{padding:0 16px;border-width:1px;}}

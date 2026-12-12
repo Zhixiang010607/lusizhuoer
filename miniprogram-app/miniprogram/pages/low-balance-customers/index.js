@@ -70,11 +70,11 @@ Page({
   async onLoad(options = {}) {
     let session;
     if(options.scope === "TEAM") {this.setData({teamScope:true});try{session=await requireTeamAccess();}catch(error){this.setData({message:error.message,error:true});return;}}
-    else session = requireSession(["hq", "store"]);
+    else session = requireSession(["hq", "store", "distributor"]);
     if (!session) return;
     this.setData({ session });
     const tasks = [this.loadProducts()];
-    if (session.role === "hq") tasks.push(this.loadStores());
+    if (["hq", "distributor"].includes(session.role)) tasks.push(this.loadStores());
     await Promise.all(tasks);
   },
 
@@ -84,7 +84,7 @@ Page({
     if (this.data.exporting) { wx.stopPullDownRefresh(); return; }
     const action = this.data.searched ? this.loadBoth() : Promise.all([
       this.loadProducts(),
-      this.data.session.role === "hq" ? this.loadStores() : Promise.resolve()
+      ["hq", "distributor"].includes(this.data.session.role) ? this.loadStores() : Promise.resolve()
     ]);
     action.finally(() => wx.stopPullDownRefresh());
   },
@@ -157,7 +157,7 @@ Page({
 
   basePayload(limit = PAGE_SIZE) {
     const payload = { remainingBelow: String(this.data.remainingBelow || "").trim(), limit };
-    if (this.data.session.role === "hq" && this.data.storeIndex > 0) {
+    if (["hq", "distributor"].includes(this.data.session.role) && this.data.storeIndex > 0) {
       payload.storeId = this.data.stores[this.data.storeIndex - 1]?.id || "";
     }
     if (this.data.productIndex > 0) payload.productId = this.data.products[this.data.productIndex - 1]?.id || "";
@@ -314,7 +314,7 @@ Page({
   },
 
   selectedStoreName() {
-    if (this.data.session.role !== "hq") return String(this.data.session.storeName || "本门店");
+    if (!["hq", "distributor"].includes(this.data.session.role)) return String(this.data.session.storeName || "本门店");
     if (this.data.storeIndex <= 0) return "全部门店";
     return String(this.data.stores[this.data.storeIndex - 1]?.name || "指定门店");
   },

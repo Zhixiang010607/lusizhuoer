@@ -150,7 +150,7 @@ Page({
   },
 
   onLoad(options = {}) {
-    const session = requireSession(["hq", "store", "teacher"]);
+    const session = requireSession(["hq", "store", "teacher", "distributor"]);
     if (!session) return;
     this._teacherLookup = null;
     if (options.teacherLookup) {
@@ -396,7 +396,7 @@ Page({
     const code = clean(event.currentTarget.dataset.code);
     const historyType = clean(this.data.historyType || "RECHARGE").toUpperCase();
     if (historyType === "PRODUCT_PURCHASE") {
-      if (this.data.session.role !== "hq" && !this._teacherLookup) return;
+      if (!["hq", "distributor"].includes(this.data.session.role) && !this._teacherLookup) return;
       wx.navigateTo({ url: `/pages/product-purchase-detail/index?recordId=${encodeURIComponent(id)}&recordCode=${encodeURIComponent(code)}${this.lookupSuffix()}` });
       return;
     }

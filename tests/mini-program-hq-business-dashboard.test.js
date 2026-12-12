@@ -22,7 +22,7 @@ function fixture(overrides={}) {
     Component(value){definition=value;},
     require(id){
       if(id==="../../services/api")return {callStaff:async(a,p)=>{calls.push({source:"staff",action:a,payload:p});return staff(a,p);},callFace:async(a,p)=>{calls.push({source:"face",action:a,payload:p});return face(a,p);}};
-      if(id==="../../services/session")return {requireSession:allowed=>{assert.deepEqual(Array.from(allowed),["hq"]);return session;}};
+      if(id==="../../services/session")return {requireSession:allowed=>{assert.deepEqual(Array.from(allowed),["hq","distributor"]);return session;}};
       if(id==="../../services/home-dashboard")return dashboard;
       throw Error(id);
     },wx:{navigateTo:x=>navigations.push(x.url)},console

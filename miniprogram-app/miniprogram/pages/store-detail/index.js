@@ -61,7 +61,9 @@ Page({
     activeCustomers: customerView(dashboard.customerGroup()), archivedCustomers: customerView(dashboard.customerGroup()), customerStatus: "ACTIVE"
   },
   onLoad(options) {
-    if (!requireSession(["hq"])) return;
+    const session = requireSession(["hq", "distributor"]);
+    if (!session) return;
+    this.setData({ canManage: session.role === "hq" });
     this._unloaded = false;
     this.setData({ storeRef: decodeURIComponent(options.storeRef || "") });
     wx.setNavigationBarTitle({ title: "露思卓儿" });

@@ -4,6 +4,7 @@ module.exports = Object.freeze({
   faceFunction: "faceRecognition",
   photoFunction: "verificationPhoto",
   staffFunction: "staffAccount",
+  distributorFunction: "distributorPortal",
   ratingFunction: "customerRating",
   teacherCreateFunction: "teacherCreate"
 });

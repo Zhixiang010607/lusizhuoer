@@ -52,7 +52,7 @@ assert.doesNotMatch(review, /\boperation\b/i, "review UI is headquarters-only");
 
 // Application-layer authorization rejects the role at every entry point while
 // retaining a hidden, headquarters-only one-time credential retirement action.
-assert.match(staffAccount, /const ROLES = new Set\(\["hq", "store", "teacher"\]\);/);
+assert.match(staffAccount, /const ROLES = new Set\(\["hq", "store", "teacher", "distributor"\]\);/);
 assert.doesNotMatch(staffAccount, /const OPERATION_ACTIONS/);
 const findProfile = functionSource(staffAccount, "findStaffProfile");
 assert.match(findProfile, /staff\.role_code === "operation"[\s\S]*?OPERATION_ROLE_RETIRED/);

@@ -110,6 +110,8 @@ function createStoreProfiles({executeSql,sqlText,numericId,manager}) {
       if(phone(user.Phone)!==after.contactPhone || String(user.Name || "")!==expectedName) {
         return {ok:true,pendingResult:true,message:"手机号改绑结果尚待确认，请稍后核对保存结果",...await profile(storeId,actorId)};
       }
+      try { await available(before.contactPhone,uid,`staff_${before.contactPhone}`); }
+      catch(_) { return {ok:true,pendingResult:true,message:"新号已改绑，原手机号释放尚待确认，请核对原操作结果",...await profile(storeId,actorId)}; }
       await phase(caller,storeId,id,"COMPLETE");
     }
     const confirmed=await receipt(storeId,id,actorId);

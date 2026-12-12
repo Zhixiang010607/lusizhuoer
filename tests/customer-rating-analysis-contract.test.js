@@ -111,7 +111,7 @@ test("mini-program exposes a two-pie rating analysis with arbitrary 0-5 multi-se
   assert.match(appJson, /"root": "pages\/rating-analysis"/);
   assert.match(homeWxml, /data-type="rating-analysis"[^>]*>评价分析</);
   assert.match(homeJs, /type === "rating-analysis"[\s\S]*pages\/rating-analysis\/index/);
-  assert.match(pageJs, /requireSession\(\["hq", "store"\]\)/);
+  assert.match(pageJs, /requireSession\(\["hq", "store", "distributor"\]\)/);
   assert.match(pageJs, /callRating\(this\.data\.teamScope \? "getTeamRatingAnalysisOptions" : "getRatingAnalysisOptions"\)/);
   assert.match(pageJs, /callRating\(this\.data\.teamScope \? "queryTeamRatingAnalysis" : "queryRatingAnalysis", this\.payload\(targetPage\)\)/);
   assert.match(pageJs, /selectedScores: \[\]/);

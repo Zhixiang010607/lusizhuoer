@@ -36,7 +36,7 @@ function normalize(row = {}) {
 Page({
   data: { loading: true, message: "", recordId: "", recordCode: "", order: null },
   async onLoad(options) {
-    const session = requireSession(["hq", "store", "teacher"]);
+    const session = requireSession(["hq", "store", "teacher", "distributor"]);
     if (!session) return;
     this._storeReader = session.role === "store";
     this._teacherLookup = null;

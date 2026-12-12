@@ -134,7 +134,7 @@ return {
       this.setData({ teamScope: true });
       try { session = await requireTeamAccess(); }
       catch (error) { this.setData({ message: error.message, error: true }); return; }
-    } else session = requireSession(["hq", "store"]);
+    } else session = requireSession(["hq", "store", "distributor"]);
     if (!session) return;
     this.setData({ session });
     wx.setNavigationBarTitle({ title: "露思卓儿" });
@@ -234,7 +234,7 @@ return {
 
   payload(page, pageSize = PAGE_SIZE) {
     const result = { pageNumber: page, pageSize, scores: this.data.chartsOnly ? [0, 1, 2, 3, 4, 5] : this.data.selectedScores.slice() };
-    if (this.data.session.role === "hq" && this.data.storeIndex > 0) {
+    if (["hq", "distributor"].includes(this.data.session.role) && this.data.storeIndex > 0) {
       result.storeId = this.data.stores[this.data.storeIndex - 1]?.id || "";
     }
     if (this.data.productIndex > 0) result.productId = this.data.products[this.data.productIndex - 1]?.id || "";
@@ -321,7 +321,7 @@ return {
   },
 
   selectedStoreName() {
-    if (this.data.session.role !== "hq") return String(this.data.session.storeName || "本门店");
+    if (!["hq", "distributor"].includes(this.data.session.role)) return String(this.data.session.storeName || "本门店");
     if (this.data.storeIndex <= 0) return "全部门店";
     return String(this.data.stores[this.data.storeIndex - 1]?.name || "指定门店");
   },

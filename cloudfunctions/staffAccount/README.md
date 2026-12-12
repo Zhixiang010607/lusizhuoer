@@ -1,4 +1,7 @@
-当前版本：`v113`；交付包 `staffAccount-v113.zip`。本轮只新增门店本店产品查询只读action `queryStoreRetailProductRecords`，复用总部产品购买／充值赠送查询的条件、全量汇总、分页、导出及精确工单读取；每次按UID重新读取活跃账号和主／子账号实际门店绑定，所有记录分支与门店目录锁定本店，伪造跨店编号拒绝。原总部审核action继续仅总部，老师无此新入口，不新增写操作。无SQL，无业务数据写入。先原地部署本函数、核验health v113及回下载源码／原配置，再上传0.3.86。faceRecognition v151、teacherCreate v11、verificationPhoto v15/shared v14、customerRating v11保持。health示例：`{"version": "v113"}`。以下旧版本与迁移均为历史记录，不重跑。
+当前版本：`v114`；交付包 `staffAccount-v114.zip`。新增总部区域管理和经销商账号的持久请求管理：建号、修改资料、密码、封存／激活及门店分配；手机号全局查重且保留同一UID，门店唯一归属以SQL109约束。经销商会话仅允许session和本人改密，其只读查询走独立distributorPortal v1；原三类角色的核销、人脸、BLE、扣次和工单写入不改。health示例：`{"version": "v114"}`。先按完整备份门禁执行并验证SQL109，再原地部署本函数及新增distributorPortal，最后更新小程序。faceRecognition v152、teacherCreate v11、verificationPhoto v15/shared v14、customerRating v11均不重传。源代码、SQL执行、云函数部署和小程序上传须分别核验；本次源码包不表示已经上线。完整矩阵见docs/releases/current-cloud-versions.md。以下旧版本与迁移均为历史记录，不重跑。
+
+本轮安全验收补充：受控换号完成前独立核对旧认证手机号（11位／+86）及旧生成登录名均不再被无关UID占用；查询不确定时保留原请求，只读恢复，绝不自动删号或重发认证改绑。老师／门店／子账号／经销商共用此完成标准。总部重置、本人改密和子账号改密仅在Auth明确返回Data.Success=true后记录成功；缺失／false不写成功审计，密码不能读取验证且不自动重放。经销商管理密码另有持久请求防重。当前总部没有新增换号界面。
+
 
 2026-12-12 当前联动：`faceRecognition v151`支持客户照片可选建档、主页拍照更新与免拍照体验。完整备份并执行、验收105—107组合事务后只部署faceRecognition，核验后上传0.3.85；本函数运行代码与版本不变。旧日期联动说明为历史记录。
 

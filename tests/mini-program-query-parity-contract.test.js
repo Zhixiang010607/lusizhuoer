@@ -51,7 +51,7 @@ test("customer query keeps the web filter dimensions, role scope, details, and d
   assert.match(customerDetailJs, /callFace\("updateCustomerStatus"/);
   assert.match(customerDetailJs, /savedStatus !== targetStatus/);
   assert.match(customerDetailWxml, /bindtap="toggleCustomerStatus"/);
-  assert.match(js, /requireSession\(\["hq", "store"\]\)/,
+  assert.match(js, /requireSession\(\["hq", "store", "distributor"\]\)/,
     "teacher customers stay on their dedicated page instead of exposing the store/HQ query page");
   assert.doesNotMatch(wxml, />详情</, "the customer name itself is the detail link; no duplicate detail column");
   assert.match(js, /while \(targetPage > 1 && !stack\[targetPage - 1\]\)/,
@@ -67,7 +67,7 @@ test("customer query keeps the web filter dimensions, role scope, details, and d
     "resetting a customer query must return the time range to today");
   assert.match(wxml, /<view class="customer-row customer-head"><text class="list-row-number">序号<\/text><text>姓名<\/text><text>充值<\/text><text>核销<\/text><text>门店<\/text><text>年龄<\/text><text>业务阶段<\/text><text>建档日期<\/text><text>客户状态<\/text><\/view>/,
     "customer result columns keep recharge and verification after the name and status last");
-  assert.match(wxml, /wx:if="\{\{session\.role === 'hq'\}\}" class="field query-wide query-store-field"><store-search[^>]*label="门店范围"/);
+  assert.match(wxml, /wx:if="\{\{\(session\.role === 'hq' \|\| session\.role === 'distributor'\)\}\}" class="field query-wide query-store-field"><store-search[^>]*label="门店范围"/);
   assert.match(wxml, /class="query-grid customer-time-actions"[\s\S]*建档时间[\s\S]*class="customer-query-action"[\s\S]*开始查询/,
     "customer date range and query action share the same control row");
   assert.match(wxss, /\.query-grid\.customer-time-actions \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
@@ -142,7 +142,7 @@ test("recharge, verification, and product query share complete filters and exact
     "the combined product query must visibly distinguish purchases from recharge gifts");
   assert.match(wxml, /summary\.purchase/);
   assert.match(wxml, /summary\.gift/);
-  assert.match(wxml, /wx:if="\{\{session\.role === 'hq'\}\}" class="field query-store-field"><store-search[^>]*label="门店范围"/,
+  assert.match(wxml, /wx:if="\{\{\(session\.role === 'hq' \|\| session\.role === 'distributor'\)\}\}" class="field query-store-field"><store-search[^>]*label="门店范围"/,
     "HQ business search must pair store scope with project or product on phones");
   assert.match(wxml, /class="field"><text class="field-label">\{\{recordType === 'PRODUCT_PURCHASE' \? '产品' : '项目'\}\}<\/text>/);
   assert.match(wxml, /class="field query-time"><text class="field-label">时间范围<\/text>/,

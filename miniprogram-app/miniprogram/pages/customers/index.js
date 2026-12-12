@@ -48,10 +48,10 @@ Page({
   },
 
   async onLoad() {
-    const session = requireSession(["hq", "store"]);
+    const session = requireSession(["hq", "store", "distributor"]);
     if (!session) return;
     this.setData({ session });
-    if (session.role === "hq") await this.loadStores();
+    if (["hq", "distributor"].includes(session.role)) await this.loadStores();
     await this.load(1);
   },
   onPullDownRefresh() { this.resetPaging(); this.load(1).finally(() => wx.stopPullDownRefresh()); },
@@ -87,7 +87,7 @@ Page({
       return payload;
     }
     const payload = { mode: this.data.mode, limit: PAGE_SIZE };
-    if (this.data.session.role === "hq" && this.data.storeIndex > 0) payload.storeId = this.data.stores[this.data.storeIndex - 1]?.id || "";
+    if (["hq", "distributor"].includes(this.data.session.role) && this.data.storeIndex > 0) payload.storeId = this.data.stores[this.data.storeIndex - 1]?.id || "";
     if (this.data.mode === "manual") {
       payload.name = String(this.data.name || "").trim();
       payload.birthDate = this.data.birthDate;
@@ -130,8 +130,8 @@ Page({
   },
 
   async load(page = 1) {
-    if (this.data.mode === "manual" && ((this.data.session.role === "hq" && !this.data.queryStoreId) || !String(this.data.name || "").trim())) {
-      this.setData({ loading: false, message: this.data.session.role === "hq" && !this.data.queryStoreId ? "请先选择门店" : "请选择客户姓名", error: true });
+    if (this.data.mode === "manual" && ((["hq", "distributor"].includes(this.data.session.role) && !this.data.queryStoreId) || !String(this.data.name || "").trim())) {
+      this.setData({ loading: false, message: ["hq", "distributor"].includes(this.data.session.role) && !this.data.queryStoreId ? "请先选择门店" : "请选择客户姓名", error: true });
       return;
     }
     const targetPage = Math.max(1, Number(page) || 1);

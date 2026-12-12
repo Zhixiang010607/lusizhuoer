@@ -43,19 +43,33 @@ async function call(name, data, fallback) {
   return payload;
 }
 
+function distributorSession() {
+  // The server checks live identity and assignments.
+  return typeof wx !== "undefined" && typeof wx.getStorageSync === "function"
+    && wx.getStorageSync("lusizhuoerMiniSessionV1")?.role === "distributor";
+}
+
+function callDistributor(action, data = {}) {
+  return call(config.distributorFunction, { ...data, action }, "经销商查询没有返回有效结果");
+}
+
 function callFace(action, data = {}) {
+  if (distributorSession()) return callDistributor(action, data);
   return call(config.faceFunction, { action, ...data }, "业务服务没有返回有效结果");
 }
 
 function callPhoto(action, data = {}) {
+  if (distributorSession()) return callDistributor(action, data);
   return call(config.photoFunction, { action, ...data }, "核销照片服务没有返回有效结果");
 }
 
 function callStaff(action, data = {}) {
+  if (!["session", "changeOwnPassword"].includes(action) && distributorSession()) return callDistributor(action, data);
   return call(config.staffFunction, { action, ...data }, "员工账号服务没有返回有效结果");
 }
 
 function callRating(action, data = {}) {
+  if (distributorSession()) return callDistributor(action, data).then(payload => payload.data || {});
   return getApp().callFunction({ name: config.ratingFunction, data: { action, ...data } })
     .then((raw) => {
       const payload = [raw && raw.result, raw && raw.data && raw.data.result, raw && raw.data, raw]
@@ -83,4 +97,4 @@ function callTeacherCreate(data = {}) {
   return call(config.teacherCreateFunction, { action, ...payload }, "老师账号创建服务没有返回有效结果");
 }
 
-module.exports = { callFace, callPhoto, callStaff, callRating, callTeacherCreate, resultData };
+module.exports = { callFace, callPhoto, callStaff, callRating, callTeacherCreate, callDistributor, resultData };

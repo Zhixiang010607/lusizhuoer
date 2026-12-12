@@ -1,4 +1,4 @@
-const { callFace, callStaff } = require("../../services/api");
+const { callFace, callStaff, callDistributor } = require("../../services/api");
 const { requireSession } = require("../../services/session");
 const dashboard = require("../../services/home-dashboard");
 
@@ -20,6 +20,7 @@ function summaryPayload(scope) {
 }
 
 Component({
+  properties: { distributorId: { type: String, value: "", observer() { if (this._attached) this.refresh(); } } },
   data: {
     rangePreset: "TODAY", rangeOptions: rangeOptions("TODAY"),
     rangeMoreOptions: dashboard.RANGE_OPTIONS.slice(3), rangeMoreIndex: 0, rangeMoreLabel: "更多",
@@ -32,7 +33,7 @@ Component({
   lifetimes: {
     attached() {
       this._attached = true;
-      this._authorized = requireSession(["hq"])?.role === "hq";
+      this._authorized = ["hq", "distributor"].includes(requireSession(["hq", "distributor"])?.role);
       if (this._authorized) this.refresh();
     },
     detached() {
@@ -42,6 +43,8 @@ Component({
     }
   },
   methods: {
+    reportStaff(action, payload) { return this.data.distributorId ? callDistributor(action,{...payload,distributorId:this.data.distributorId}) : callStaff(action,payload); },
+    reportFace(action, payload) { return this.data.distributorId ? callDistributor(action,{...payload,distributorId:this.data.distributorId}) : callFace(action,payload); },
     reveal() {
       wx.nextTick(() => { if (this._attached) this.selectComponent("#hq-project-summary")?.measureTable(); });
     },
@@ -77,8 +80,8 @@ Component({
         businessTabs: dashboard.tabs(dashboard.EMPTY_TOTALS, this.data.businessType), message: "" });
       const recordsRead = this.loadRecords(1);
       const [overview, summary] = await Promise.allSettled([
-        callStaff("getHqDashboard", { mode: "overview", ...summaryPayload(scope) }),
-        dashboard.readAllProjectSummaryPages(pageNumber => callStaff("getHqDashboard", {
+        this.reportStaff("getHqDashboard", { mode: "overview", ...summaryPayload(scope) }),
+        dashboard.readAllProjectSummaryPages(pageNumber => this.reportStaff("getHqDashboard", {
           mode: "product-summary", pageNumber, pageSize: SUMMARY_BATCH_SIZE, ...summaryPayload(scope)
         }), current)
       ]);
@@ -112,7 +115,7 @@ Component({
       this.setData({ businessLoading: true, businessError: "", ...recordView([], type),
         businessPage: pageView(), businessPageInput: "1", businessScrollLeft: 0, message: "" });
       try {
-        const value = await callFace("queryStoreBusinessRecords", {
+        const value = await this.reportFace("queryStoreBusinessRecords", {
           mode: "browse", statusCategory: "APPROVED", productId: "ALL", recordType: config.recordType,
           verificationType: config.verificationType, rechargeType: config.rechargeType,
           page, pageSize: PAGE_SIZE,

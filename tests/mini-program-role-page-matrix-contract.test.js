@@ -21,7 +21,9 @@ const ROLE_MATRIX = Object.freeze({
   "pages/password-reset/index": [],
   "pages/company-intro/index": [],
   "pages/project-intro/index": [],
-  "pages/home/index": ["hq", "store", "teacher"],
+  "pages/home/index": ["hq", "store", "teacher", "distributor"],
+  "pages/distributors/index": ["hq", "distributor"],
+  "pages/distributors/overview": ["hq"],
   "pages/product-management/index": ["hq"],
   "pages/product-create/index": ["hq"],
   "pages/product-detail/index": ["hq"],
@@ -30,7 +32,7 @@ const ROLE_MATRIX = Object.freeze({
   "pages/hq-directory/index": ["hq"],
   "pages/hq-sms-settings/index": ["hq"],
   "pages/store-create/index": ["hq"],
-  "pages/store-detail/index": ["hq"],
+  "pages/store-detail/index": ["hq", "distributor"],
   "pages/store-edit/index": ["hq"],
   "pages/teacher-edit/index": ["hq"],
   "pages/store-subaccounts/index": ["hq", "store"],
@@ -49,19 +51,19 @@ const ROLE_MATRIX = Object.freeze({
   "pages/work-calendar/index": ["teacher"],
   "pages/attendance-tracking/index": ["hq"],
   "pages/reviews/index": ["hq"],
-  "pages/customers/index": ["hq", "store"],
-  "pages/inactive-customers/index": ["hq", "store"],
-  "pages/low-balance-customers/index": ["hq", "store"],
-  "pages/rating-analysis/index": ["hq", "store"],
-  "pages/rating-analysis/charts": ["hq", "store"],
-  "pages/records/index": ["hq", "store"],
-  "pages/customer-detail/index": ["hq", "store", "teacher"],
-  "pages/order-detail/index": ["hq", "store", "teacher"],
+  "pages/customers/index": ["hq", "store", "distributor"],
+  "pages/inactive-customers/index": ["hq", "store", "distributor"],
+  "pages/low-balance-customers/index": ["hq", "store", "distributor"],
+  "pages/rating-analysis/index": ["hq", "store", "distributor"],
+  "pages/rating-analysis/charts": ["hq", "store", "distributor"],
+  "pages/records/index": ["hq", "store", "distributor"],
+  "pages/customer-detail/index": ["hq", "store", "teacher", "distributor"],
+  "pages/order-detail/index": ["hq", "store", "teacher", "distributor"],
   "pages/customer-face/index": ["hq", "store", "teacher"],
   "pages/customer-create/index": ["store", "teacher"],
   "pages/recharge/index": ["store", "teacher"],
   "pages/product-purchase/index": ["store", "teacher"],
-  "pages/product-purchase-detail/index": ["hq", "store", "teacher"],
+  "pages/product-purchase-detail/index": ["hq", "store", "teacher", "distributor"],
   "pages/verification/index": ["store", "teacher"]
 });
 
@@ -82,10 +84,11 @@ function declaredHandler(source, handler) {
 
 function guardedRoles(source) {
   const calls = [...source.matchAll(/requireSession\((\[[^\]]*\])?\)/g)];
+  if (source.includes('requireSession(view==="stores"?["distributor"]:["hq"])')) return ["distributor", "hq"];
   if (!calls.length) return /requireTeamAccess/.test(source) ? ["teacher"] : null;
   const explicit = calls.filter((match) => match[1]);
-  if (!explicit.length) return ["hq", "store", "teacher"];
-  const sets = explicit.map((match) => [...match[1].matchAll(/"(hq|store|teacher)"/g)].map((role) => role[1]).sort());
+  if (!explicit.length) return ["hq", "store", "teacher", "distributor"].sort();
+  const sets = explicit.map((match) => [...match[1].matchAll(/"(hq|store|teacher|distributor)"/g)].map((role) => role[1]).sort());
   sets.slice(1).forEach((roles) => assert.deepEqual(roles, sets[0], "all guards in one page must enforce the same role set"));
   return sets[0];
 }

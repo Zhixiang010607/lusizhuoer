@@ -110,6 +110,8 @@ function createTeacherProfiles({executeSql,sqlText,numericId,manager}) {
       if(phone(user.Phone)!==after.phone || String(user.Name || "")!==expectedName) {
         return {ok:true,pendingResult:true,message:"手机号改绑结果尚待确认，请稍后核对保存结果",...await profile(teacherId,actorId)};
       }
+      try { await available(before.phone,uid,`staff_${before.phone}`); }
+      catch(_) { return {ok:true,pendingResult:true,message:"新号已改绑，原手机号释放尚待确认，请核对原操作结果",...await profile(teacherId,actorId)}; }
       await phase(caller,teacherId,id,"COMPLETE");
     }
     const confirmed=await receipt(teacherId,id,actorId);

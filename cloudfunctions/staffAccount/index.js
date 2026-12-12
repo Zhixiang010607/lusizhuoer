@@ -7,10 +7,10 @@ const crypto = require("node:crypto");
  * CloudBase 身份认证只负责手机号、密码和验证码。
  * 业务身份只保存在 PostgreSQL 的 public.staff_accounts 表，绝不写入 user_desc JSON。
  */
-const ROLES = new Set(["hq", "store", "teacher"]);
+const ROLES = new Set(["hq", "store", "teacher", "distributor"]);
 // Change this whenever the function contract changes. It is intentionally
 // non-sensitive and lets the CloudBase console confirm the deployed source.
-const FUNCTION_VERSION = "v113";
+const FUNCTION_VERSION = "v114";
 // Keep every synchronous dashboard response well below CloudBase's 6 MB
 // response-body limit.  The overview returns summary metrics and these small
 // chart samples; the ranking endpoint returns one bounded page at a time.
@@ -1510,6 +1510,11 @@ async function findStaffProfile(uid) {
   }
   if (!ROLES.has(staff.role_code)) return null;
   if (staff.account_status !== "ACTIVE") fail("该人员账号已封存，无法登录", "ARCHIVED_ACCOUNT");
+  if (staff.role_code === "distributor") {
+    const active = await executeSql(`SELECT 1 FROM public.distributor_profiles p WHERE p.staff_account_id=${numericId(staff.id, "经销商编号")}
+      AND NOT EXISTS(SELECT 1 FROM public.distributor_operations o WHERE o.target_staff_id=p.staff_account_id AND o.kind='STATUS' AND o.fields->>'status'='ARCHIVED' AND o.state IN ('PREPARED','APPLYING'))`);
+    if (active.length !== 1) fail("经销商账号状态尚未确认", "FORBIDDEN");
+  }
 
   let storeId = "";
   if (staff.role_code === "store") {
@@ -5571,6 +5576,12 @@ async function main(event = {}, context = {}) {
     };
   }
   const caller = await currentUser(false);
+  if (caller.profile?.role === "distributor" && !["session", "changeOwnPassword"].includes(action)) {
+    fail("经销商只能使用名下门店的只读查询", "FORBIDDEN");
+  }
+  if (["listDistributors", "listDistributorStoreCandidates", "getDistributorAccount", "createDistributorAccount", "saveDistributorProfile", "resetDistributorPassword", "setDistributorStatus", "saveDistributorStores", "recoverDistributorOperation"].includes(action)) {
+    return require("./distributor-accounts").createDistributorAccounts({executeSql,sqlText,numericId,validatePassword,manager}).handle(action,caller,event);
+  }
   if (["getStoreSubaccountAccess", "listStoreSubaccounts", "createStoreSubaccount", "setStoreSubaccountStatus", "recoverStoreSubaccountOperation"].includes(action)) {
     return require("./store-subaccounts").createStoreSubaccounts({ executeSql, sqlText, numericId, validatePassword, manager }).handle(action, caller, event);
   }
@@ -5938,6 +5949,7 @@ async function main(event = {}, context = {}) {
     if (!staffName) fail("请填写员工姓名");
     if (role === "operation") fail("运营账号已下线，不能再创建。", "OPERATION_ROLE_RETIRED");
     if (!ROLES.has(role)) fail("员工角色必须是总部、门店或老师");
+    if (role === "distributor") fail("请从区域管理创建经销商账号", "DISTRIBUTOR_SERVICE_REQUIRED");
     // Teacher creation is owned exclusively by the dedicated teacherCreate
     // service. Reject the role before Auth or SQL work.
     if (role === "teacher") {
@@ -6124,8 +6136,10 @@ async function main(event = {}, context = {}) {
     );
     const target = rows?.[0];
     if (!target) fail("Target staff account was not found", "NOT_FOUND");
+    if (target.role_code === "distributor") fail("请从区域管理修改经销商密码", "DISTRIBUTOR_SERVICE_REQUIRED");
     if (target.role_code === "operation") fail("运营账号已下线，不能修改密码。", "OPERATION_ROLE_RETIRED");
-    await manager().user.modifyUser({ uid, password: newPassword });
+    const credentialResult = await manager().user.modifyUser({ uid, password: newPassword });
+    if (credentialResult?.Data?.Success !== true) fail("密码修改结果尚未确认，请先核对实际登录，勿重复提交。", "AUTH_PASSWORD_UNCONFIRMED");
     await writeCredentialEvent({
       targetStaffId: target.id,
       actorStaffId: caller.profile.staffId,
@@ -6137,7 +6151,8 @@ async function main(event = {}, context = {}) {
   if (action === "changeOwnPassword") {
     const newPassword = validatePassword(event.newPassword);
     if (!caller.profile?.staffId) fail("This login account has no staff identity", "UNASSIGNED_PHONE");
-    await manager().user.modifyUser({ uid: caller.uid, password: newPassword });
+    const credentialResult = await manager().user.modifyUser({ uid: caller.uid, password: newPassword });
+    if (credentialResult?.Data?.Success !== true) fail("密码修改结果尚未确认，请先核对实际登录，勿重复提交。", "AUTH_PASSWORD_UNCONFIRMED");
     await writeCredentialEvent({
       targetStaffId: caller.profile.staffId,
       actorStaffId: caller.profile.staffId,
@@ -6169,6 +6184,7 @@ async function main(event = {}, context = {}) {
     }
     const staff = rows?.[0];
     if (!staff) fail("未找到该人员账号", "NOT_FOUND");
+    if (staff.role_code === "distributor") fail("请从区域管理修改经销商状态", "DISTRIBUTOR_SERVICE_REQUIRED");
     if (staff.role_code === "operation") {
       fail("运营账号已下线，不能恢复、封存或修改。请使用 retireOperationAccounts 完成统一下线。", "OPERATION_ROLE_RETIRED");
     }

@@ -1,0 +1,15 @@
+# 经销商只读查询
+
+当前版本：`v1`；交付包 `distributorPortal-v1.zip`；package `1.0.0`。
+
+此函数只提供经销商名下门店的查询、统计、详情、照片及导出读取。原正常／体验／补录核销、人脸、BLE、扣次、工单写入和审核函数完全保留。证据原图读取沿用 `VIEW_ORIGINAL` 审计，唯一附带写入是该访问日志；没有业务写入接口。
+
+每次按 CloudBase 当前 UID 读取活跃账号和当前门店分配。客户端的角色和门店归属不能授权；不分配门店即返回空结果。接口使用动作白名单，每一条事实查询都追加实时范围，精确编号、姓名搜索、目录、统计、排名、照片和完整导出相同。返回前再次复核账号及分配，变化时拒绝发送旧结果；分配摘要还包含持久ASSIGN完成次数，防止请求期间先扩围再恢复原名单的ABA变化漏检。经销商不能选择其他经销商；总部只有传入明确经销商编号并经实时总部鉴权后，才能查看该经销商的汇总，归属范围与本人一致。
+
+先以完整备份门禁执行 `database/cloudbase-console/109-01-distributor-accounts.sql` 并独立验证，再部署本函数和 `staffAccount v114`，然后更新小程序。其他运行函数维持 `faceRecognition v152`、`verificationPhoto v15`（共享 `v14`）、`customerRating v11`、`teacherCreate v11`。部署目标矩阵在 `docs/releases/current-cloud-versions.json`。
+
+环境变量沿用当前函数可信管理凭证和同一 CloudBase 环境。私有读取另需 `CLOUDBASE_APIKEY`（或 `CLOUDBASE_SERVICE_ROLE_KEY`），私有桶默认 `customer-photos`、`verification-photos`、`product-templates`，可通过对应桶配置变量覆盖。签名只接受本环境 HTTPS 网关、精确桶和对象，短链 120 秒；文件代理不跟随重定向，限制大小及读取时间。
+
+`health` 返回 `{"ok":true,"version":"v1","readOnly":true}`。完成上传必须核验该版本、回下载代码比对及独立权限测试；源代码包不表示已经部署。
+
+管理 SDK 密码修改仅在明确收到 `Data.Success === true` 时确认，丢失回执保留原请求、不自动重发。返回字段按[腾讯云用户管理 API](https://docs.cloudbase.net/api-reference/manager/node/user)核对。

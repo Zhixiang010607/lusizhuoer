@@ -4,7 +4,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {Pool}=require(process.env.PG_MODULE||'pg');
 const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
-const config={host:'127.0.0.1',port:55486,user:'audit',password:'local-audit-only',max:40,statement_timeout:12000};
+const config={host:'127.0.0.1',port:Number(process.env.PG_PORT||55486),user:'audit',password:'local-audit-only',max:40,statement_timeout:12000};
 const results=[];function checked(name,details={}){results.push({name,...details});}
 function functionSql(file,name){const s=read(file),a=s.search(new RegExp('CREATE (?:OR REPLACE )?FUNCTION public\\.'+name+'\\('));assert.ok(a>=0,name);const b=s.indexOf('$$;',s.indexOf('AS $$',a));assert.ok(b>a);return s.slice(a,b+3);}
 async function race(pool,jobs){return Promise.allSettled(jobs.map(async job=>{const c=await pool.connect();try{await c.query('BEGIN');const r=await job(c);await c.query('COMMIT');return r;}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}}));}
@@ -17,27 +17,36 @@ async function main(){const phone=new Pool({...config,database:'phone_audit'}),b
  for(const [file,name] of [['065_store_optional_business_teacher.sql','enforce_business_teacher_matrix_v65'],['079_supplement_verification_review.sql','enforce_verification_teacher_matrix_v79']])await phone.query(functionSql('database/migrations/'+file,name));
  for(const file of ['101_store_profile_edit.sql','102_store_subaccounts.sql','103_teacher_profile_edit.sql','104_store_subaccount_profile_edit.sql'])await phone.query(read('database/migrations/'+file));
  await phone.query("INSERT INTO staff_accounts(id,auth_uid,phone,staff_name,role_code,account_status) VALUES(100,'child-a','13900001000','子账号A','store','ACTIVE'),(101,'child-b','13900001001','子账号B','store','ACTIVE'),(102,'teacher-b','13900001002','老师B','teacher','ACTIVE');INSERT INTO store_subaccounts VALUES(100,10,1,now()),(101,20,1,now());INSERT INTO teachers VALUES(41,102,'ACTIVE','老师B','T41',now());SELECT setval(pg_get_serial_sequence('staff_accounts','id'),200);");
+ await phone.query("ALTER TABLE staff_accounts ADD CONSTRAINT staff_accounts_role_code_check CHECK(role_code IN('hq','store','teacher'));CREATE TABLE access_roles(role_code text PRIMARY KEY);");
+ await phone.query(read('database/cloudbase-console/109-01-distributor-accounts.sql'));
  const one=async(p,s,args=[])=>Object.values((await p.query(s,args)).rows[0])[0];
  function operation(kind,number,key){return async c=>{
+  if(kind==='distributor')return one(c,"SELECT distributor_operation_v109('hq-fixture',$1,'PREPARE','CREATE',NULL,'',$2::jsonb)",[key,JSON.stringify({name:'经销商并发示例',contactName:'负责人',phone:number,uid:'lsgdealer_'+require('node:crypto').createHash('sha256').update(key).digest('hex').slice(0,40)})]);
   if(kind==='teacher'){const snapshot=await one(c,'SELECT teacher_profile_snapshot_v111(40)');const rev=await one(c,'SELECT md5(teacher_profile_snapshot_v111(40)::text)');return one(c,"SELECT change_teacher_profile_v111('hq-fixture',40,$1,'PREPARE',$2,$3::jsonb)",[key,rev,JSON.stringify({teacherName:snapshot.teacherName,phone:number})]);}
   if(kind==='store'){const snapshot=await one(c,'SELECT store_profile_snapshot_v110(20)'),rev=await one(c,'SELECT md5(store_profile_snapshot_v110(20)::text)');const {storeId,storeCode,accountId,authUid,contactId,...fields}=snapshot;return one(c,"SELECT change_store_profile_v110('hq-fixture',20,$1,'PREPARE',$2,$3::jsonb)",[key,rev,JSON.stringify({...fields,contactPhone:number})]);}
   if(kind==='child-edit'){const snap=await one(c,'SELECT store_subaccount_profile_snapshot_v112(10,100)'),rev=await one(c,'SELECT md5(store_subaccount_profile_snapshot_v112(10,100)::text)');return one(c,"SELECT change_store_subaccount_profile_v112('hq-fixture',10,100,$1,'PREPARE','PROFILE',$2,$3::jsonb)",[key,rev,JSON.stringify({name:snap.name,phone:number})]);}
   if(kind==='child-create')return one(c,"SELECT change_store_subaccount_v102('hq-fixture',20,$1,'PREPARE','CREATE',$2::jsonb)",[key,JSON.stringify({name:'并发示例',phone:number,uid:'uid-'+key})]);
   return c.query("INSERT INTO staff_accounts(auth_uid,phone,staff_name,role_code,account_status) VALUES($1,$2,'新建示例',$3,'ACTIVE')",['uid-'+key,number,kind.replace(/^new-/, '')]);
  };}
- const kinds=['teacher','store','child-edit','child-create'];let n=0;
+ const kinds=['teacher','store','child-edit','child-create','distributor'];let n=0;
  for(let a=0;a<kinds.length;a++)for(let b=a+1;b<kinds.length;b++){
   const number='1390002'+String(++n).padStart(4,'0'),keys=['race_a_'+n,'race_b_'+n];
   const r=await race(phone,[operation(kinds[a],number,keys[0]),operation(kinds[b],number,keys[1])]);
   assert.equal(r.filter(x=>x.status==='fulfilled').length,1,`${kinds[a]} vs ${kinds[b]}: ${r.map(x=>x.reason?.message)}`);
   checked('cross-role phone reservation',{pair:[kinds[a],kinds[b]],winners:1});
-  for(const table of ['teacher_profile_changes','store_profile_changes','store_subaccount_profile_changes','store_subaccount_operations'])await phone.query(`UPDATE ${table} SET state='FAILED' WHERE request_id=ANY($1::text[])`,[keys]);
+  for(const table of ['teacher_profile_changes','store_profile_changes','store_subaccount_profile_changes','store_subaccount_operations','distributor_operations'])await phone.query(`UPDATE ${table} SET state='FAILED' WHERE request_id=ANY($1::text[])`,[keys]);
  }
  for(const existingStatus of ['ACTIVE','ARCHIVED']){const number='13900029990';await phone.query("INSERT INTO staff_accounts(auth_uid,phone,staff_name,role_code,account_status) VALUES('archived-fixture',$1,'占号','teacher',$2) ON CONFLICT(auth_uid) DO UPDATE SET account_status=EXCLUDED.account_status",[number,existingStatus]);
- for(const role of ['hq','teacher','store'])await assert.rejects(operation(role,number,'duplicate_'+role+'_'+existingStatus)(phone),/duplicate|PHONE_TAKEN|占用|PENDING/i);
+ for(const role of ['hq','teacher','store','distributor'])await assert.rejects(operation(role,number,'duplicate_'+role+'_'+existingStatus)(phone),/duplicate|PHONE_TAKEN|占用|PENDING/i);
  checked('occupied phone rejects new accounts and edits',{existingStatus});}
  const r=await race(phone,Array.from({length:24},(_,i)=>operation(['new-hq','new-store','new-teacher'][i%3],'13900029999','parallel_create_'+i)));
  assert.equal(r.filter(x=>x.status==='fulfilled').length,1);checked('24 simultaneous cross-role account creations',{winners:1});
+ await phone.query("INSERT INTO staff_accounts(id,auth_uid,phone,staff_name,role_code,account_status) VALUES(300,'dealer-a','13900009300','经销商甲','distributor','ACTIVE'),(301,'dealer-b','13900009301','经销商乙','distributor','ACTIVE');INSERT INTO distributor_profiles(staff_account_id,contact_name) VALUES(300,'负责人甲'),(301,'负责人乙');");
+ const revisions=await Promise.all([300,301].map(id=>one(phone,'SELECT md5(distributor_snapshot_v109($1)::text)',[id])));
+ const assignment=await race(phone,[300,301].map((id,index)=>c=>one(c,"SELECT distributor_operation_v109('hq-fixture',$1,'PREPARE','ASSIGN',$2,$3,$4::jsonb)",['assign_concurrent_'+id,id,revisions[index],JSON.stringify({storeIds:['10']})])));
+ assert.equal(assignment.filter(x=>x.status==='fulfilled').length,1);
+ assert.equal(await one(phone,'SELECT count(*)::int FROM distributor_store_assignments WHERE store_id=10'),1);
+ checked('two distributors concurrently claim the same store',{winners:1,independentConnections:true});
  // Verification fixture is synthetic; the reservation and finalization SQL is the actual production migration.
  const src=read('tests/customer-photo-experience-sql.check.cjs');let ddl=src.match(/await db\.exec\(`([\s\S]*?)`\);/)[1];ddl=ddl.replace('CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role BYPASSRLS;','');await ble.query(ddl);
  await ble.query(read('database/cloudbase-console/107-01-experience-without-face.sql'));

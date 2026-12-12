@@ -19,7 +19,7 @@ const app = JSON.parse(read("app.json"));
 assert.ok(!(app.requiredPrivateInfos || []).includes("chooseMedia"), "chooseMedia is not a valid requiredPrivateInfos entry");
 const expectedPages = [
   "login", "password-reset", "company-intro", "project-intro", "home", "product-management", "product-create", "product-detail", "retail-product-management", "retail-product-create",
-  "hq-directory", "hq-sms-settings", "store-create", "store-detail", "store-edit", "teacher-edit", "store-subaccounts", "store-subaccount-edit", "teacher-create", "teacher-detail", "teacher-face", "team-operations", "team-dashboard", "teacher-customers", "teacher-customer-query", "daily-report", "daily-report-tracking", "training-materials", "attendance", "work-calendar", "attendance-tracking", "reviews",
+  "distributors", "hq-directory", "hq-sms-settings", "store-create", "store-detail", "store-edit", "teacher-edit", "store-subaccounts", "store-subaccount-edit", "teacher-create", "teacher-detail", "teacher-face", "team-operations", "team-dashboard", "teacher-customers", "teacher-customer-query", "daily-report", "daily-report-tracking", "training-materials", "attendance", "work-calendar", "attendance-tracking", "reviews",
   "customers", "inactive-customers", "low-balance-customers", "rating-analysis", "customer-detail", "customer-create", "customer-face", "recharge", "product-purchase", "product-purchase-detail", "verification", "records", "order-detail"
 ];
 assert.deepEqual(app.pages, [
@@ -31,12 +31,12 @@ const subpackagePages = (app.subPackages || []).flatMap((subpackage) =>
 const registeredPages = [...app.pages, ...subpackagePages];
 assert.deepEqual([...registeredPages].sort(), [
   ...expectedPages.map((page) => `pages/${page}/index`),
-  "packages/report-font/index", "pages/rating-analysis/charts"
+  "packages/report-font/index", "pages/rating-analysis/charts", "pages/distributors/overview"
 ].sort(),
   "the complete isolated mini-program page inventory must remain registered");
 assert.equal(new Set((app.subPackages || []).map(({ root: packageRoot }) => packageRoot)).size,
   (app.subPackages || []).length, "business subpackage roots must be unique");
-assert.equal((app.subPackages || []).length, 40,
+assert.equal((app.subPackages || []).length, 41,
   "project introductions, heavy authenticated pages, and the shared PDF font must stay outside the main package");
 for (const page of expectedPages) {
   assert.ok(registeredPages.includes(`pages/${page}/index`), `missing mini-program page ${page}`);
@@ -113,7 +113,7 @@ assert.match(loginPage, /submitWechatPhone\s*\(/);
 assert.match(loginPage, /event\.detail\.code/);
 
 const home = read("pages", "home", "index.wxml");
-assert.match(home, /wx:if="\{\{session\.role !== 'hq'\}\}">/);
+assert.match(home, /wx:if="\{\{session\.role !== 'hq' && session\.role !== 'distributor'\}\}">/);
 assert.match(home, /session\.role === 'teacher'.*EXPERIENCE/s);
 
 const customerCreate = read("pages", "customer-create", "index.js");

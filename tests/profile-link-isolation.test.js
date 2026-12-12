@@ -23,7 +23,7 @@ test("actual UID role guards reject teacher store-home reads and cross-store tar
 });
 test("teacher/store visible names remain plain while headquarters alone owns ranked profile links", () => {
   const home = read("miniprogram-app/miniprogram/pages/home/index.wxml");
-  const hq = home.indexOf('<block wx:if="{{session.role === \'hq\'}}">');
+  const hq = home.indexOf('<block wx:if="{{reportReader}}">');
   assert(hq >= 0);
   assert.doesNotMatch(home.slice(0, hq), /bindtap="openHqRankedProfile"|hq-ranking-link/);
   assert(home.indexOf('bindtap="openHqRankedProfile"') > hq);
@@ -32,7 +32,8 @@ test("teacher/store visible names remain plain while headquarters alone owns ran
   const customers = read("miniprogram-app/miniprogram/pages/teacher-customers/index.wxml");
   assert.match(customers, /bindtap="openCustomer"/);
   assert.match(customers, /<view>\{\{item.storeName\}\}<\/view>/);
-  for (const page of ["teacher-detail", "store-detail", "hq-directory"]) assert.match(read(`miniprogram-app/miniprogram/pages/${page}/index.js`), /requireSession\(\["hq"\]\)/);
+  for (const page of ["teacher-detail", "hq-directory"]) assert.match(read(`miniprogram-app/miniprogram/pages/${page}/index.js`), /requireSession\(\["hq"\]\)/);
+  assert.match(read("miniprogram-app/miniprogram/pages/store-detail/index.js"), /requireSession\(\["hq", "distributor"\]\)/);
   const staff = read("cloudfunctions/staffAccount/index.js");
   for (const action of ["listStaff", "listStores", "getHqDashboard"]) assert.match(staff, new RegExp(`if \\(action === "${action}"\\) \\{\\s*requireHq\\(caller\\)`));
 });

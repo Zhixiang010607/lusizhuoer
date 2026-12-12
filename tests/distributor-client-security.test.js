@@ -1,0 +1,111 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const mini=path.resolve(__dirname,"../miniprogram-app/miniprogram"),read=p=>fs.readFileSync(path.join(mini,p),"utf8"),clone=x=>JSON.parse(JSON.stringify(x));
+const config=require(path.join(mini,"config/env"));
+function apiFixture(role){
+ const calls=[],module={exports:{}};
+ vm.runInNewContext(read("services/api.js"),{module,exports:module.exports,wx:{getStorageSync:()=>({role})},require(id){if(id==="../config/env")return config;if(id==="./cloudbase")return{getApp:()=>({callFunction:async request=>{calls.push(clone(request));return{result:request.name===config.ratingFunction?{success:true,data:{sentinel:"rating"}}:{ok:true,data:{sentinel:"dealer-rating"}}};}})};throw Error(id);}});
+ return{api:module.exports,calls};
+}
+test("the three existing roles keep their original cloud destinations and payloads",async()=>{
+ for(const role of ["hq","store","teacher"]){const{api,calls}=apiFixture(role);
+  await api.callFace("prepareVerification",{unitCount:3});await api.callPhoto("getVerificationPhotos",{recordId:"7"});await api.callStaff("listStores");
+  assert.equal((await api.callRating("getForStaff",{verificationId:"7"})).sentinel,"rating");
+  assert.deepEqual(calls.map(c=>c.name),[config.faceFunction,config.photoFunction,config.staffFunction,config.ratingFunction]);
+  assert.deepEqual(calls[0].data,{action:"prepareVerification",unitCount:3});
+ }
+});
+test("distributor reads use the separate service while session and own password retain staff identity",async()=>{
+ const{api,calls}=apiFixture("distributor");await api.callFace("queryStoreCustomers");await api.callPhoto("getVerificationPhotos");await api.callStaff("listStores");
+ assert.equal((await api.callRating("queryRatingAnalysis")).sentinel,"dealer-rating");
+ await api.callStaff("session");await api.callStaff("changeOwnPassword",{newPassword:"synthetic-only"});
+ assert.deepEqual(calls.map(c=>c.name),[config.distributorFunction,config.distributorFunction,config.distributorFunction,config.distributorFunction,config.staffFunction,config.staffFunction]);
+ await api.callDistributor("listStores",{action:"reviewOrder",distributorId:"9"});
+ assert.deepEqual(calls.at(-1).data,{action:"listStores",distributorId:"9"},"payload cannot replace the explicit read action");
+});
+function pageFixture(file,role,reply){
+ let definition;const calls=[],denied=[],navigations=[],storage=new Map();
+ const session={uid:"fixture-"+role,role,staffId:"1"};
+ const profile={staffId:"8",name:"合成经销商",contactName:"负责人",phone:"13900009000",status:"ACTIVE",storeIds:["10"]};
+ const stores=[{id:"10",store_name:"名下示例店",store_status:"ACTIVE",contact_name:"负责人",contact_phone:"13900008000",distributor_id:"8"},{id:"20",store_name:"未分配店",store_status:"ACTIVE",contact_name:"联系人",contact_phone:"13900008001",distributor_id:null},{id:"30",store_name:"其他经销商店",store_status:"ACTIVE",distributor_id:"9"}];
+ const call=async(action,payload)=>{calls.push({action,payload:clone(payload||{})});if(reply)return reply(action,payload);if(action==="getDistributorAccount")return{profile:clone(profile),revision:"fixture-revision",pending:null};if(action==="listDistributors")return{rows:[]};if(action==="listDistributorStoreCandidates")return{rows:clone(stores)};if(action==="listStores")return{stores:[clone(stores[0])]};return{ok:true};};
+ vm.runInNewContext(read(file),{Page:v=>definition=v,require(id){
+  if(id==="../../services/api")return{callStaff:call,callFace:call,callDistributor:call};
+  if(id==="../../services/session")return{requireSession:allowed=>{if(allowed&&!Array.from(allowed).includes(role)){denied.push(Array.from(allowed));return null;}return session;}};
+  return require(path.resolve(path.dirname(path.join(mini,file)),id));
+ },wx:{getStorageSync:k=>storage.get(k),setStorageSync:(k,v)=>storage.set(k,v),removeStorageSync:k=>storage.delete(k),setNavigationBarTitle(){},nextTick:fn=>fn(),showModal:({success})=>success({confirm:true}),navigateTo:v=>navigations.push(v.url),navigateBack(){},redirectTo:v=>navigations.push(v.url),stopPullDownRefresh(){}},console});
+ const page={...definition,data:clone(definition.data),setData(p,cb){Object.assign(this.data,clone(p));cb?.();}};
+ return{page,calls,denied,navigations,storage};
+}
+test("every region-management view denies non-HQ roles before making any service request",async()=>{
+ for(const view of ["directory","create","detail","edit","password","assign"]){for(const role of ["store","teacher","distributor"]){
+  const r=pageFixture("pages/distributors/index.js",role);r.page.onLoad({view,staffId:"8"});await r.page.read();
+  assert.equal(r.denied.length,1,view+" "+role);assert.equal(r.calls.length,0);
+ }}
+ for(const role of ["hq","store","teacher"]){const r=pageFixture("pages/distributors/index.js",role);r.page.onLoad({view:"stores"});assert.equal(r.denied.length,1);assert.equal(r.calls.length,0);}
+});
+test("assignment chooser adds each store once and never offers another dealer's store",async()=>{
+ const r=pageFixture("pages/distributors/index.js","hq");r.page.onLoad({view:"assign",staffId:"8"});await r.page.read();
+ assert.deepEqual(r.page.data.draftIds,["10"]);assert.deepEqual(r.page.data.storeOptions.map(s=>s.id),["20"]);
+ r.page.addStore({detail:{value:1}});assert.deepEqual(r.page.data.draftIds,["10","20"]);assert.deepEqual(r.page.data.storeOptions,[]);
+ r.page.addStore({detail:{value:1}});assert.deepEqual(r.page.data.draftIds,["10","20"]);
+ r.page.removeStore({currentTarget:{dataset:{id:"20"}}});assert.deepEqual(r.page.data.draftIds,["10"]);assert.deepEqual(r.page.data.storeOptions.map(s=>s.id),["20"]);
+ r.page.setPending({requestId:"pending_fixture",owned:true});r.page.addStore({detail:{value:1}});assert.deepEqual(r.page.data.draftIds,["10"]);
+});
+test("HQ distributor report calls always retain the selected distributor, including paging and export reads",async()=>{
+ const r=pageFixture("pages/distributors/overview.js","hq");r.page.onLoad({distributorId:"8"});
+ await r.page.callDashboard("getHqDashboard",{mode:"ranking",pageNumber:2,distributorId:"9"});
+ assert.deepEqual(r.calls.at(-1).payload,{mode:"ranking",pageNumber:2,distributorId:"8"});
+ for(const role of ["store","teacher","distributor"]){const denied=pageFixture("pages/distributors/overview.js",role);denied.page.onLoad({distributorId:"8"});assert.equal(denied.denied.length,1);assert.equal(denied.calls.length,0);}
+});
+test("the distributor server and SQL contracts reject writer actions, foreign roles and duplicate ownership",()=>{
+ const root=path.resolve(mini,"../.."),source=fs.readFileSync(path.join(root,"cloudfunctions/distributorPortal/index.js"),"utf8");
+ const actions=source.match(/const ACTIONS=new Set\((\[[^\n]+\])\)/)[1];
+ for(const writer of ["prepareVerification","finalizeVerification","reviewOrder","issueForReceipt","saveCustomerNotes","setStaffStatus"])assert(!JSON.parse(actions).includes(writer));
+ assert.match(source,/membershipRevision\(afterCaller\)!==before/);assert.match(source,/actor\.role_code==='distributor'&&target&&target!==String\(actor\.id\)/);
+ const sql=fs.readFileSync(path.join(root,"database/cloudbase-console/109-01-distributor-accounts.sql"),"utf8");
+ assert.match(sql,/UNIQUE\(store_id\)/);assert.match(sql,/pg_advisory_xact_lock/);assert.match(sql,/FOR SHARE/);assert.doesNotMatch(sql,/CREATE OR REPLACE FUNCTION[^;]*(?:finalize|reserve|deduct)/i);
+ assert.equal(sql,fs.readFileSync(path.join(root,"database/migrations/109_distributor_accounts.sql"),"utf8"));
+});
+test("direct calls to the legacy staff function cannot give a distributor management or review access",async()=>{
+ const source=fs.readFileSync(path.resolve(mini,"../../cloudfunctions/staffAccount/index.js"),"utf8");
+ const start=source.indexOf('async function main(event = {}, context = {})'),end=source.indexOf('\n}',start)+2;
+ let main,required=0;vm.runInNewContext(source.slice(start,end)+'\nexpose(main);',{
+  expose:fn=>main=fn,handleTrustedTeacherExperienceResetTimer:async()=>null,
+  currentUser:async()=>({uid:'dealer-fixture',profile:{role:'distributor',staffId:'8'}}),
+  fail:(message,code)=>{throw Object.assign(new Error(message),{code});},
+  require(){required++;throw Error('No protected module may be reached');}
+ });
+ for(const action of ['listDistributors','saveDistributorStores','setStaffStatus','provisionStaff','resetPassword','listStaff','listStores','getHqDashboard','reviewOrder','reviewRetailProductPurchase','setTeacherTeamLeader']){
+  await assert.rejects(main({action}),error=>error.code==='FORBIDDEN',action);
+ }
+ assert.equal(required,0);
+});
+
+for(const action of ['resetPassword','changeOwnPassword'])test(action+' requires explicit Auth success before recording password success',async()=>{
+ const source=fs.readFileSync(path.resolve(mini,'../../cloudfunctions/staffAccount/index.js'),'utf8'),start=source.indexOf('async function main(event = {}, context = {})'),end=source.indexOf('\n}',start)+2;
+ for(const result of [{},{Data:{}},{Data:{Success:false}},{Data:{Success:true}}]){
+  let main,writes=0,audits=0;vm.runInNewContext(source.slice(start,end)+'\nexpose(main);',{
+   expose:fn=>main=fn,handleTrustedTeacherExperienceResetTimer:async()=>null,currentUser:async()=>({uid:'hq-fixture',profile:{role:'hq',staffId:'1'}}),requireHq:()=>{},validatePassword:v=>v,sqlText:v=>"'"+v+"'",
+   executeSql:async()=>[{id:'2',auth_uid:'target-fixture',role_code:'store'}],manager:()=>({user:{modifyUser:async()=>{writes++;return result;}}}),writeCredentialEvent:async()=>{audits++;},fail:(message,code)=>{throw Object.assign(new Error(message),{code});}
+  });
+  if(result.Data?.Success===true){assert.equal((await main({action,uid:'target-fixture',newPassword:'Aa1!fixture'})).ok,true);assert.equal(audits,1);}
+  else{await assert.rejects(main({action,uid:'target-fixture',newPassword:'Aa1!fixture'}),e=>e.code==='AUTH_PASSWORD_UNCONFIRMED');assert.equal(audits,0);}
+  assert.equal(writes,1);
+ }
+});
+
+test('distributor styles stay inside their package and preserve the existing directory table design',()=>{
+ const root=path.resolve(mini,'pages/distributors'),base=fs.readFileSync(path.join(root,'directory-base.wxss'),'utf8');
+ assert.equal(base,fs.readFileSync(path.join(mini,'pages/hq-directory/index.wxss'),'utf8'));
+ assert.doesNotMatch(fs.readFileSync(path.join(root,'index.wxss'),'utf8'),/@import\s+["']\.\.\/hq-directory\//);
+});
+
+test('a late create error cannot update an unloaded page or lose its durable recovery request',async()=>{
+ let rejectCreate;const h=pageFixture('pages/distributors/index.js','hq',async action=>{if(action==='createDistributorAccount')return new Promise((_,reject)=>rejectCreate=reject);return{pendingResult:true};});
+ h.page.onLoad({view:'create'});await new Promise(r=>setImmediate(r));
+ const first=h.page.submit('createDistributorAccount',{name:'合成',initialPassword:'Aa1!never-store'});await h.page.submit('createDistributorAccount',{name:'duplicate'});assert.equal(h.calls.length,1);assert.equal(JSON.stringify([...h.storage.values()]).includes('Aa1!never-store'),false);
+ h.page.onUnload();let lateUpdates=0;const setData=h.page.setData;h.page.setData=function(...args){lateUpdates++;return setData.apply(this,args);};rejectCreate(Error('synthetic acknowledgement lost'));await first;
+ assert.equal(lateUpdates,0);assert.equal(h.storage.size,1);assert.equal(h.page.data.password,'');assert.equal(h.page.data.pending.owned,true);
+ assert.match([...h.storage.values()][0].requestId,/^dealer_/);assert.equal(h.calls.filter(c=>c.action==='createDistributorAccount').length,1);
+});

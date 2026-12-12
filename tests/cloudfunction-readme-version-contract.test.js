@@ -20,7 +20,7 @@ const staffSource = read("cloudfunctions/staffAccount/index.js");
 const staffReadme = read("cloudfunctions/staffAccount/README.md");
 const staffVersion = /const FUNCTION_VERSION = "(v\d+)"/.exec(staffSource)?.[1];
 assert.ok(staffVersion, "staffAccount must expose a runtime version");
-assert.equal(staffVersion, "v113", "store product queries require the scoped v113 runtime");
+assert.equal(staffVersion, "v114", "store product queries require the scoped v114 runtime");
 assert.equal(`v${JSON.parse(read("cloudfunctions/staffAccount/package.json")).version.split(".")[0]}`, staffVersion);
 assert.match(staffReadme, new RegExp(`当前版本：\`${staffVersion}\``),
   "staffAccount README must match its runtime version");
@@ -78,3 +78,13 @@ for (const [name, source] of [
 }
 
 console.log("cloud function README version contract: PASS");
+
+const distributorSource = read("cloudfunctions/distributorPortal/index.js");
+const distributorVersion = /const FUNCTION_VERSION\s*=\s*"(v\d+)"/.exec(distributorSource)?.[1];
+assert.equal(distributorVersion, "v1");
+const distributorPackage = JSON.parse(read("cloudfunctions/distributorPortal/package.json"));
+assert.equal(`v${distributorPackage.version.split('.')[0]}`, distributorVersion);
+assert.equal(JSON.parse(read("cloudfunctions/distributorPortal/package-lock.json")).version, distributorPackage.version);
+assert.match(read("cloudfunctions/distributorPortal/README.md"), new RegExp(`当前版本：\\x60${distributorVersion}\\x60`));
+assert.match(read("cloudfunctions/distributorPortal/README.md"), new RegExp(`distributorPortal-${distributorVersion}\\.zip`));
+assert.equal(JSON.parse(read("docs/releases/current-cloud-versions.json")).distributorPortal, distributorVersion);

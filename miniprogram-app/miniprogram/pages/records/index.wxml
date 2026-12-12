@@ -1,12 +1,12 @@
 <view class="page">
-  <view class="page-heading"><text class="eyebrow">BUSINESS QUERY</text><text class="title">{{noun}}查询</text><text class="subtitle">{{session.role === 'hq' ? '全部门店或指定门店' : '当前登录门店'}}数据库记录</text></view>
+  <view class="page-heading"><text class="eyebrow">BUSINESS QUERY</text><text class="title">{{noun}}查询</text><text class="subtitle">{{(session.role === 'hq' || session.role === 'distributor') ? '全部门店或指定门店' : '当前登录门店'}}数据库记录</text></view>
 
   <view class="card filter-card">
-    <view class="card-title"><text>查询条件</text><text class="badge">{{session.role === 'hq' ? '总部范围' : '本门店范围'}}</text></view>
+    <view class="card-title"><text>查询条件</text><text class="badge">{{(session.role === 'hq' || session.role === 'distributor') ? (session.role === 'distributor' ? '名下门店范围' : '总部范围') : '本门店范围'}}</text></view>
     <view class="segmented query-modes"><button class="{{mode === 'browse' ? 'active' : ''}}" data-mode="browse" bindtap="setMode">条件筛选</button><button class="{{mode === 'manual' ? 'active' : ''}}" data-mode="manual" bindtap="setMode">姓名</button></view>
     <view class="query-grid">
       <block wx:if="{{mode === 'browse'}}">
-        <view wx:if="{{session.role === 'hq'}}" class="field query-store-field"><store-search class="hq-store-search" label="门店范围" hide-all="{{mode === 'manual'}}" compact="{{true}}" stores="{{storeSearchOptions}}" selected-id="{{selectedStoreId}}" bindchange="chooseQueryStore"></store-search></view>
+        <view wx:if="{{(session.role === 'hq' || session.role === 'distributor')}}" class="field query-store-field"><store-search class="hq-store-search" label="门店范围" hide-all="{{mode === 'manual'}}" compact="{{true}}" stores="{{storeSearchOptions}}" selected-id="{{selectedStoreId}}" bindchange="chooseQueryStore"></store-search></view>
         <label wx:if="{{recordType === 'PRODUCT_PURCHASE'}}" class="field"><text class="field-label">产品来源</text><picker range="{{sourceLabels}}" value="{{sourceIndex}}" bindchange="chooseSource"><view class="picker"><text class="picker-value">{{sourceLabels[sourceIndex]}}</text></view></picker></label>
         <label class="field"><text class="field-label">{{recordType === 'PRODUCT_PURCHASE' ? '产品' : '项目'}}</text><picker range="{{productLabels}}" value="{{productIndex}}" bindchange="chooseProduct"><view class="picker"><text class="picker-value">{{productLabels[productIndex]}}</text></view></picker></label>
         <block wx:if="{{recordType !== 'PRODUCT_PURCHASE'}}">
@@ -19,11 +19,11 @@
         <label wx:if="{{customRange}}" class="field"><text class="field-label">结束日期</text><picker mode="date" value="{{endDate}}" end="{{today}}" bindchange="changeEnd"><view class="picker"><text class="picker-value">{{endDate || '请选择'}}</text></view></picker></label>
       </block>
       <block wx:else>
-        <view wx:if="{{session.role === 'hq'}}" class="field query-wide query-store-field"><store-search class="hq-store-search" label="门店范围" hide-all="{{mode === 'manual'}}" compact="{{true}}" stores="{{storeSearchOptions}}" selected-id="{{selectedStoreId}}" bindchange="chooseQueryStore"></store-search></view>
+        <view wx:if="{{(session.role === 'hq' || session.role === 'distributor')}}" class="field query-wide query-store-field"><store-search class="hq-store-search" label="门店范围" hide-all="{{mode === 'manual'}}" compact="{{true}}" stores="{{storeSearchOptions}}" selected-id="{{selectedStoreId}}" bindchange="chooseQueryStore"></store-search></view>
         <label wx:if="{{recordType === 'PRODUCT_PURCHASE'}}" class="field"><text class="field-label">产品来源</text><picker range="{{sourceLabels}}" value="{{sourceIndex}}" bindchange="chooseSource"><view class="picker"><text class="picker-value">{{sourceLabels[sourceIndex]}}</text></view></picker></label>
-        <view class="field query-wide"><query-customer-search class="hq-customer-search" name-only="{{true}}" disabled="{{session.role === 'hq' && !queryStoreId}}" store-id="{{queryStoreId}}" bindchange="queryCustomerChanged" aria-label="客户姓名"></query-customer-search></view>
+        <view class="field query-wide"><query-customer-search class="hq-customer-search" name-only="{{true}}" disabled="{{(session.role === 'hq' || session.role === 'distributor') && !queryStoreId}}" store-id="{{queryStoreId}}" bindchange="queryCustomerChanged" aria-label="客户姓名"></query-customer-search></view>
       </block>
-      <view class="button-row query-actions {{mode === 'browse' && !customRange ? 'inline-query-actions' : ''}}"><button class="primary" bindtap="runQuery" loading="{{loading}}" disabled="{{loading || (mode === 'manual' && (!customerName || (session.role === 'hq' && !queryStoreId)))}}">开始查询</button></view>
+      <view class="button-row query-actions {{mode === 'browse' && !customRange ? 'inline-query-actions' : ''}}"><button class="primary" bindtap="runQuery" loading="{{loading}}" disabled="{{loading || (mode === 'manual' && (!customerName || ((session.role === 'hq' || session.role === 'distributor') && !queryStoreId)))}}">开始查询</button></view>
     </view>
   </view>
 

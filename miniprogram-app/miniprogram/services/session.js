@@ -6,7 +6,7 @@ const STORE_KEY_PREFIX = "lusizhuoerMiniStoreV1:";
 const SMS_COOLDOWN_KEY_PREFIX = "lusizhuoerMiniSmsCooldownV1:";
 const SMS_COOLDOWN_MS = 60 * 1000;
 const AUTH_SESSION_RETRY_DELAYS_MS = Object.freeze([180, 520]);
-const ROLES = new Set(["hq", "store", "teacher"]);
+const ROLES = new Set(["hq", "store", "teacher", "distributor"]);
 let passwordResetVerifier = null;
 
 function normalizePhone(value) {
@@ -46,9 +46,7 @@ function transientStaffSessionError(error) {
 }
 
 async function stabilizeAuthenticatedIdentity(auth, authenticatedUid) {
-  // CloudBase 3.x can finish authentication before the token used by a
-  // following callFunction has been refreshed. Refresh/read the SDK-owned
-  // session only; never recover or rebind a staff account from client data.
+  // Refresh SDK identity; never rebind from caller data.
   if (auth && typeof auth.refreshSession === "function") {
     try { await auth.refreshSession(); } catch (_) {}
   }
@@ -58,9 +56,6 @@ async function stabilizeAuthenticatedIdentity(auth, authenticatedUid) {
 
   let currentUid = "";
   const readers = [
-    // refreshSession has already synchronized the SDK credentials and user.
-    // Force-refreshing that user here adds another serial profile request.
-    // Read the SDK identity first; missing data still falls back to a refresh.
     auth && typeof auth.getCurrentUser === "function" ? () => auth.getCurrentUser(false) : null,
     auth && typeof auth.getUserInfo === "function" ? () => auth.getUserInfo() : null
   ].filter(Boolean);
@@ -160,10 +155,7 @@ async function finishAuthenticatedLogin(auth, result, fallback) {
 async function signInAndFinish(auth, authenticate, fallback) {
   let result;
   try {
-    // Explicit login must never inherit a CloudBase Auth identity left behind
-    // by a previous account or an interrupted startup validation.  In
-    // particular, signInWithPhoneAuth can otherwise return the new phone user
-    // while a following function call still carries the stale SDK token.
+    // Explicit login clears the previous SDK session.
     await clearFailedLogin(auth);
     result = await authenticate();
   } catch (error) {

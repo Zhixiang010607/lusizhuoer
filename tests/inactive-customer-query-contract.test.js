@@ -64,7 +64,7 @@ test("HQ and store mini-programs expose a manual inactivity query without teache
   assert.match(homeWxml, /data-type="inactive-customer"[^>]*>活跃预警<\/view>/);
   assert.match(homeWxml, /coreMetricsMenuOpen && session\.role !== 'teacher'/);
   assert.match(homeJs, /type === "inactive-customer"[\s\S]*pages\/inactive-customers\/index/);
-  assert.match(pageJs, /requireSession\(\["hq", "store"\]\)/);
+  assert.match(pageJs, /requireSession\(\["hq", "store", "distributor"\]\)/);
   assert.match(pageJs, /callFace\("queryInactiveVerificationCustomers"/);
   assert.match(pageJs, /minimumDays/);
   assert.doesNotMatch(pageJs, /customerStatus|statusIndex|chooseStatus/,
