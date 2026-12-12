@@ -6,7 +6,7 @@
     <view class="segmented query-modes"><button class="{{mode === 'browse' ? 'active' : ''}}" data-mode="browse" bindtap="setMode">条件筛选</button><button class="{{mode === 'manual' ? 'active' : ''}}" data-mode="manual" bindtap="setMode">姓名</button></view>
     <block wx:if="{{mode === 'browse'}}">
       <view class="query-grid customer-browse-grid">
-        <view wx:if="{{session.role === 'hq'}}" class="field query-wide query-store-field"><store-search class="hq-store-search" label="门店范围" compact="{{true}}" stores="{{storeSearchOptions}}" selected-id="{{selectedStoreId}}" bindchange="chooseQueryStore"></store-search></view>
+        <view wx:if="{{session.role === 'hq'}}" class="field query-wide query-store-field"><store-search class="hq-store-search" label="门店范围" hide-all="{{mode === 'manual'}}" compact="{{true}}" stores="{{storeSearchOptions}}" selected-id="{{selectedStoreId}}" bindchange="chooseQueryStore"></store-search></view>
         <label class="field"><text class="field-label">业务阶段</text><picker range="{{processLabels}}" value="{{processIndex}}" bindchange="chooseProcess"><view class="picker"><text class="picker-value">{{processLabels[processIndex]}}</text></view></picker></label>
         <label class="field"><text class="field-label">客户状态</text><picker range="{{statusLabels}}" value="{{statusIndex}}" bindchange="chooseStatus"><view class="picker"><text class="picker-value">{{statusLabels[statusIndex]}}</text></view></picker></label>
       </view>
@@ -19,7 +19,7 @@
     </block>
     <block wx:else>
       <view class="query-grid">
-        <view wx:if="{{session.role === 'hq'}}" class="field query-wide query-store-field"><store-search class="hq-store-search" label="门店范围" compact="{{true}}" stores="{{storeSearchOptions}}" selected-id="{{selectedStoreId}}" bindchange="chooseQueryStore"></store-search></view>
+        <view wx:if="{{session.role === 'hq'}}" class="field query-wide query-store-field"><store-search class="hq-store-search" label="门店范围" hide-all="{{mode === 'manual'}}" compact="{{true}}" stores="{{storeSearchOptions}}" selected-id="{{selectedStoreId}}" bindchange="chooseQueryStore"></store-search></view>
         <view class="field query-wide"><query-customer-search class="hq-customer-search" name-only="{{true}}" disabled="{{session.role === 'hq' && !queryStoreId}}" store-id="{{queryStoreId}}" bindchange="queryCustomerChanged" aria-label="客户姓名"></query-customer-search></view>
       </view>
     </block>

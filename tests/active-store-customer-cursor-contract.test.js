@@ -58,8 +58,8 @@ test("listActiveStoreCustomers keeps old calls compatible and returns a stable n
   assert.equal(result.ok, true);
   assert.equal(result.hasMore, true);
   assert.deepEqual(Array.from(result.customers, (row) => ({ ...row })), [
-    { customerCode: "C-001", customerName: "阿安", birthDate: "1990-01-01" },
-    { customerCode: "C-002", customerName: "阿安", birthDate: "1991-02-02" }
+    { customerCode: "C-001", customerName: "阿安", birthDate: "1990-01-01", hasProfilePhoto: false },
+    { customerCode: "C-002", customerName: "阿安", birthDate: "1991-02-02", hasProfilePhoto: false }
   ]);
   assert.deepEqual({ ...result.nextCursor }, {
     customerName: "阿安",

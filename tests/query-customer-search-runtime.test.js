@@ -122,6 +122,7 @@ test("a query store dropdown initially shows all options even when all stores is
   }, definition.methods);
   c.sync(); c.focus(); assert.equal(c.data.matches.length, 2);
   c.input({detail:{value:"示例"}}); assert.equal(c.data.matches.length, 1); assert.equal(c.data.matches[0].id, "7");
+  c.data.hideAll=true;c._editing=false;c.sync();c.focus();assert.equal(c.data.matches.length,1);assert.equal(c.data.matches[0].value,2);
 });
 
 test("query name-only selection omits birthday, and an unselected HQ store disables reads", async () => {
@@ -150,4 +151,26 @@ test("HQ manual queries require a real store before requesting data, while store
     assert.equal(calls[0].action,name==="customers"?"queryStoreCustomers":"queryStoreRetailProductRecords");
     assert.equal(calls[0].payload.storeId||"","");
   }
+});
+
+test('explicit enrollment metadata survives list selection before the photo request finishes', async()=>{
+ let pickerSpec,resolvePhoto;const events=[];
+ vm.runInNewContext(fs.readFileSync(path.join(mini,'components/customer-picker/index.js'),'utf8'),{Component:v=>pickerSpec=v,require:id=>id.endsWith('/api')?{callFace:()=>new Promise(r=>resolvePhoto=r)}:{businessToday:()=> '2026-12-12'}});
+ const picker={...pickerSpec.methods,data:structuredClone(pickerSpec.data),properties:{storeId:'7',requirePhoto:false},setData:p=>Object.assign(picker.data,p),triggerEvent:(name,detail)=>events.push({name,detail})};
+ for(const flag of [false,true,undefined]){
+  const selected={...row('META'),...(flag===undefined?{}:{hasProfilePhoto:flag})};
+  const {page,events:choices}=instance(async()=>({customers:[selected],hasMore:false}),true);
+  page.focus();await flush();page.choose({currentTarget:{dataset:{code:'META'}}});
+  const load=picker.unifiedCustomerChanged({detail:choices.at(-1).detail});picker.confirm();
+  const actual=events.at(-1).detail.customer;assert.equal(actual.hasProfilePhoto,flag);assert.equal(picker.data.photoLoading,true);
+  resolvePhoto({customer:{...selected,hasProfilePhoto:true},photoUrl:'https://example.invalid/metadata.jpg'});await load;
+  assert.equal(picker.data.candidate.hasProfilePhoto,true);
+ }
+});
+
+test('active customer server list reports enrollment without exposing a file reference',async()=>{
+ const source=fs.readFileSync(path.resolve(mini,'../../cloudfunctions/faceRecognition/index.js'),'utf8');
+ const a=source.indexOf('async function listActiveStoreCustomers('),b=source.indexOf('\nfunction scopedQueryCursorTimestamp',a);let sql;
+ const method=vm.runInNewContext('('+source.slice(a,b)+')',{activeBusinessCaller:async()=>({storeId:7}),optionalBusinessQueryDate:()=>'',activeStoreCustomerCursor:()=>null,sqlText:()=>"''",fail:assert.fail,executeSql:async s=>{sql=s;return [null,'','  ','private-ref'].map((ref,i)=>({customer_code:'C'+i,customer_name:'示例',birth_date:'1990-01-01',profile_photo_file_id:ref}));}});
+ const r=await method({});assert.match(sql,/profile_photo_file_id/);assert.deepEqual(Array.from(r.customers,x=>x.hasProfilePhoto),[false,false,false,true]);assert.ok(r.customers.every(x=>!('profile_photo_file_id'in x)&&!('photoFileId'in x)));
 });

@@ -55,10 +55,9 @@ assert.equal(deployment.verificationPhoto,photoVersion);
 assert.equal(deployment.verificationPhotoShared,faceVersions[1]);
 assert.equal(deployment.teacherCreate,teacherVersion);
 assert.match(read("docs/releases/current-cloud-versions.md"),new RegExp(`staffAccount ${staffVersion}`));
-assert.match(photoReadme,new RegExp(`确认\\s+\`${faceVersions[2]}\``),
-  "verificationPhoto matrix health example must name the current faceRecognition version");
-assert.match(staffReadme, new RegExp(`faceRecognition ${faceVersions[2]}`),
-  "staffAccount deployment matrix must name the current faceRecognition runtime");
+// Older ZIP/README matrices are historical deployment snapshots. The central
+// matrix coordinates unchanged functions without repackaging their old ZIPs.
+assert.match(read("docs/releases/current-cloud-versions.md"),new RegExp(`faceRecognition ${faceVersions[2]}`));
 
 const ratingSource = read("cloudfunctions/customerRating/index.js");
 const ratingReadme = read("cloudfunctions/customerRating/README.md");

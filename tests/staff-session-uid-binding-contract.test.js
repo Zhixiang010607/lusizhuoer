@@ -131,3 +131,16 @@ test("an unknown authenticated UID fails even when the caller supplies an existi
   assert.equal(state.sqlCalls, 0, "public session must not write an auth_uid binding");
   assert.equal(state.bootstrapCalls, 0, "an unrelated UID must not enter HQ bootstrap");
 });
+
+test('32 overlapping session reads retain each authenticated UID even when responses finish in reverse order', async()=>{
+ let nextUid;const pending=new Map();const sandbox={getAuth:()=>({getUserInfo:()=>({uid:nextUid})}),findStaffProfile:uid=>new Promise(resolve=>pending.set(uid,resolve)),fail:assert.fail};
+ const currentUser=vm.runInNewContext('('+functionSource(staffSource,'currentUser')+')',sandbox);
+ const jobs=Array.from({length:32},(_,i)=>{nextUid='synthetic-'+i;return currentUser(false);});
+ for(let i=31;i>=0;i--)pending.get('synthetic-'+i)({role:i%2?'store':'teacher',staffId:i+1});
+ const rows=await Promise.all(jobs);rows.forEach((r,i)=>{assert.equal(r.uid,'synthetic-'+i);assert.equal(r.profile.staffId,i+1);});
+});
+
+test('same authenticated account can resolve two sessions without changing UID or business bindings',async()=>{
+ let reads=0;const currentUser=vm.runInNewContext('('+functionSource(staffSource,'currentUser')+')',{getAuth:()=>({getUserInfo:()=>({uid:'same-synthetic-uid'})}),findStaffProfile:async()=>{reads++;await Promise.resolve();return{staffId:7,storeId:9,role:'store'};},fail:assert.fail});
+ const rows=await Promise.all([currentUser(false),currentUser(false)]);assert.equal(reads,2);for(const r of rows){assert.equal(r.uid,'same-synthetic-uid');assert.equal(r.profile.storeId,9);}
+});

@@ -50,7 +50,8 @@ Component({
         const rows = (result.customers || []).map(row => ({
           customerCode: String(row.customerCode || ""), customerName: String(row.customerName || ""),
           birthDate: displayDateAny(row.birthDate), storeName: String(row.storeName || ""),
-          archived: row.customerStatus === "ARCHIVED"
+          archived: row.customerStatus === "ARCHIVED",
+          ...(typeof row.hasProfilePhoto === "boolean" ? { hasProfilePhoto: row.hasProfilePhoto } : {})
         })).filter(row => row.customerCode && row.customerName);
         const unique = new Map((append ? this.data.matches : []).map(row => [row.customerCode, row]));
         rows.forEach(row => unique.set(row.customerCode, row));

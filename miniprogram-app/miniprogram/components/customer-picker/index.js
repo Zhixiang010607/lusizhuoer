@@ -6,7 +6,8 @@ function customer(value) {
     customerCode: String(value.customerCode || ""),
     customerName: String(value.customerName || ""),
     birthDate: String(value.birthDate || "").slice(0, 10),
-    storeId: String(value.storeId || "")
+    storeId: String(value.storeId || ""),
+    ...(typeof value.hasProfilePhoto === "boolean" ? { hasProfilePhoto: value.hasProfilePhoto } : {})
   };
 }
 

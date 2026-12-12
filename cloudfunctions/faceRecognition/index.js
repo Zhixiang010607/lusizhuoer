@@ -7,7 +7,7 @@ const https = require("https");
 const { parseTeacherLookup, lookupCustomerCondition } = require("./teacher-customer-lookup");
 
 const PHOTO_ONLY_FUNCTION = String(process.env.VERIFICATION_PHOTO_ONLY_FUNCTION || "").trim() === "1";
-const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v151";
+const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v152";
 const OPERATIONAL_EXPORT_MAX_ROWS = 1000;
 const CLEANUP_TIMER_TRIGGER_NAME = PHOTO_ONLY_FUNCTION
   ? "cleanup-verification-photo-uploads-hourly"
@@ -2449,7 +2449,7 @@ async function listActiveStoreCustomers(event = {}) {
     fail("客户分页游标与当前生日查询不一致。", "BAD_REQUEST");
   }
   const rows = await executeSql(
-    `SELECT customer_code, customer_name, birth_date,
+    `SELECT customer_code, customer_name, birth_date, profile_photo_file_id,
             TO_CHAR(COALESCE(birth_date, DATE '0001-01-01'), 'YYYY-MM-DD') AS cursor_birth_date
        FROM public.customers
       WHERE created_store_id = ${caller.storeId}
@@ -2471,7 +2471,8 @@ async function listActiveStoreCustomers(event = {}) {
     customers: visibleRows.map((customer) => ({
       customerCode: customer.customer_code,
       customerName: customer.customer_name,
-      birthDate: customer.birth_date
+      birthDate: customer.birth_date,
+      hasProfilePhoto: Boolean(String(customer.profile_photo_file_id || "").trim())
     })),
     hasMore,
     nextCursor: hasMore && last

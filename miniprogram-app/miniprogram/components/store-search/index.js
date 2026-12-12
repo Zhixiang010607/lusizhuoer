@@ -2,6 +2,7 @@ Component({
   properties: {
     label: { type: String, value: "办理门店" },
     compact: { type: Boolean, value: false },
+    hideAll: { type: Boolean, value: false, observer: "sync" },
     stores: { type: Array, value: [], observer: "sync" },
     selectedId: { type: String, value: "", observer: "sync" },
     loading: { type: Boolean, value: false, observer: "sync" },
@@ -16,7 +17,7 @@ Component({
       this.setData({ tablet: Number(size.windowWidth) >= 700 });
     },
     sync() {
-      const selected = (this.data.stores || []).find(store => String(store.id) === this.data.selectedId);
+      const selected = (this.data.stores || []).find(store => String(store.id) === this.data.selectedId && (!this.data.hideAll || store.id !== "ALL"));
       const changes = { selectedName: selected?.name || "" };
       if (selected && !this._editing) changes.keyword = selected.name;
       if (this.data.loading || this.data.disabled) changes.expanded = false;
@@ -31,7 +32,7 @@ Component({
           before: keyword && at >= 0 ? name.slice(0, at) : name,
           match: keyword && at >= 0 ? name.slice(at, at + keyword.length) : "",
           after: keyword && at >= 0 ? name.slice(at + keyword.length) : "", at };
-      }).filter(store => store.id && store.name && store.at >= 0);
+      }).filter(store => store.id && store.name && store.at >= 0 && (!this.data.hideAll || store.id !== "ALL"));
       this.setData({ matches: matches.slice(0, this.data.visibleLimit), matchCount: matches.length });
     },
     focus() {

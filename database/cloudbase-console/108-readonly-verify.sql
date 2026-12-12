@@ -1,0 +1,1 @@
+SELECT jsonb_build_object('environment_database',current_database(),'finalizer_lock_order_matches',md5(prosrc)='145f79a28a1f0ab54918e1f07124f642') AS audit FROM pg_proc WHERE oid='public.finalize_experience_without_face_v107(character varying,bigint)'::regprocedure;

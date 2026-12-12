@@ -1,0 +1,121 @@
+{
+  "engine": "PostgreSQL 17.12 on aarch64-apple-darwin24.6.0, compiled by Apple clang version 17.0.0 (clang-1700.0.13.5), 64-bit",
+  "independentConnections": true,
+  "maxConcurrentRequests": 32,
+  "checks": 18,
+  "results": [
+    {
+      "name": "cross-role phone reservation",
+      "pair": [
+        "teacher",
+        "store"
+      ],
+      "winners": 1
+    },
+    {
+      "name": "cross-role phone reservation",
+      "pair": [
+        "teacher",
+        "child-edit"
+      ],
+      "winners": 1
+    },
+    {
+      "name": "cross-role phone reservation",
+      "pair": [
+        "teacher",
+        "child-create"
+      ],
+      "winners": 1
+    },
+    {
+      "name": "cross-role phone reservation",
+      "pair": [
+        "store",
+        "child-edit"
+      ],
+      "winners": 1
+    },
+    {
+      "name": "cross-role phone reservation",
+      "pair": [
+        "store",
+        "child-create"
+      ],
+      "winners": 1
+    },
+    {
+      "name": "cross-role phone reservation",
+      "pair": [
+        "child-edit",
+        "child-create"
+      ],
+      "winners": 1
+    },
+    {
+      "name": "occupied phone rejects new accounts and edits",
+      "existingStatus": "ACTIVE"
+    },
+    {
+      "name": "occupied phone rejects new accounts and edits",
+      "existingStatus": "ARCHIVED"
+    },
+    {
+      "name": "24 simultaneous cross-role account creations",
+      "winners": 1
+    },
+    {
+      "name": "24 concurrent same-project reservations",
+      "type": "NORMAL",
+      "winners": 10,
+      "capacity": 10
+    },
+    {
+      "name": "24 concurrent same-project reservations",
+      "type": "EXPERIENCE",
+      "winners": 10,
+      "capacity": 10
+    },
+    {
+      "name": "32 simultaneous reservations across two projects",
+      "winners": 20,
+      "capacityPerProject": 10
+    },
+    {
+      "name": "missing hardware working receipt does not debit"
+    },
+    {
+      "name": "32 duplicate working receipts finalize exactly once",
+      "records": 1,
+      "quotaDebited": 3,
+      "audit": 1,
+      "outbox": 1
+    },
+    {
+      "name": "transaction rollback restores debit and order together"
+    },
+    {
+      "name": "REPRODUCED same-customer EXPERIENCE finalization lock inversion",
+      "concurrentRequests": 2,
+      "deadlocks": 1,
+      "retryRecoversExactlyOnce": true,
+      "requiresFixBeforeClaimingStable": true
+    },
+    {
+      "name": "candidate108 same-customer finalization with actual balance trigger",
+      "concurrentRequests": 8,
+      "deadlocks": 0,
+      "quotaRemaining": 0,
+      "productionApplied": false
+    },
+    {
+      "name": "24 paid inserts under actual balance guard and refresh trigger",
+      "winners": 10,
+      "capacity": 10,
+      "negativeBalance": false,
+      "scope": "database debit boundary; face/device gates covered separately"
+    }
+  ],
+  "productionCalls": 0,
+  "productionWrites": 0
+}

@@ -2,7 +2,7 @@
   "version": "0.3.86",
   "baseVersion": "0.3.85",
   "repositoryTests": {
-    "passed": 1067,
+    "passed": 1072,
     "failed": 0
   },
   "protectedCodeUnchanged": {
@@ -25,15 +25,21 @@
   "realDeviceCameraVerified": false,
   "realDeviceStartupVerified": false,
   "databaseUnchanged": true,
-  "cloudVersion": "staffAccount v113",
+  "cloudVersion": "staffAccount v113 / faceRecognition v152",
   "storeProductQueryScopedServerSide": true,
   "teacherAndStoreAutoBindingRowsHidden": true,
   "storeQuerySingleCustomerField": true,
-  "cloudDeploymentVerified": true,
+  "cloudDeploymentVerified": false,
   "cloudDeploymentReceipt": "deployments/staffAccount-v113-verification.json",
   "isolatedPostgresQueryChecks": 7,
   "queryNamesOnlyWithoutBirthday": true,
   "hqManualQueryRequiresSpecificStore": true,
   "queryStoreFullRow": true,
-  "queryTimeHalfRow": true
+  "queryTimeHalfRow": true,
+  "concurrencyAcceptance": "docs/reviews/2026-12-12-0.3.86-logic-acceptance.md",
+  "independentPostgresConcurrentRequests": 32,
+  "productionPhoneUniquenessAuditPassed": true,
+  "productionLedgerAuditPassed": true,
+  "candidate108ProductionApplied": false,
+  "unresolvedProductionConcurrencyRisk": "same-customer EXPERIENCE finalization lock inversion"
 }
