@@ -1,5 +1,5 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require("./helpers/presentation-source"),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const migration=read('database/migrations/093_teacher_archive_team_release.sql');
 test('atomic archive detaches before status writes, without extra group records',()=>{
@@ -16,7 +16,7 @@ test('leader name is supplied only in already-authorized workspace and plain con
  const face=read('cloudfunctions/faceRecognition/index.js');const body=face.slice(face.indexOf('async function getTeacherWorkspace('),face.indexOf('async function getHqTeacherWorkspace('));
  assert.match(body,/hqTarget \|\| await activeTeacherCaller\(\)/);assert.match(body,/teacher_team_leader_name_v93/);assert.match(body,/WHERE \$\{caller.teamReadScopeSql \|\| "TRUE"\}/);
  for(const file of ['pages/home/index.wxml','components/teacher-workspace/index.wxml']){
-  const source=read('miniprogram-app/miniprogram/'+file);const line=source.split('\n').find(l=>l.includes('wx:if="{{assignedLeaderName}}"'));assert(line);assert.match(line,/所属组长/);assert.doesNotMatch(line,/bindtap|navigator|url=/);
+  const source=read('miniprogram-app/miniprogram/'+file);const line=source.match(/<view\b[^>]*wx:if="\{\{assignedLeaderName\}\}"[^>]*>[\s\S]*?<\/view>/)?.[0];assert(line);assert.match(line,/所属组长/);assert.doesNotMatch(line,/bindtap|navigator|url=/);
  }
  assert.match(read('staff-team.js'),/row.querySelector\('dd'\).textContent=String\(name\)/);
 });

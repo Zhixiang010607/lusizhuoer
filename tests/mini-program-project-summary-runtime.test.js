@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const fs = require("./helpers/presentation-source");
 const vm = require('node:vm');
 const path = require('node:path');
 const root = path.join(__dirname, '../miniprogram-app/miniprogram/components/project-summary');

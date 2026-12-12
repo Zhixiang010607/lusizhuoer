@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
+const fs = require("./helpers/presentation-source");
 const path = require("node:path");
 const vm = require("node:vm");
 const read = (name) => fs.readFileSync(path.join(__dirname, "..", name), "utf8");

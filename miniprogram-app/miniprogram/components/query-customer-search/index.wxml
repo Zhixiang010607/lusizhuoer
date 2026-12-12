@@ -1,21 +1,21 @@
-<view class="store-search compact">
-  <text class="search-label">{{nameOnly ? '客户姓名' : '客户姓名／生日'}}</text>
-  <view class="search-box {{disabled ? 'disabled' : ''}}">
-    <text class="search-icon" aria-hidden="true">⌕</text>
-    <input class="search-input" value="{{keyword}}" bindinput="input" bindfocus="focus" maxlength="100" disabled="{{disabled}}" placeholder="{{disabled ? '请先选择门店' : '选择客户或输入姓名'}}" aria-label="搜索客户姓名" />
-    <button wx:if="{{keyword}}" class="search-action" disabled="{{disabled}}" bindtap="clear" aria-label="清除客户选择">×</button>
-    <button class="search-action" disabled="{{disabled}}" bindtap="toggle" aria-label="展开或收起客户列表" aria-expanded="{{expanded}}"><view class="ui-chevron {{expanded ? 'is-open' : ''}}" aria-hidden="true"></view></button>
+<view class="store-search compact ui-view">
+  <text class="search-label ui-text">{{nameOnly ? '客户姓名' : '客户姓名／生日'}}</text>
+  <view class="search-box {{disabled ? 'disabled' : ''}} ui-view">
+    <text class="search-icon ui-text" aria-hidden="true">⌕</text>
+    <input class="search-input ui-input {{(disabled) ? 'is-disabled' : ''}}" value="{{keyword}}" bindinput="input" bindfocus="focus" maxlength="100" disabled="{{disabled}}" placeholder="{{disabled ? '请先选择门店' : '选择客户或输入姓名'}}" aria-label="搜索客户姓名" />
+    <button wx:if="{{keyword}}" class="search-action ui-button {{(disabled) ? 'is-disabled' : ''}}" disabled="{{disabled}}" bindtap="clear" aria-label="清除客户选择">×</button>
+    <button class="search-action ui-button {{(disabled) ? 'is-disabled' : ''}}" disabled="{{disabled}}" bindtap="toggle" aria-label="展开或收起客户列表" aria-expanded="{{expanded}}"><view class="ui-chevron {{expanded ? 'is-open' : ''}} ui-view" aria-hidden="true"></view></button>
   </view>
-  <view wx:if="{{expanded}}" class="search-results">
+  <view wx:if="{{expanded}}" class="search-results ui-view">
     <scroll-view wx:if="{{matches.length}}" class="result-list" scroll-y enhanced bindscrolltolower="more" lower-threshold="60" style="height: {{(matches.length > 4 ? 4 : matches.length) * (tablet ? 72 : 136)}}{{tablet ? 'px' : 'rpx'}}">
-      <button wx:for="{{matches}}" wx:key="customerCode" class="result-row" data-code="{{item.customerCode}}" bindtap="choose">
-        <view class="result-copy"><view class="result-name">{{item.customerName}}{{nameOnly ? '' : ' · ' + item.birthDate}}</view><text class="customer-store">{{item.storeName}}{{item.archived ? ' · 已封存' : ''}}</text></view>
-        <text class="result-arrow">{{item.customerCode === selectedCode ? '✓' : '›'}}</text>
+      <button wx:for="{{matches}}" wx:key="customerCode" class="result-row ui-button" data-code="{{item.customerCode}}" bindtap="choose">
+        <view class="result-copy ui-view"><view class="result-name ui-view">{{item.customerName}}{{nameOnly ? '' : ' · ' + item.birthDate}}</view><text class="customer-store ui-text">{{item.storeName}}{{item.archived ? ' · 已封存' : ''}}</text></view>
+        <text class="result-arrow ui-text">{{item.customerCode === selectedCode ? '✓' : '›'}}</text>
       </button>
     </scroll-view>
-    <text wx:if="{{loading}}" class="result-empty">正在读取客户…</text>
-    <button wx:elif="{{error}}" class="retry" bindtap="retry">{{error}}</button>
-    <text wx:elif="{{!matches.length}}" class="result-empty">没有匹配客户</text>
-    <text wx:elif="{{hasMore}}" class="result-empty">向上滑动列表，继续查看客户</text>
+    <text wx:if="{{loading}}" class="result-empty ui-text">正在读取客户…</text>
+    <button wx:elif="{{error}}" class="retry ui-button" bindtap="retry">{{error}}</button>
+    <text wx:elif="{{!matches.length}}" class="result-empty ui-text">没有匹配客户</text>
+    <text wx:elif="{{hasMore}}" class="result-empty ui-text">向上滑动列表，继续查看客户</text>
   </view>
 </view>

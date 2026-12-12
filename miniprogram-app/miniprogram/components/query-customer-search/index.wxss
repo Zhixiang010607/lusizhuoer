@@ -1,12 +1,1 @@
-@import "../store-search/index.wxss";
-.result-list { max-height: 544rpx; }
-.result-row { height: 136rpx; }
-.result-name { white-space: normal; overflow-wrap: anywhere; }
-.customer-store { display: block; margin-top: 4rpx; color: #817566; font-size: 24rpx; }
-.retry { width: 100% !important; margin: 0; padding: 18rpx; border: 0; background: #fff; color: #78572d; font-size: 24rpx; text-align: center; }
-@media (min-width: 700px) {
-  .result-list { max-height: 288px; }
-  .result-row { height: 72px; }
-  .customer-store { margin-top: 3px; font-size: 14px; }
-  .retry { padding: 10px; font-size: 14px; }
-}
+@import "../store-search/index.wxss";.result-list{max-height:544rpx;}.result-row{height:136rpx;}.result-name{white-space:normal;overflow-wrap:anywhere;}.customer-store{display:block;margin-top:4rpx;color:#817566;font-size:24rpx;}.retry{width:100% !important;margin:0;padding:18rpx;border:0;background:#fff;color:#78572d;font-size:24rpx;text-align:center;}@media (min-width:700px){.result-list{max-height:288px;}.result-row{height:72px;}.customer-store{margin-top:3px;font-size:14px;}.retry{padding:10px;font-size:14px;}}

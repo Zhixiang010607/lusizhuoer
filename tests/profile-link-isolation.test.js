@@ -1,5 +1,5 @@
 "use strict";
-const fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
+const fs = require("./helpers/presentation-source"), path = require("node:path"), vm = require("node:vm");
 const assert = require("node:assert/strict"), test = require("node:test");
 const read = p => fs.readFileSync(path.resolve(__dirname, "..", p), "utf8");
 const cloud = read("cloudfunctions/faceRecognition/index.js");

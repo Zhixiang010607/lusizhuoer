@@ -1,5 +1,5 @@
 'use strict';
-const fs=require('node:fs'),assert=require('node:assert/strict'),test=require('node:test'),path=require('node:path');
+const fs=require("./helpers/presentation-source"),assert=require('node:assert/strict'),test=require('node:test'),path=require('node:path');
 const root='miniprogram-app/miniprogram',read=p=>fs.readFileSync(path.join(root,p),'utf8');
 test('only the existing HQ home review menu receives reminders; cancelled dock and note column stay absent',()=>{
  const html=read('pages/home/index.wxml'),js=read('pages/home/index.js');

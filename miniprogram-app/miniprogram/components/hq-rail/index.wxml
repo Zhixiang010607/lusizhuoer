@@ -1,26 +1,26 @@
-<view class="rail">
-  <view class="rail-link {{active === 'home' ? 'active' : ''}}" bindtap="goHome" aria-label="总部首页">总</view>
-  <view class="rail-link {{active === 'query' || open === 'query' ? 'active' : ''}}" data-name="query" bindtap="toggle" aria-label="业务查询">查</view>
-  <view class="rail-link {{active === 'management' || open === 'management' ? 'active' : ''}}" data-name="management" bindtap="toggle" aria-label="管理">管</view>
-  <view class="rail-link {{active === 'review' || open === 'review' ? 'active' : ''}}" data-name="review" bindtap="toggle" aria-label="审核">审</view>
-  <view class="rail-link" bindtap="logout" aria-label="退出登录">退</view>
+<view class="rail ui-view">
+  <view class="rail-link {{active === 'home' ? 'active' : ''}} ui-view" bindtap="goHome" aria-label="总部首页">总</view>
+  <view class="rail-link {{active === 'query' || open === 'query' ? 'active' : ''}} ui-view" data-name="query" bindtap="toggle" aria-label="业务查询">查</view>
+  <view class="rail-link {{active === 'management' || open === 'management' ? 'active' : ''}} ui-view" data-name="management" bindtap="toggle" aria-label="管理">管</view>
+  <view class="rail-link {{active === 'review' || open === 'review' ? 'active' : ''}} ui-view" data-name="review" bindtap="toggle" aria-label="审核">审</view>
+  <view class="rail-link ui-view" bindtap="logout" aria-label="退出登录">退</view>
 </view>
 
-<view wx:if="{{open}}" class="rail-backdrop" bindtap="close"></view>
-<view wx:if="{{open === 'query'}}" class="rail-popover" catchtap="noop">
-  <view data-route="/pages/customers/index" bindtap="go">客户查询</view>
-  <view data-route="/pages/records/index?type=recharge" bindtap="go">充值查询</view>
-  <view data-route="/pages/records/index?type=verification" bindtap="go">核销查询</view>
-  <view data-route="/pages/records/index?type=product" bindtap="go">产品查询</view>
+<view wx:if="{{open}}" class="rail-backdrop ui-view" bindtap="close"></view>
+<view wx:if="{{open === 'query'}}" class="rail-popover ui-view" catchtap="noop">
+  <view data-route="/pages/customers/index" bindtap="go" class="ui-view">客户查询</view>
+  <view data-route="/pages/records/index?type=recharge" bindtap="go" class="ui-view">充值查询</view>
+  <view data-route="/pages/records/index?type=verification" bindtap="go" class="ui-view">核销查询</view>
+  <view data-route="/pages/records/index?type=product" bindtap="go" class="ui-view">产品查询</view>
 </view>
-<view wx:if="{{open === 'management'}}" class="rail-popover" catchtap="noop">
-  <view data-route="/pages/product-management/index" bindtap="go">项目管理</view>
-  <view data-route="/pages/retail-product-management/index" bindtap="go">产品管理</view>
-  <view data-route="/pages/hq-directory/index?type=store" bindtap="go">门店管理</view>
-  <view data-route="/pages/hq-directory/index?type=teacher" bindtap="go">老师管理</view>
-  <view data-route="/pages/hq-directory/index?type=hq" bindtap="go">总部管理</view>
+<view wx:if="{{open === 'management'}}" class="rail-popover ui-view" catchtap="noop">
+  <view data-route="/pages/product-management/index" bindtap="go" class="ui-view">项目管理</view>
+  <view data-route="/pages/retail-product-management/index" bindtap="go" class="ui-view">产品管理</view>
+  <view data-route="/pages/hq-directory/index?type=store" bindtap="go" class="ui-view">门店管理</view>
+  <view data-route="/pages/hq-directory/index?type=teacher" bindtap="go" class="ui-view">老师管理</view>
+  <view data-route="/pages/hq-directory/index?type=hq" bindtap="go" class="ui-view">总部管理</view>
 </view>
-<view wx:if="{{open === 'review'}}" class="rail-popover" catchtap="noop">
-  <view data-route="/pages/reviews/index?type=recharge" bindtap="go">充值审核</view>
-  <view data-route="/pages/reviews/index?type=product-purchase" bindtap="go">产品审核</view>
+<view wx:if="{{open === 'review'}}" class="rail-popover ui-view" catchtap="noop">
+  <view data-route="/pages/reviews/index?type=recharge" bindtap="go" class="ui-view">充值审核</view>
+  <view data-route="/pages/reviews/index?type=product-purchase" bindtap="go" class="ui-view">产品审核</view>
 </view>

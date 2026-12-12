@@ -1,5 +1,5 @@
 "use strict";
-const test = require("node:test"), assert = require("node:assert/strict"), fs = require("node:fs"), vm = require("node:vm"), path = require("node:path");
+const test = require("node:test"), assert = require("node:assert/strict"), fs = require("./helpers/presentation-source"), vm = require("node:vm"), path = require("node:path");
 const root = path.resolve(__dirname, "../miniprogram-app/miniprogram");
 const read = p => fs.readFileSync(path.join(root, p), "utf8");
 const today = "2026-11-01";

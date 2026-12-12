@@ -1,3 +1,1 @@
-@import "../camera-capture/index.wxss";
-.capture-card, .preview, .placeholder { box-sizing: border-box; max-width: 100%; }
-.verification-photo-canvas { position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; z-index: -1; }
+@import "../camera-capture/index.wxss";.capture-card, .preview, .placeholder{box-sizing:border-box;max-width:100%;}.verification-photo-canvas{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;z-index:-1;}

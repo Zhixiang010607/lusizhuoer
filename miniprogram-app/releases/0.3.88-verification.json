@@ -1,0 +1,92 @@
+{
+  "version": "0.3.88",
+  "baseVersion": "0.3.87",
+  "auditedBaseCommit": "e2d7f0ac5491c0255f78b8a50f84c68a7a8f2947",
+  "components": 14,
+  "recursiveStylesheets": 16,
+  "incompatibleSelectorRulesBefore": 172,
+  "incompatibleSelectorRulesAfter": 0,
+  "repositoryTests": {
+    "passed": 1077,
+    "failed": 0,
+    "skipped": 0
+  },
+  "protectedSourceFiles": 527,
+  "allBusinessJavaScriptUnchanged": true,
+  "cloudAndDatabaseSourceUnchanged": true,
+  "userProjectConfigurationPreserved": true,
+  "originalWxmlConditionsHandlersOrderTextUnchanged": true,
+  "originalCssDeclarationsAndOrderPreserved": true,
+  "nativeProfiles": [
+    {
+      "profile": "1024x1366",
+      "checks": 15,
+      "selectorWarnings": 0,
+      "exceptions": 0
+    },
+    {
+      "profile": "1024x768",
+      "checks": 15,
+      "selectorWarnings": 0,
+      "exceptions": 0
+    },
+    {
+      "profile": "1112x834",
+      "checks": 15,
+      "selectorWarnings": 0,
+      "exceptions": 0
+    },
+    {
+      "profile": "1366x1024",
+      "checks": 15,
+      "selectorWarnings": 0,
+      "exceptions": 0
+    },
+    {
+      "profile": "320x568",
+      "checks": 15,
+      "selectorWarnings": 0,
+      "exceptions": 0
+    },
+    {
+      "profile": "390x844",
+      "checks": 15,
+      "selectorWarnings": 0,
+      "exceptions": 0
+    },
+    {
+      "profile": "430x932",
+      "checks": 15,
+      "selectorWarnings": 0,
+      "exceptions": 0
+    },
+    {
+      "profile": "768x1024",
+      "checks": 15,
+      "selectorWarnings": 0,
+      "exceptions": 0
+    },
+    {
+      "profile": "834x1112",
+      "checks": 15,
+      "selectorWarnings": 0,
+      "exceptions": 0
+    }
+  ],
+  "nativeChecks": 135,
+  "syntheticFixturesOnly": true,
+  "testGalleryExcludedFromUpload": true,
+  "productionBusinessCalls": 0,
+  "productionWrites": 0,
+  "cloudDeploymentPerformed": false,
+  "estimatedRawMainBytes": 1890663,
+  "estimatedRawMainReserveBytes": 206489,
+  "stagedFiles": 316,
+  "trackedClientFiles": 292,
+  "developmentUploadVerified": false,
+  "experienceVersionIndependentlyVerified": false,
+  "reviewSubmitted": false,
+  "formalReleaseVerified": false,
+  "nonSelectorWarnings": "SDK deprecation and synthetic-fixture warnings are not included in the zero selector-warning claim",
+  "representativeClassStatesAndGeometryVerified": true
+}

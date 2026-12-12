@@ -1,19 +1,19 @@
-<view class="picker-card">
+<view class="picker-card ui-view">
   <query-customer-search class="business-customer-search" store-id="{{storeId}}" active-only="{{true}}" bindchange="unifiedCustomerChanged"></query-customer-search>
-  <view wx:if="{{candidate}}" class="candidate">
-    <view class="customer-photo">
+  <view wx:if="{{candidate}}" class="candidate ui-view">
+    <view class="customer-photo ui-view">
       <image wx:if="{{photoUrl}}" class="customer-photo-image {{photoReady ? 'ready' : ''}}" src="{{photoUrl}}" mode="aspectFit" data-customer-code="{{candidate.customerCode}}" data-photo-url="{{photoUrl}}" bindload="photoLoaded" binderror="photoFailed"></image>
-      <view wx:if="{{!photoReady}}" class="photo-placeholder">{{error ? '照片暂不可用' : (photoUrl || photoLoading ? '照片加载中' : '照片待读取')}}</view>
+      <view wx:if="{{!photoReady}}" class="photo-placeholder ui-view">{{error ? '照片暂不可用' : (photoUrl || photoLoading ? '照片加载中' : '照片待读取')}}</view>
     </view>
-    <view class="candidate-info">
-      <view class="candidate-heading">
-        <text class="candidate-name">{{candidate.customerName}}</text>
-        <button wx:if="{{error || !requirePhoto}}" class="retry" bindtap="retryPhoto" loading="{{photoLoading}}" disabled="{{loading || photoLoading}}">{{photoLoading ? '读取中' : '重读照片'}}</button>
+    <view class="candidate-info ui-view">
+      <view class="candidate-heading ui-view">
+        <text class="candidate-name ui-text">{{candidate.customerName}}</text>
+        <button wx:if="{{error || !requirePhoto}}" class="retry ui-button {{(loading || photoLoading) ? 'is-disabled' : ''}}" bindtap="retryPhoto" loading="{{photoLoading}}" disabled="{{loading || photoLoading}}">{{photoLoading ? '读取中' : '重读照片'}}</button>
       </view>
-      <text>{{candidate.birthDate}}</text>
-      <text>{{candidate.customerCode}}</text>
+      <text class="ui-text">{{candidate.birthDate}}</text>
+      <text class="ui-text">{{candidate.customerCode}}</text>
     </view>
   </view>
-  <button wx:if="{{candidate}}" class="confirm" bindtap="confirm" disabled="{{requirePhoto && !photoReady}}">{{!requirePhoto || photoReady ? '确认这位客户' : (photoLoading ? '正在读取客户照片…' : '客户照片尚未就绪')}}</button>
-  <text wx:if="{{message}}" class="picker-message {{error ? 'error' : ''}}">{{message}}</text>
+  <button wx:if="{{candidate}}" class="confirm ui-button {{(requirePhoto && !photoReady) ? 'is-disabled' : ''}}" bindtap="confirm" disabled="{{requirePhoto && !photoReady}}">{{!requirePhoto || photoReady ? '确认这位客户' : (photoLoading ? '正在读取客户照片…' : '客户照片尚未就绪')}}</button>
+  <text wx:if="{{message}}" class="picker-message {{error ? 'error' : ''}} ui-text">{{message}}</text>
 </view>

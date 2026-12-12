@@ -1,20 +1,20 @@
-<view class="capture-card">
-  <view class="capture-heading">
-    <view>
-      <text class="title">{{title}}</text>
-      <text class="hint">{{allowSwitch ? (cameraPosition === 'front' ? '现场拍摄 · 前置摄像头' : '现场拍摄 · 后置摄像头') : '仅允许现场调用前置摄像头拍摄'}}</text>
+<view class="capture-card ui-view">
+  <view class="capture-heading ui-view">
+    <view class="ui-view">
+      <text class="title ui-text">{{title}}</text>
+      <text class="hint ui-text">{{allowSwitch ? (cameraPosition === 'front' ? '现场拍摄 · 前置摄像头' : '现场拍摄 · 后置摄像头') : '仅允许现场调用前置摄像头拍摄'}}</text>
     </view>
-    <view class="camera-tools"><button wx:if="{{allowSwitch}}" class="camera-switch" bindtap="switchCamera" disabled="{{busy}}"><text class="button-label">{{cameraPosition === 'front' ? '切换后置' : '切换前置'}}</text></button>
-    <text class="state {{captureReady ? 'ready' : ''}}">{{captureReady ? '已拍摄' : '待拍摄'}}</text></view>
+    <view class="camera-tools ui-view"><button wx:if="{{allowSwitch}}" class="camera-switch ui-button {{(busy) ? 'is-disabled' : ''}}" bindtap="switchCamera" disabled="{{busy}}"><text class="button-label ui-text">{{cameraPosition === 'front' ? '切换后置' : '切换前置'}}</text></button>
+    <text class="state {{captureReady ? 'ready' : ''}} ui-text">{{captureReady ? '已拍摄' : '待拍摄'}}</text></view>
   </view>
   <image wx:if="{{previewPath}}" class="preview" src="{{previewPath}}" mode="{{photoOnly ? 'aspectFit' : 'aspectFill'}}"></image>
-  <view wx:else class="placeholder">
-    <text class="placeholder-title">等待现场照片</text>
-    <text>请让本人正对镜头，避免逆光、遮挡或多人入镜</text>
+  <view wx:else class="placeholder ui-view">
+    <text class="placeholder-title ui-text">等待现场照片</text>
+    <text class="ui-text">请让本人正对镜头，避免逆光、遮挡或多人入镜</text>
   </view>
-  <view class="buttons">
-    <button class="capture" type="primary" bindtap="takePhoto" loading="{{busy}}" disabled="{{busy}}"><text class="button-label">{{previewPath ? '重新拍照' : '打开摄像头'}}</text></button>
-    <button wx:if="{{previewPath}}" class="clear" bindtap="reset"><text class="button-label">清除</text></button>
+  <view class="buttons ui-view">
+    <button class="capture ui-button {{(busy) ? 'is-disabled' : ''}}" type="primary" bindtap="takePhoto" loading="{{busy}}" disabled="{{busy}}"><text class="button-label ui-text">{{previewPath ? '重新拍照' : '打开摄像头'}}</text></button>
+    <button wx:if="{{previewPath}}" class="clear ui-button" bindtap="reset"><text class="button-label ui-text">清除</text></button>
   </view>
-  <text wx:if="{{message}}" class="capture-message {{error ? 'error' : ''}}">{{message}}</text>
+  <text wx:if="{{message}}" class="capture-message {{error ? 'error' : ''}} ui-text">{{message}}</text>
 </view>
