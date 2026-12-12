@@ -6,20 +6,22 @@
   "runtimeVersion": "v153",
   "migration": 110,
   "tests": {
-    "nodePassed": 1127,
+    "nodePassed": 1126,
     "failed": 0,
     "skipped": 0,
     "twoLetterPrefixes": 676,
     "sqlIsolatedReplay": true,
     "all13ProjectClassification": true,
     "fullClientAndServerBaselineExceptIdentity": true,
-    "originalThreeWireGoldenUnchanged": true
+    "originalThreeWireGoldenUnchanged": true,
+    "standaloneSqlPassed": 1,
+    "totalPassed": 1127
   },
   "functionZip": "deployments/faceRecognition-v153.zip",
   "zipSha256": "8a15c23f58f797ab7c2c2269d81e351016608a453b2ad91f081a4e7d173aa0a4",
   "productionSqlExecuted": true,
-  "functionDeployed": false,
-  "miniProgramUploaded": false,
+  "functionDeployed": true,
+  "miniProgramUploaded": true,
   "physicalDeviceTested": false,
   "formalRelease": false,
   "databaseVerification": {
@@ -29,5 +31,41 @@
     "originalFunctionFingerprintUnchanged": true,
     "supportedPrefixes": 676,
     "incompatibleHistoricalRows": 0
+  },
+  "sourceCommit": "507ab5e763a3b27d0d4d15c8bafcf8f4b551f316",
+  "magicSoftSkinProtection": {
+    "originalLaQrAndBroadcast": true,
+    "originalThreeWireGolden": true,
+    "fixedFfe0Ffe1And20ByteChunks": true,
+    "qualificationAndAuthorizationWindowsUnchanged": true,
+    "nonceSignatureUnchanged": true,
+    "unitLimitOneToNineUnchanged": true,
+    "reservationDeductionFinalizationUnchanged": true,
+    "fullClientAndBackendOutsideApprovedIdentityBytesEqual": true,
+    "sameTailForeignPrefixRejected": true,
+    "physicalDeviceStartNotClaimed": true
+  },
+  "cloudVerification": {
+    "health": "v153",
+    "status": "Active",
+    "rootFilesEqual": 9,
+    "originalConfigurationEqual": true,
+    "officialDeploymentExitCode": 0
+  },
+  "miniVerification": {
+    "officialFinalSuccess": true,
+    "exitCode": 0,
+    "backendSuccess": true,
+    "completedAtSydney": "2026-12-12T19:33:23.399000+11:00",
+    "mainPackageBytes": 1832297,
+    "totalPackageBytes": 3896565,
+    "subpackageCount": 41,
+    "mainMarginBytes": 264855,
+    "stagedFilesVerified": 327,
+    "trackedClientFilesVerified": 301,
+    "postUploadBytesEqual": true,
+    "experienceVersionConfirmed": false,
+    "reviewSubmitted": false,
+    "formalRelease": false
   }
 }

@@ -7,3 +7,5 @@
 先执行并验收110，再只部署faceRecognition v153并核验运行版本、回下载代码及原配置，最后上传小程序0.3.90。其他服务不重传。原LA/NCM继续兼容，未启用13项目的待确认数字指令。
 
 回退优先恢复0.3.89／faceRecognition v152并保留已扩展约束、历史新前缀行和所有备份。不要为了恢复旧检查删除LS等新前缀记录，也不要直接收紧约束造成历史数据不满足。源码／云包、SQL执行及开发上传分别留证。
+
+本地隔离验收：`node --test tests/*.test.js`；另安装`@electric-sql/pglite`后运行`node --test tests/ble-two-letter-prefix-sql.check.cjs`（可用`PGLITE_MODULE`指向已安装模块）。后者只在本地新建内存数据库，覆盖676前缀插入、旧记录与旧函数保留、非法格式／大次数拒绝及迁移重跑拒绝，不使用任何生产连接。
