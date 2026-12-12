@@ -1,0 +1,27 @@
+{
+  "version": "0.3.91",
+  "sourceCommit": "b911b7e06ac615277e036305fe31cd4903319631",
+  "officialFinalSuccess": true,
+  "exitCode": 0,
+  "backendSuccess": true,
+  "completedAtSydney": "2026-12-12T22:34:56.854000+11:00",
+  "mainPackageBytes": 2030048,
+  "totalPackageBytes": 4095029,
+  "subpackageCount": 41,
+  "stagedFilesVerified": 327,
+  "trackedClientFilesVerified": 301,
+  "postUploadBytesEqual": true,
+  "runtimeFilesChanged": [
+    "miniprogram/pages/distributors/index.js",
+    "miniprogram/pages/distributors/index.wxml"
+  ],
+  "tests": {
+    "passed": 1127,
+    "failed": 0,
+    "skipped": 0
+  },
+  "physicalDeviceTested": false,
+  "experienceVersionConfirmed": false,
+  "reviewSubmitted": false,
+  "formalRelease": false
+}
