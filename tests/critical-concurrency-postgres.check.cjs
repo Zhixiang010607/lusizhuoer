@@ -49,7 +49,7 @@ async function main(){const phone=new Pool({...config,database:'phone_audit'}),b
  INSERT INTO recharge_records VALUES(9,10,'NEW',10,'APPROVED'),(9,12,'NEW',10,'APPROVED');
  INSERT INTO customer_product_balances VALUES(9,10,10),(9,12,10);`);
  await ble.query(functionSql('database/migrations/072_ble_authorization_unit_reservation.sql','reserve_verification_ble_units'));
- let seq=100;async function qualification(type,product=10,units=1){const id=seq++;await ble.query(`INSERT INTO verification_ble_qualifications(id,qualification_token,verification_type,store_id,teacher_id,customer_id,product_id,unit_count,submitted_by_account_id,face_request_id,face_evidence_token,idempotency_key,expires_at,experience_no_face) VALUES($1,$2,$3,7,8,9,$4,$5,5,$6,$7,$2,now()+interval '90 seconds',$8)`,[id,'qa-'+id,type,product,units,type==='EXPERIENCE'?null:'face',type==='EXPERIENCE'?null:'evidence',type==='EXPERIENCE']);return id;}
+ let seq=100;async function qualification(type,product=10,units=1,actor=5,teacher=8,customer=9){const id=seq++;await ble.query(`INSERT INTO verification_ble_qualifications(id,qualification_token,verification_type,store_id,teacher_id,customer_id,product_id,unit_count,submitted_by_account_id,face_request_id,face_evidence_token,idempotency_key,expires_at,experience_no_face) VALUES($1,$2,$3,7,$10,$11,$4,$5,$9,$6,$7,$2,now()+interval '90 seconds',$8)`,[id,'qa-'+id,type,product,units,type==='EXPERIENCE'?null:'face',type==='EXPERIENCE'?null:'evidence',type==='EXPERIENCE',actor,teacher,customer]);return id;}
  for(const type of ['NORMAL','EXPERIENCE']){
   const ids=await Promise.all(Array.from({length:24},()=>qualification(type)));
   const r=await race(ble,ids.map(id=>c=>one(c,'SELECT row_to_json(r) FROM reserve_verification_ble_units($1) r',[id])));
@@ -61,6 +61,23 @@ async function main(){const phone=new Pool({...config,database:'phone_audit'}),b
  const both=await race(ble,ids.map(id=>c=>one(c,'SELECT row_to_json(r) FROM reserve_verification_ble_units($1) r',[id])));assert.equal(both.filter(x=>x.status==='fulfilled').length,20);
  for(const product of [10,12])assert.equal(await one(ble,'SELECT count(*)::int FROM verification_ble_qualifications WHERE id=ANY($1::bigint[]) AND product_id=$2 AND units_reserved_at IS NOT NULL',[ids,product]),10);
  checked('32 simultaneous reservations across two projects',{winners:20,capacityPerProject:10});await ble.query("UPDATE verification_ble_qualifications SET qualification_status='CANCELLED' WHERE id=ANY($1::bigint[])",[ids]);
+
+ await ble.query(`INSERT INTO staff_accounts VALUES(15,'qa-second','teacher','ACTIVE');
+ INSERT INTO teachers VALUES(18,15,'ACTIVE','T18','另一老师');
+ INSERT INTO teacher_product_experience_quotas VALUES(21,18,10,'ACTIVE',10,0,current_date,now()),(23,18,12,'ACTIVE',10,0,current_date,now());`);
+ for(const [type,multiProject] of [['NORMAL',false],['NORMAL',true],['EXPERIENCE',false],['EXPERIENCE',true]]){
+  const many=await Promise.all(Array.from({length:32},(_,i)=>qualification(type,multiProject&&i%2?12:10,1,i%2?15:5,i%2?18:8)));
+  const result=await race(ble,many.map(id=>c=>one(c,'SELECT row_to_json(r) FROM reserve_verification_ble_units($1) r',[id])));
+  assert.equal(result.filter(r=>r.status==='fulfilled').length,type==='NORMAL'&&!multiProject?10:20);
+  checked('32 requests by two distinct authenticated actors',{type,multiProject,winners:type==='NORMAL'&&!multiProject?10:20,isolation:type==='NORMAL'?'customer and product':'teacher and product'});
+  await ble.query("UPDATE verification_ble_qualifications SET qualification_status='CANCELLED' WHERE id=ANY($1::bigint[])",[many]);
+ }
+ for(let i=0;i<8;i++)await ble.query("INSERT INTO customers(id,customer_code,customer_name,birth_date,created_store_id,created_by_account_id,customer_status) VALUES($1,$2,'不同客户','2000-01-01',7,5,'ACTIVE')",[19+i,'C'+(19+i)]);
+ const different=await Promise.all(Array.from({length:24},(_,i)=>qualification('EXPERIENCE',10,1,5,8,19+i%8)));
+ const diffResult=await race(ble,different.map(id=>c=>one(c,'SELECT row_to_json(r) FROM reserve_verification_ble_units($1) r',[id])));
+ assert.equal(diffResult.filter(r=>r.status==='fulfilled').length,10);
+ checked('24 EXPERIENCE reservations across eight customers share one teacher quota',{winners:10,capacity:10});
+ await ble.query("UPDATE verification_ble_qualifications SET qualification_status='CANCELLED' WHERE id=ANY($1::bigint[])",[different]);
  const id=await qualification('EXPERIENCE',10,3);await ble.query('SELECT * FROM reserve_verification_ble_units($1)',[id]);await ble.query("INSERT INTO verification_ble_authorizations VALUES($1,'auth-once',$2,'ISSUED',NULL,3,now())",[id,id]);
  await assert.rejects(ble.query("SELECT finalize_experience_without_face_v107('auth-once',5)"),/working receipt/);assert.equal(await one(ble,'SELECT available_count FROM teacher_product_experience_quotas WHERE id=11'),10);checked('missing hardware working receipt does not debit');
  await ble.query("UPDATE verification_ble_authorizations SET authorization_status='DEVICE_WORKING'");
@@ -100,7 +117,7 @@ async function main(){const phone=new Pool({...config,database:'phone_audit'}),b
  const fixed=[];for(let i=0;i<8;i++){const qid=await qualification('EXPERIENCE',12,1);await ble.query('SELECT * FROM reserve_verification_ble_units($1)',[qid]);await ble.query("INSERT INTO verification_ble_authorizations VALUES($1,$2,$1,'DEVICE_WORKING',NULL,1,now())",[qid,'auth-fixed-'+i]);fixed.push('auth-fixed-'+i);}
  const repaired=await race(ble,fixed.map(token=>c=>one(c,'SELECT finalize_experience_without_face_v107($1,5)',[token])));assert.ok(repaired.every(r=>r.status==='fulfilled'),JSON.stringify(repaired.map(r=>r.reason?.message)));
  assert.equal(await one(ble,'SELECT available_count FROM teacher_product_experience_quotas WHERE id=13'),0);
- checked('candidate108 same-customer finalization with actual balance trigger',{concurrentRequests:8,deadlocks:0,quotaRemaining:0,productionApplied:false});
+ checked('108 isolated same-customer finalization with actual balance trigger',{concurrentRequests:8,deadlocks:0,quotaRemaining:0,productionApplied:false});
  await ble.query(functionSql('database/migrations/063_lock_down_database_client_access.sql','enforce_paid_verification_available_balance_v63'));
  await ble.query('CREATE TRIGGER fixture_paid_guard BEFORE INSERT ON verification_records FOR EACH ROW EXECUTE FUNCTION enforce_paid_verification_available_balance_v63();');
  const paid=await race(ble,Array.from({length:24},(_,i)=>c=>c.query("INSERT INTO verification_records(verification_type,store_id,teacher_id,customer_id,product_id,unit_count,record_status,submitted_by_account_id,face_request_id,idempotency_key) VALUES('NORMAL',7,8,9,10,1,'APPROVED',5,'face',$1)",['paid-'+i])));

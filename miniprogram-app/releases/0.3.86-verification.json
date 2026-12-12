@@ -18,7 +18,7 @@
     "customer-create",
     "customer-face"
   ],
-  "developmentUploadVerified": false,
+  "developmentUploadVerified": true,
   "experienceVersionIndependentlyVerified": false,
   "reviewSubmitted": false,
   "formalReleaseVerified": false,
@@ -40,7 +40,6 @@
   "independentPostgresConcurrentRequests": 32,
   "productionPhoneUniquenessAuditPassed": true,
   "productionLedgerAuditPassed": true,
-  "candidate108ProductionApplied": true,
   "unresolvedProductionConcurrencyRisk": null,
   "cloudDeployments": {
     "staffAccount": "deployments/staffAccount-v113-verification.json",
@@ -49,7 +48,7 @@
   "isolatedAccountServiceChecks": 101,
   "isolatedStoreProfileChecks": 27,
   "isolatedPhotoExperienceSqlChecks": 27,
-  "realPostgresConcurrencyChecks": 18,
+  "realPostgresConcurrencyChecks": 23,
   "nativeSimulatorProfiles": [
     "320x568",
     "390x844",
@@ -64,5 +63,21 @@
   "migration108ProductionApplied": true,
   "migration108Receipt": "database/cloudbase-console/108-verification.json",
   "nativeSimulatorChecks": 141,
-  "latestThreePhoneProfilesRetested": true
+  "latestThreePhoneProfilesRetested": true,
+  "uploadStartedAtUtc": "2026-12-12T00:40:09.742863+00:00",
+  "uploadSourceCommit": "4a0c643951ac482292523725c28a7b33e4237bac",
+  "officialCliUploadReceipt": true,
+  "officialCliExitCode": 0,
+  "officialBackendCompletionEvents": [
+    "progressSuccess",
+    "reportNewRemoteDebug"
+  ],
+  "uploadCompletedAtSydney": "2026-12-12T11:41:58.406000+11:00",
+  "compiledMainBytes": 1793390,
+  "compiledTotalBytes": 3750541,
+  "mainPackageRemainingBytes": 303762,
+  "stagedFileCount": 315,
+  "trackedClientFiles": 291,
+  "stagedSourceArchiveSha256": "6acb2378ac1af7645ef631084437209fe5164919bc01366c8e40618a287537af",
+  "sourcePushed": true
 }
