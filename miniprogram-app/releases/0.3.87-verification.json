@@ -15,7 +15,7 @@
   "customerQuerySummaryCardRemovedForHqAndStore": true,
   "queryResultCountPaginationExportPreserved": true,
   "userProjectConfigurationPreserved": true,
-  "developmentUploadVerified": false,
+  "developmentUploadVerified": true,
   "experienceVersionIndependentlyVerified": false,
   "reviewSubmitted": false,
   "formalReleaseVerified": false,
@@ -35,5 +35,17 @@
   "maximumArrowContainerCenterErrorCssPx": 0,
   "allThirteenDefinitionsVerified": true,
   "uiVerification": "docs/reviews/2026-12-12-dropdown-centering-verification.json",
-  "previous086UploadArchivePreserved": true
+  "previous086UploadArchivePreserved": true,
+  "uploadStartedAtUtc": "2026-12-12T01:19:04.754664+00:00",
+  "uploadSourceCommit": "0f37406f211e0a7e371990098681ecdcf4d56297",
+  "officialCliExitCode": 0,
+  "uploadCompletedAtSydney": "2026-12-12T12:22:40.523+11:00",
+  "compiledMainBytes": 1794422,
+  "compiledTotalBytes": 3749570,
+  "compiledMainReserveBytes": 302730,
+  "stagedFileCount": 316,
+  "trackedClientFiles": 292,
+  "stagedBytesVerifiedAfterUpload": true,
+  "stagedSourceArchiveSha256": "ec93ab15afb98accd86da83bd8355ae8aa0c5b070d505a1859fedc3fd8639962",
+  "sourcePushed": true
 }
