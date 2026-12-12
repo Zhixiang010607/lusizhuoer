@@ -83,10 +83,19 @@
   "estimatedRawMainReserveBytes": 206489,
   "stagedFiles": 316,
   "trackedClientFiles": 292,
-  "developmentUploadVerified": false,
+  "developmentUploadVerified": true,
   "experienceVersionIndependentlyVerified": false,
   "reviewSubmitted": false,
   "formalReleaseVerified": false,
   "nonSelectorWarnings": "SDK deprecation and synthetic-fixture warnings are not included in the zero selector-warning claim",
-  "representativeClassStatesAndGeometryVerified": true
+  "representativeClassStatesAndGeometryVerified": true,
+  "officialCliExitCode": 0,
+  "uploadSourceCommit": "0db2382aca1e4748d32a0e51916c15c761ddab98",
+  "uploadCompletedAtSydney": "2026-12-12T13:04:14.784+11:00",
+  "compiledMainBytes": 2028690,
+  "compiledTotalBytes": 4014548,
+  "compiledMainReserveBytes": 68462,
+  "stagedBytesReverifiedAfterUpload": true,
+  "trackedClientBytesMatchStage": true,
+  "privateStagedArchiveSha256": "cc441ae4981d589d23c2b1a4637e070284ec4db13cb11d6ed4f749c4a0def994"
 }
