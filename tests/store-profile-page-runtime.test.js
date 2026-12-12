@@ -34,7 +34,7 @@ test("unloading suppresses a late save result while retaining its request for re
 });
 test("store editing preserves Magic Skin outside the separately approved discovery/name fixes",()=>{
  const ble=fs.readFileSync(path.join(root,'miniprogram-app/miniprogram/services/ble-verification.js'));
- let frozen=ble;
+ let frozen=require('./helpers/ble-prefix-baseline')(ble.toString());
  for(const [start,end] of [['function deviceName(device) {','\nfunction localProtocolError'],['  async discover(qr) {','\n  async connect(device)']]){const a=frozen.indexOf(start),b=frozen.indexOf(end,a);assert.ok(a>=0&&b>a);frozen=frozen.slice(0,a)+'/* approved scan section */'+frozen.slice(b);}
  assert.equal(crypto.createHash('sha256').update(frozen).digest('hex'),'330244426e4d3b66e08fa2a3b6d2eb36cd9518583b6254485f2a271d303a2a47');
 });

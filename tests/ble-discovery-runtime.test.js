@@ -192,7 +192,7 @@ test("a scan start that never completes still obeys the discovery deadline", asy
 });
 
 test("BLE outside name selection/discovery and the verification page preserve the saved baseline", () => {
-  let frozen = source;
+  let frozen = require("./helpers/ble-prefix-baseline")(source);
   for (const [start, end] of [["function deviceName(device) {", "\nfunction localProtocolError"], ["  async discover(qr) {", "\n  async connect(device)"]]) {
     const a = frozen.indexOf(start), b = frozen.indexOf(end, a);
     assert.ok(a >= 0 && b > a);

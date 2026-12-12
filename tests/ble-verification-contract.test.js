@@ -318,15 +318,15 @@ test('device identity is checked without a device registry and QR codes stay has
   assert.match(verifySql, /00:00:30/);
 });
 
-test('Magic Soft Skin uses the supplier-confirmed LA and LASER-BLE identity contract', () => {
+test('HC-08 retains project identity while accepting two-letter serial prefixes', () => {
   assert.match(faceSource, /includes\("魔法柔肤"\)\) return "LASER-BLE"/);
-  assert.match(faceSource, /\^LA\[0-9A-F\]\{12\}\$/);
-  assert.match(faceSource, /`LA-\$\{normalized\.slice\(-6\)\}`/);
+  assert.match(faceSource, /\^\[A-Z\]\{2\}\[0-9A-F\]\{12\}\$/);
+  assert.match(faceSource, /`\$\{normalized\.slice\(0, 2\)\}-\$\{normalized\.slice\(-6\)\}`/);
   assert.match(faceSource, /magicSoftSkinProfile !== magicSoftSkinSerial/);
   assert.match(faceSource, /deviceType: canonicalDeviceType/);
   assert.match(faceSource, /sqlText\(canonicalDeviceType\)/);
-  assert.match(bleSource, /\^LA\[0-9A-F\]\{12\}\$/);
-  assert.match(bleSource, /`LA-\$\{normalized\.slice\(-6\)\}`/);
+  assert.match(bleSource, /\^\[A-Z\]\{2\}\[0-9A-F\]\{12\}\$/);
+  assert.match(bleSource, /`\$\{normalized\.slice\(0, 2\)\}-\$\{normalized\.slice\(-6\)\}`/);
   assert.match(bleSource, /magicSoftSkinProfile !== magicSoftSkinSerial/);
   assert.match(magicDeviceMigration, /LA\[0-9A-F\]\{12\}/);
   assert.match(magicDeviceMigration, /A-Za-z0-9/);

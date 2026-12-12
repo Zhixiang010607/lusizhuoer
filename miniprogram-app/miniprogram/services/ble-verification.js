@@ -146,7 +146,7 @@ function wxComplete(method, options = {}) {
 
 function sanitizeBleDiagnosticMessage(value) {
   return String(value || "")
-    .replace(/\b(?:LA[0-9A-F]{12}|NCM[0-9A-F]{11})\b/gi, "[设备编号已隐藏]")
+    .replace(/\b(?:[A-Z]{2}[0-9A-F]{12}|NCM[0-9A-F]{11})\b/gi, "[设备编号已隐藏]")
     .replace(/\b[0-9A-F]{32,}\b/gi, "[长值已隐藏]")
     .replace(/\b(device_?id|nonce|signature|authorization(?:_?token)?|token|(?:shared_?)?key)\s*[:=]\s*[^\s,;]+/gi, "$1=[已隐藏]")
     .replace(/\s+/g, " ")
@@ -160,12 +160,12 @@ function normalizeQrText(value) {
 
 function isSupportedDeviceSerial(value) {
   const serial = String(value || "").trim().toUpperCase();
-  return /^LA[0-9A-F]{12}$/.test(serial) || /^NCM[0-9A-F]{11}$/.test(serial);
+  return /^[A-Z]{2}[0-9A-F]{12}$/.test(serial) || /^NCM[0-9A-F]{11}$/.test(serial);
 }
 
 function expectedBleName(serial) {
   const normalized = String(serial || "").trim().toUpperCase();
-  if (/^LA[0-9A-F]{12}$/.test(normalized)) return `LA-${normalized.slice(-6)}`;
+  if (/^[A-Z]{2}[0-9A-F]{12}$/.test(normalized)) return `${normalized.slice(0, 2)}-${normalized.slice(-6)}`;
   if (/^NCM[0-9A-F]{11}$/.test(normalized)) return `NCM-${normalized.slice(-6)}`;
   return "";
 }
@@ -184,7 +184,7 @@ function parseDeviceQr(value) {
     const code = String(params.code || "").trim();
     if (isSupportedDeviceSerial(sn) && /^\d{6}$/.test(code)) return { sn, code };
   }
-  match = text.match(/^((?:LA[0-9A-F]{12}|NCM[0-9A-F]{11}))[\s,;|]+(\d{6})$/i);
+  match = text.match(/^((?:[A-Z]{2}[0-9A-F]{12}|NCM[0-9A-F]{11}))[\s,;|]+(\d{6})$/i);
   if (match) return { sn: match[1].toUpperCase(), code: match[2] };
   throw bleError("BLE_QR_INVALID", "这不是有效的设备二维码。请扫描设备机身上的 nc://bind 二维码。");
 }
@@ -234,7 +234,7 @@ function byteHex(value) {
 
 function deviceName(device) {
   const names = [device?.name, device?.localName].map((value) => String(value || "").trim());
-  const instrumentNames = [...new Set(names.filter((name) => /^(?:LA|NCM)-[0-9A-F]{6}$/.test(name)))];
+  const instrumentNames = [...new Set(names.filter((name) => /^(?:[A-Z]{2}|NCM)-[0-9A-F]{6}$/.test(name)))];
   if (instrumentNames.length > 1) return "";
   return instrumentNames[0] || names.find(Boolean) || "";
 }
@@ -774,10 +774,10 @@ class BleVerificationSession {
     const nonce = String(compact ? info.n : info.nonce || "").trim();
     if (id !== qr.sn) throw bleError("BLE_DEVICE_ID_MISMATCH", "蓝牙设备编号与二维码编号不一致，禁止授权。");
     const magicSoftSkinProfile = isHc08CompactDeviceType(expectedType) || isAutomaticHc08DeviceType(expectedType);
-    const magicSoftSkinSerial = /^LA[0-9A-F]{12}$/.test(qr.sn);
+    const magicSoftSkinSerial = /^[A-Z]{2}[0-9A-F]{12}$/.test(qr.sn);
     if (magicSoftSkinProfile !== magicSoftSkinSerial) {
       throw bleError("BLE_DEVICE_TYPE_MISMATCH", expectedType.toUpperCase() === "LASER-BLE"
-        ? "魔法柔肤必须使用 LA 设备，其他项目不能使用 LA 设备。"
+        ? "当前 HC-08 项目须使用两位字母开头的14位设备编号。"
         : "设备编号与当前项目的设备协议不匹配，禁止授权。");
     }
     if (type.toUpperCase() !== expectedType.toUpperCase()) {

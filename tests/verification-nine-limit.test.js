@@ -87,7 +87,7 @@ test("Mini Program caps normal, experience and supplemental selection by nine an
 
 test("current release keeps the 0.3.79 BLE remainder and the approved 1-9 page ceiling", () => {
   const digest = (s) => crypto.createHash("sha256").update(s).digest("hex");
-  let frozen = read("miniprogram-app/miniprogram/services/ble-verification.js");
+  let frozen = require("./helpers/ble-prefix-baseline")(read("miniprogram-app/miniprogram/services/ble-verification.js"));
   for (const [start,end] of [["function deviceName(device) {","\nfunction localProtocolError"],["  async discover(qr) {","\n  async connect(device)"]]) {
     const a=frozen.indexOf(start),b=frozen.indexOf(end,a);assert.ok(a>=0&&b>a);frozen=frozen.slice(0,a)+"/* approved scan section */"+frozen.slice(b);
   }

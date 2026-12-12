@@ -1,0 +1,33 @@
+{
+  "baselineCommit": "f967d298a79206c7075922f1768ec7aede4c0169",
+  "baselineTag": "baseline/0.3.89-20261212-before-device-prefix",
+  "miniProgramVersion": "0.3.90",
+  "function": "faceRecognition",
+  "runtimeVersion": "v153",
+  "migration": 110,
+  "tests": {
+    "nodePassed": 1127,
+    "failed": 0,
+    "skipped": 0,
+    "twoLetterPrefixes": 676,
+    "sqlIsolatedReplay": true,
+    "all13ProjectClassification": true,
+    "fullClientAndServerBaselineExceptIdentity": true,
+    "originalThreeWireGoldenUnchanged": true
+  },
+  "functionZip": "deployments/faceRecognition-v153.zip",
+  "zipSha256": "8a15c23f58f797ab7c2c2269d81e351016608a453b2ad91f081a4e7d173aa0a4",
+  "productionSqlExecuted": true,
+  "functionDeployed": false,
+  "miniProgramUploaded": false,
+  "physicalDeviceTested": false,
+  "formalRelease": false,
+  "databaseVerification": {
+    "backupTables": 56,
+    "backupRows": 1881,
+    "rowCountMismatches": 0,
+    "originalFunctionFingerprintUnchanged": true,
+    "supportedPrefixes": 676,
+    "incompatibleHistoricalRows": 0
+  }
+}

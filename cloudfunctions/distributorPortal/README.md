@@ -1,3 +1,5 @@
+2026-12-12 最新候选联动：faceRecognition v153与小程序0.3.90新增任意两字母设备编号兼容，先备份门禁执行并验收SQL110，再只部署faceRecognition v153及上传客户端。本函数运行代码／版本保持，不重传；下方旧矩阵是历史记录。
+
 # 经销商只读查询
 
 当前版本：`v1`；交付包 `distributorPortal-v1.zip`；package `1.0.0`。

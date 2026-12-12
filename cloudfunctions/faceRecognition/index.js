@@ -7,7 +7,7 @@ const https = require("https");
 const { parseTeacherLookup, lookupCustomerCondition } = require("./teacher-customer-lookup");
 
 const PHOTO_ONLY_FUNCTION = String(process.env.VERIFICATION_PHOTO_ONLY_FUNCTION || "").trim() === "1";
-const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v152";
+const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v153";
 const OPERATIONAL_EXPORT_MAX_ROWS = 1000;
 const CLEANUP_TIMER_TRIGGER_NAME = PHOTO_ONLY_FUNCTION
   ? "cleanup-verification-photo-uploads-hourly"
@@ -4481,12 +4481,12 @@ function isAutomaticHc08DeviceType(value) {
 
 function isSupportedVerificationDeviceSerial(value) {
   const serial = String(value || "").trim().toUpperCase();
-  return /^LA[0-9A-F]{12}$/.test(serial) || /^NCM[0-9A-F]{11}$/.test(serial);
+  return /^[A-Z]{2}[0-9A-F]{12}$/.test(serial) || /^NCM[0-9A-F]{11}$/.test(serial);
 }
 
 function verificationBleName(serial) {
   const normalized = String(serial || "").trim().toUpperCase();
-  if (/^LA[0-9A-F]{12}$/.test(normalized)) return `LA-${normalized.slice(-6)}`;
+  if (/^[A-Z]{2}[0-9A-F]{12}$/.test(normalized)) return `${normalized.slice(0, 2)}-${normalized.slice(-6)}`;
   if (/^NCM[0-9A-F]{11}$/.test(normalized)) return `NCM-${normalized.slice(-6)}`;
   return "";
 }
@@ -4934,10 +4934,10 @@ async function issueVerificationBleAuthorization(event) {
   }
   const canonicalDeviceType = String(qualification.expected_device_type);
   const magicSoftSkinProfile = isHc08CompactDeviceType(canonicalDeviceType) || isAutomaticHc08DeviceType(canonicalDeviceType);
-  const magicSoftSkinSerial = /^LA[0-9A-F]{12}$/.test(qrSn);
+  const magicSoftSkinSerial = /^[A-Z]{2}[0-9A-F]{12}$/.test(qrSn);
   if (magicSoftSkinProfile !== magicSoftSkinSerial) {
     fail(canonicalDeviceType.toUpperCase() === "LASER-BLE"
-      ? "魔法柔肤必须使用 LA 设备，其他项目不能使用 LA 设备。"
+      ? "当前 HC-08 项目须使用两位字母开头的14位设备编号。"
       : "设备编号与当前项目的设备协议不匹配，禁止授权。", "BLE_DEVICE_TYPE_MISMATCH");
   }
 

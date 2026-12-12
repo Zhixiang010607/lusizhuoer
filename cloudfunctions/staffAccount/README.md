@@ -1,3 +1,5 @@
+2026-12-12 最新候选联动：faceRecognition v153与小程序0.3.90新增任意两字母设备编号兼容，先备份门禁执行并验收SQL110，再只部署faceRecognition v153及上传客户端。本函数运行代码／版本保持，不重传；下方旧矩阵是历史记录。
+
 当前版本：`v114`；交付包 `staffAccount-v114.zip`。新增总部区域管理和经销商账号的持久请求管理：建号、修改资料、密码、封存／激活及门店分配；手机号全局查重且保留同一UID，门店唯一归属以SQL109约束。经销商会话仅允许session和本人改密，其只读查询走独立distributorPortal v1；原三类角色的核销、人脸、BLE、扣次和工单写入不改。health示例：`{"version": "v114"}`。先按完整备份门禁执行并验证SQL109，再原地部署本函数及新增distributorPortal，最后更新小程序。faceRecognition v152、teacherCreate v11、verificationPhoto v15/shared v14、customerRating v11均不重传。源代码、SQL执行、云函数部署和小程序上传须分别核验；本次源码包不表示已经上线。完整矩阵见docs/releases/current-cloud-versions.md。以下旧版本与迁移均为历史记录，不重跑。
 
 本轮安全验收补充：受控换号完成前独立核对旧认证手机号（11位／+86）及旧生成登录名均不再被无关UID占用；查询不确定时保留原请求，只读恢复，绝不自动删号或重发认证改绑。老师／门店／子账号／经销商共用此完成标准。总部重置、本人改密和子账号改密仅在Auth明确返回Data.Success=true后记录成功；缺失／false不写成功审计，密码不能读取验证且不自动重放。经销商管理密码另有持久请求防重。当前总部没有新增换号界面。
