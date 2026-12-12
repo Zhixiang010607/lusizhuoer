@@ -4,7 +4,7 @@
     <text class="search-icon" aria-hidden="true">⌕</text>
     <input class="search-input" value="{{keyword}}" bindinput="input" bindfocus="focus" maxlength="100" disabled="{{disabled}}" placeholder="{{disabled ? '请先选择门店' : '选择客户或输入姓名'}}" aria-label="搜索客户姓名" />
     <button wx:if="{{keyword}}" class="search-action" disabled="{{disabled}}" bindtap="clear" aria-label="清除客户选择">×</button>
-    <button class="search-action" disabled="{{disabled}}" bindtap="toggle" aria-label="展开或收起客户列表" aria-expanded="{{expanded}}">{{expanded ? '⌃' : '⌄'}}</button>
+    <button class="search-action" disabled="{{disabled}}" bindtap="toggle" aria-label="展开或收起客户列表" aria-expanded="{{expanded}}"><view class="ui-chevron {{expanded ? 'is-open' : ''}}" aria-hidden="true"></view></button>
   </view>
   <view wx:if="{{expanded}}" class="search-results">
     <scroll-view wx:if="{{matches.length}}" class="result-list" scroll-y enhanced bindscrolltolower="more" lower-threshold="60" style="height: {{(matches.length > 4 ? 4 : matches.length) * (tablet ? 72 : 136)}}{{tablet ? 'px' : 'rpx'}}">

@@ -75,9 +75,9 @@ test("customer query keeps the web filter dimensions, role scope, details, and d
   assert.match(wxss, /\.query-grid \.field \{ min-width: 0; margin-bottom: 10rpx; \}/);
   assert.match(wxss, /\.query-grid \.input, \.query-grid \.picker \{ min-height: 72rpx;/,
     "customer query controls must use the compact phone density");
-  assert.match(wxml, /class="card customer-summary\b[^"]*"[\s\S]*class="summary-grid"[\s\S]*class="summary-stages"/,
-    "all six totals share one compact overview with secondary process stages");
-  assert.match(wxss, /\.summary-grid text \{[^}]*font-size: 24rpx;/);
+  assert.doesNotMatch(wxml, /class="card customer-summary|class="summary-stages"/,
+    "customer query removes the retired six-counter card while retaining result count and pagination");
+  assert.match(wxml, /客户结果[\s\S]*共 \{\{total\}\} 位/);
   assert.match(wxss, /\.customer-table \{ width: auto; min-width: 100%; display: inline-table; table-layout: auto;/,
     "customer result columns must size to their content and scroll only when the content exceeds the viewport");
   assert.match(wxml, /scroll-left="\{\{tableScrollLeft\}\}"/);

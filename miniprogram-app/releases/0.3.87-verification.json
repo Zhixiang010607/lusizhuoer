@@ -1,0 +1,39 @@
+{
+  "version": "0.3.87",
+  "baseVersion": "0.3.86",
+  "repositoryTests": {
+    "passed": 1075,
+    "failed": 0
+  },
+  "customDisclosureControls": 13,
+  "affectedTemplates": 8,
+  "allBusinessJavaScriptUnchanged": true,
+  "eventBindingsUnchanged": true,
+  "cloudAndDatabaseSourceUnchanged": true,
+  "cloudDeploymentPerformed": false,
+  "productionDatabaseWrites": false,
+  "customerQuerySummaryCardRemovedForHqAndStore": true,
+  "queryResultCountPaginationExportPreserved": true,
+  "userProjectConfigurationPreserved": true,
+  "developmentUploadVerified": false,
+  "experienceVersionIndependentlyVerified": false,
+  "reviewSubmitted": false,
+  "formalReleaseVerified": false,
+  "nativeProfiles": [
+    "1024x768",
+    "834x1112",
+    "1366x1024",
+    "1024x1366",
+    "390x844",
+    "768x1024",
+    "430x932",
+    "320x568",
+    "1112x834"
+  ],
+  "nativeChecks": 216,
+  "nativeArrowsMeasured": 234,
+  "maximumArrowContainerCenterErrorCssPx": 0,
+  "allThirteenDefinitionsVerified": true,
+  "uiVerification": "docs/reviews/2026-12-12-dropdown-centering-verification.json",
+  "previous086UploadArchivePreserved": true
+}

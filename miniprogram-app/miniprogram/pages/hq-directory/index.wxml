@@ -9,9 +9,9 @@
   <view wx:if="{{type === 'store' && storePage === 'region'}}" class="search-panel region-panel">
     <view class="section-heading"><text>地区筛选</text><view></view></view>
     <view class="region-fields">
-      <label><text>省份</text><picker range="{{provinceOptions}}" value="{{provinceIndex}}" bindchange="chooseRegionProvince" disabled="{{loading}}"><view class="region-value">{{provinceOptions[provinceIndex]}}<text>⌄</text></view></picker></label>
-      <label><text>城市</text><picker range="{{cityOptions}}" value="{{cityIndex}}" bindchange="chooseRegionCity" disabled="{{loading || !regionProvince}}"><view class="region-value {{!regionProvince ? 'disabled' : ''}}">{{regionProvince ? cityOptions[cityIndex] : '先选省份'}}<text>⌄</text></view></picker></label>
-      <label><text>区县</text><picker range="{{districtOptions}}" value="{{districtIndex}}" bindchange="chooseRegionDistrict" disabled="{{loading || !regionProvince || !regionCity}}"><view class="region-value {{!regionCity ? 'disabled' : ''}}">{{regionCity ? districtOptions[districtIndex] : '先选城市'}}<text>⌄</text></view></picker></label>
+      <label><text>省份</text><picker range="{{provinceOptions}}" value="{{provinceIndex}}" bindchange="chooseRegionProvince" disabled="{{loading}}"><view class="region-value">{{provinceOptions[provinceIndex]}}<view class="ui-chevron" aria-hidden="true"></view></view></picker></label>
+      <label><text>城市</text><picker range="{{cityOptions}}" value="{{cityIndex}}" bindchange="chooseRegionCity" disabled="{{loading || !regionProvince}}"><view class="region-value {{!regionProvince ? 'disabled' : ''}}">{{regionProvince ? cityOptions[cityIndex] : '先选省份'}}<view class="ui-chevron" aria-hidden="true"></view></view></picker></label>
+      <label><text>区县</text><picker range="{{districtOptions}}" value="{{districtIndex}}" bindchange="chooseRegionDistrict" disabled="{{loading || !regionProvince || !regionCity}}"><view class="region-value {{!regionCity ? 'disabled' : ''}}">{{regionCity ? districtOptions[districtIndex] : '先选城市'}}<view class="ui-chevron" aria-hidden="true"></view></view></picker></label>
     </view>
     <button class="primary region-query" bindtap="runRegionSearch" disabled="{{loading}}">开始查询</button>
     <view wx:if="{{regionQueried}}" class="region-scope">{{regionScopeLabel}}</view>

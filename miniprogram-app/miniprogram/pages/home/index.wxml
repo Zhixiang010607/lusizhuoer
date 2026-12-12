@@ -1,7 +1,7 @@
 <view class="workspace-page role-{{session.role}}">
   <scroll-view id="home-ready" class="workspace-rail" scroll-x enhanced show-scrollbar="false">
     <view class="rail-inner">
-      <view wx:if="{{session.role === 'teacher'}}" class="rail-current" bindtap="toggleOverviewMenu" role="button" aria-label="总览菜单" aria-expanded="{{overviewMenuOpen}}"><text class="rail-icon">总览</text><text class="rail-chevron">⌄</text></view>
+      <view wx:if="{{session.role === 'teacher'}}" class="rail-current" bindtap="toggleOverviewMenu" role="button" aria-label="总览菜单" aria-expanded="{{overviewMenuOpen}}"><text class="rail-icon">总览</text><view class="rail-chevron ui-chevron {{overviewMenuOpen ? 'is-open' : ''}}" aria-hidden="true"></view></view>
       <view wx:else class="rail-current" aria-label="{{roleTitle}}"><text class="rail-icon">总览</text></view>
       <view wx:if="{{session.role !== 'hq'}}" class="rail-link {{businessMenuOpen ? 'active' : ''}}" bindtap="toggleBusinessMenu" role="button" aria-label="业务办理" aria-expanded="{{businessMenuOpen}}">办理</view>
       <view wx:if="{{session.role === 'teacher'}}" id="learning-menu-trigger" class="rail-link {{learningMenuOpen ? 'active' : ''}}" bindtap="toggleLearningMenu" role="button" aria-label="学习" aria-expanded="{{learningMenuOpen}}">学习</view>
@@ -125,7 +125,7 @@
         <view class="panel-heading"><view><text class="panel-title">业务汇总</text><text class="panel-note">汇总仅统计{{session.role === 'teacher' ? '当前老师' : '本门店'}}在所选周期内已经生效的业务次数</text></view><text class="web-badge">{{rangeLabel}}</text></view>
         <view class="range-presets">
           <block wx:for="{{rangeOptions}}" wx:key="value"><button wx:if="{{index < 3}}" class="range-button {{rangePreset === item.value ? 'active' : ''}}" data-preset="{{item.value}}" bindtap="chooseRange">{{item.label}}</button></block>
-          <picker class="range-more" range="{{rangeMoreOptions}}" range-key="label" value="{{rangeMoreIndex}}" bindchange="chooseMoreRange"><view class="range-button {{rangeMoreLabel !== '更多' ? 'active' : ''}}"><text>{{rangeMoreLabel}}</text><text class="range-chevron">⌄</text></view></picker>
+          <picker class="range-more" range="{{rangeMoreOptions}}" range-key="label" value="{{rangeMoreIndex}}" bindchange="chooseMoreRange"><view class="range-button {{rangeMoreLabel !== '更多' ? 'active' : ''}}"><text>{{rangeMoreLabel}}</text><view class="range-chevron ui-chevron" aria-hidden="true"></view></view></picker>
         </view>
         <view wx:if="{{customRangeVisible}}" class="custom-range">
           <label class="range-field"><text>开始日期</text><picker mode="date" value="{{rangeStart}}" bindchange="changeRangeStart"><view class="date-picker">{{rangeStart || '请选择'}}</view></picker></label>
@@ -194,7 +194,7 @@
         <view class="hq-filter-grid hq-ranking-control-grid">
           <label class="hq-control-field"><text>时间周期</text><picker range="{{hqPeriodLabels}}" value="{{hqPeriodIndex}}" bindchange="chooseHqPeriod"><view class="filter-picker"><text class="picker-value">{{hqPeriodLabels[hqPeriodIndex]}}</text></view></picker></label>
           <view class="hq-control-field"><text class="hq-control-label">排名对象</text><view class="hq-dimension-tabs"><button wx:for="{{hqDimensions}}" wx:key="value" class="{{item.value === hqDimension ? 'active' : ''}}" data-index="{{index}}" bindtap="chooseHqDimension">{{item.label}}</button></view></view>
-          <view class="hq-control-field hq-product-filter"><view class="hq-control-heading"><text class="hq-control-label">项目范围</text></view><view class="filter-picker hq-product-select" role="button" bindtap="openHqProductPicker"><text class="picker-value">{{hqProductLabel}}</text><text class="hq-select-arrow">⌄</text></view></view>
+          <view class="hq-control-field hq-product-filter"><view class="hq-control-heading"><text class="hq-control-label">项目范围</text></view><view class="filter-picker hq-product-select" role="button" bindtap="openHqProductPicker"><text class="picker-value">{{hqProductLabel}}</text><view class="hq-select-arrow ui-chevron" aria-hidden="true"></view></view></view>
           <view class="hq-control-field"><text class="hq-control-label">排序指标</text><view class="hq-dimension-tabs hq-metric-tabs"><button wx:for="{{hqRankingMetrics}}" wx:key="value" class="{{item.value === hqRankingMetric ? 'active' : ''}}" data-index="{{index}}" bindtap="chooseHqRankingMetric">{{item.label}}</button></view></view>
           <view wx:if="{{hqPeriod === 'CUSTOM'}}" class="hq-custom-dates"><label><text>开始日期</text><picker mode="date" value="{{hqStart}}" bindchange="changeHqStart"><view class="filter-picker"><text class="picker-value">{{hqStart}}</text></view></picker></label><label><text>结束日期</text><picker mode="date" value="{{hqEnd}}" bindchange="changeHqEnd"><view class="filter-picker"><text class="picker-value">{{hqEnd}}</text></view></picker></label></view>
         </view>

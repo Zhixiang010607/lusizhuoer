@@ -4,7 +4,7 @@
     <text class="search-icon" aria-hidden="true">⌕</text>
     <input class="search-input" value="{{keyword}}" bindinput="input" bindfocus="focus" disabled="{{disabled || loading}}" maxlength="80" placeholder="{{loading ? '正在读取可办理门店…' : (compact ? '选择门店或输入名称' : '输入门店名称关键词')}}" aria-label="{{compact ? '搜索门店' : '搜索办理门店'}}" />
     <button wx:if="{{keyword}}" class="search-action" bindtap="clear" disabled="{{disabled || loading}}" aria-label="清除门店选择">×</button>
-    <button class="search-action" bindtap="toggle" disabled="{{disabled || loading}}" aria-label="展开或收起门店结果" aria-expanded="{{expanded}}">{{expanded ? '⌃' : '⌄'}}</button>
+    <button class="search-action" bindtap="toggle" disabled="{{disabled || loading}}" aria-label="展开或收起门店结果" aria-expanded="{{expanded}}"><view class="ui-chevron {{expanded ? 'is-open' : ''}}" aria-hidden="true"></view></button>
   </view>
   <view wx:if="{{expanded && !loading && !disabled}}" class="search-results">
     <text class="result-count">{{keyword ? '找到' : '可选'}} {{matchCount}} 家门店</text>

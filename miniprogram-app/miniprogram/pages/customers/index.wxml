@@ -26,19 +26,6 @@
     <view wx:if="{{mode !== 'browse'}}" class="button-row"><button class="primary" bindtap="search" loading="{{loading}}" disabled="{{loading || (!name || (session.role === 'hq' && !queryStoreId))}}">开始查询</button></view>
   </view>
 
-  <view class="card customer-summary {{summary.total >= 10000000 || summary.selectedTotal >= 10000000 ? 'large-counts' : ''}}">
-    <view class="summary-grid">
-      <view class="summary-primary"><text>当前结果</text><text class="summary-value">{{summary.selectedTotal || 0}}</text></view>
-      <view><text>活跃客户</text><text class="summary-value">{{summary.active || 0}}</text></view>
-      <view><text>封存客户</text><text class="summary-value">{{summary.archived || 0}}</text></view>
-    </view>
-    <view class="summary-stages">
-      <view><text>尚未充值</text><text class="stage-value">{{summary.informationOnly || 0}}</text></view>
-      <view><text>已充值未消费</text><text class="stage-value">{{summary.rechargedNoConsumption || 0}}</text></view>
-      <view><text>已充值已消费</text><text class="stage-value">{{summary.rechargedWithConsumption || 0}}</text></view>
-    </view>
-  </view>
-
   <view class="card result-card">
 
     <view class="card-title"><text>客户结果</text><text class="badge">共 {{total}} 位</text></view>

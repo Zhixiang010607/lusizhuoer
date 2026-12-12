@@ -164,8 +164,8 @@ test("query and review pages use compact tablet filters and ten-row result viewp
     "customer query mode controls must use the same compact tablet density as the other query pages");
   assert.match(customersWxss, /@media \(min-width: 700px\)[\s\S]*?\.query-grid \.input, \.query-grid \.picker \{[^}]*min-height: 42px;[^}]*font-size: 14px;/s,
     "customer query filter controls must not retain magnified phone geometry on iPad");
-  assert.match(customersWxss, /@media \(min-width: 700px\)[\s\S]*?\.summary-grid text \{[^}]*font-size: 14px;/s,
-    "customer query summary must stay compact instead of magnifying its labels on iPad");
+  assert.doesNotMatch(customersWxss, /\.customer-summary|\.summary-stages/,
+    "the removed customer summary must not retain tablet-only layout rules");
   assert.match(customersWxss, /\.customer-table \{[^}]*width: auto;[^}]*min-width: 100%;[^}]*display: inline-table;[^}]*table-layout: auto;/s,
     "customer query columns must derive their widths from the current page values");
   assert.match(customersWxss, /\.customer-row \{[^}]*display: table-row;/s,

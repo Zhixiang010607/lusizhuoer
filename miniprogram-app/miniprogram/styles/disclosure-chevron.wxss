@@ -1,0 +1,7 @@
+.ui-chevron{position:relative;flex:none;align-self:center;width:36rpx;height:36rpx;pointer-events:none;}
+.ui-chevron::before{content:"";position:absolute;left:50%;top:50%;width:18rpx;height:18rpx;border:solid currentColor;border-width:0 3rpx 3rpx 0;box-sizing:border-box;transform:translate(-50%,-79.46%) rotate(45deg);}
+.ui-chevron.is-open{transform:rotate(180deg);}
+@media (min-width:700px){
+.ui-chevron{width:24px;height:24px;}
+.ui-chevron::before{width:12px;height:12px;border-width:0 2px 2px 0;}
+}

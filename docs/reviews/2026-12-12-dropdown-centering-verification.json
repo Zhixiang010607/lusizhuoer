@@ -1,0 +1,73 @@
+{
+  "version": "0.3.87",
+  "customDisclosureDefinitions": 13,
+  "templateFiles": 8,
+  "nativeProfiles": [
+    {
+      "viewport": "1024x1366",
+      "checks": 24,
+      "arrowsMeasured": 26,
+      "maximumCenterError": 0
+    },
+    {
+      "viewport": "1024x768",
+      "checks": 24,
+      "arrowsMeasured": 26,
+      "maximumCenterError": 0
+    },
+    {
+      "viewport": "1112x834",
+      "checks": 24,
+      "arrowsMeasured": 26,
+      "maximumCenterError": 0
+    },
+    {
+      "viewport": "1366x1024",
+      "checks": 24,
+      "arrowsMeasured": 26,
+      "maximumCenterError": 0
+    },
+    {
+      "viewport": "320x568",
+      "checks": 24,
+      "arrowsMeasured": 26,
+      "maximumCenterError": 0
+    },
+    {
+      "viewport": "390x844",
+      "checks": 24,
+      "arrowsMeasured": 26,
+      "maximumCenterError": 0
+    },
+    {
+      "viewport": "430x932",
+      "checks": 24,
+      "arrowsMeasured": 26,
+      "maximumCenterError": 0
+    },
+    {
+      "viewport": "768x1024",
+      "checks": 24,
+      "arrowsMeasured": 26,
+      "maximumCenterError": 0
+    },
+    {
+      "viewport": "834x1112",
+      "checks": 24,
+      "arrowsMeasured": 26,
+      "maximumCenterError": 0
+    }
+  ],
+  "nativeChecks": 216,
+  "arrowsMeasured": 234,
+  "maxArrowContainerCenterErrorCssPx": 0,
+  "allBusinessJavaScriptUnchanged": true,
+  "allEventBindingsUnchanged": true,
+  "cloudAndDatabaseSourceUnchanged": true,
+  "customerQuerySummaryRemovedForHqAndStore": true,
+  "repositoryTestsPassed": 1075,
+  "repositoryTestsFailed": 0,
+  "syntheticFixturesOnly": true,
+  "productionBusinessCalls": 0,
+  "productionWrites": 0
+}

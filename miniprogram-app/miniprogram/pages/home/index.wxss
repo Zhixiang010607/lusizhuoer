@@ -1,9 +1,10 @@
+@import "../../styles/disclosure-chevron.wxss";
 .workspace-page { position: relative; min-height: 100vh; color: #302a22; background: #f3ede2; }
 .workspace-rail { position: sticky; top: 0; z-index: 100; width: 100%; height: 56px; color: #eadfce; background: #2f2921; white-space: nowrap; }
 .rail-inner { width: 100%; height: 56px; display: inline-flex; align-items: center; gap: 4rpx; padding: 6px 16rpx; }
 .rail-current, .rail-link { width: auto; min-width: 80rpx; height: 44px; display: inline-flex; align-items: center; justify-content: center; flex: 1; padding: 0 8rpx; border-radius: 14rpx; color: #eadfce; background: transparent; font-size: 24rpx; font-weight: 500; vertical-align: top; }
 .rail-icon { display: block; color: #fffdf8; font-size: inherit; line-height: 1; }
-.rail-chevron { margin-left: 10rpx; font-size: 24rpx; line-height: 1; }
+.rail-chevron { margin-left: 10rpx; }
 .business-popover.overview-popover { margin-right: auto; margin-left: 0; }
 .business-popover.learning-popover { right: auto; margin: 0; }
 .rail-current { color: #fffdf8; background: #a98243; box-shadow: none; }
@@ -83,7 +84,7 @@
 .range-button { width: 100% !important; max-width: 100%; min-width: 0; min-height: 76rpx; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0 4rpx; overflow: hidden; color: #6f6457; background: transparent; border: 1rpx solid transparent; border-radius: 12rpx; font-size: 24rpx; font-weight: 600; line-height: 1; white-space: nowrap; }
 .range-button.active { color: #74592d; background: #fffaf3; border-color: #d9bd8c; box-shadow: none; }
 .range-more { min-width: 0; }
-.range-chevron { margin-left: 6rpx; font-size: 24rpx; }
+.range-chevron { margin-left: 6rpx; }
 .custom-range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 12rpx; margin-bottom: 20rpx; padding: 0; border: 0; background: transparent; }
 .custom-range label { min-width: 0; }
 .custom-range label > text, .hq-filter-grid label > text { display: block; margin-bottom: 8rpx; color: #6f6457; font-size: 24rpx; font-weight: 700; }
@@ -233,7 +234,7 @@
   .role-teacher .rail-current, .role-teacher .rail-link { width: 92px; min-width: 92px; max-width: 92px; flex: 0 0 92px; }
   .role-teacher .rail-logout { width: 72px; min-width: 72px; max-width: 72px; flex-basis: 72px; margin-left: auto; }
   .rail-icon { font-size: 15px; }
-  .rail-chevron { margin-left: 6px; font-size: 14px; }
+  .rail-chevron { margin-left: 6px; }
   .rail-current { box-shadow: none; }
   .rail-logout { margin-left: auto; box-shadow: none; }
   .menu-backdrop { inset: 64px 0 0; }
@@ -312,7 +313,7 @@
   .range-presets { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0; padding: 4px; border-radius: 16px; }
   .range-button { min-height: 42px; padding: 0 4px; border-width: 1px; border-radius: 11px; font-size: 14px; }
   .range-button.active { box-shadow: none; }
-  .range-chevron { margin-left: 4px; font-size: 14px; }
+  .range-chevron { margin-left: 4px; }
   .custom-range { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 12px; margin-bottom: 16px; padding: 0; border: 0; border-radius: 0; }
   .custom-range label > text, .hq-filter-grid label > text { margin-bottom: 6px; font-size: 14px; }
   .date-picker, .filter-picker { min-height: 46px; padding: 0 14px; border-width: 1px; border-radius: 10px; font-size: 15px; }
@@ -449,7 +450,6 @@
 
 .hq-product-select{display:flex;align-items:center;justify-content:space-between;gap:16rpx;box-sizing:border-box;}
 .hq-product-select .picker-value{min-width:0;flex:1;}
-.hq-select-arrow{flex:none;line-height:1;}
 .hq-project-backdrop{position:fixed;inset:0;z-index:120;background:rgba(36,29,21,.42);display:flex;align-items:center;justify-content:center;padding:28rpx;box-sizing:border-box;}
 .hq-project-dialog{width:100%;max-width:640px;max-height:82vh;box-sizing:border-box;padding:32rpx;background:#fffaf2;border:1rpx solid #dec9a6;border-radius:24rpx;display:flex;flex-direction:column;gap:20rpx;}
 .hq-project-title{font-size:32rpx;font-weight:700;text-align:center;}

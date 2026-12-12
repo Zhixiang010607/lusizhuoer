@@ -10,7 +10,7 @@
         <view class="panel-heading"><view><text class="panel-title">门店业务汇总</text></view></view>
         <view class="range-presets">
           <block wx:for="{{rangeOptions}}" wx:key="value"><button wx:if="{{index < 3}}" class="range-button {{rangePreset === item.value ? 'active' : ''}}" data-value="{{item.value}}" bindtap="chooseRange">{{item.label}}</button></block>
-          <picker class="range-more" range="{{rangeMoreOptions}}" range-key="label" value="{{rangeMoreIndex}}" bindchange="chooseMoreRange"><view class="range-button {{rangeMoreLabel !== '更多' ? 'active' : ''}}"><text>{{rangeMoreLabel}}</text><text class="range-chevron">⌄</text></view></picker>
+          <picker class="range-more" range="{{rangeMoreOptions}}" range-key="label" value="{{rangeMoreIndex}}" bindchange="chooseMoreRange"><view class="range-button {{rangeMoreLabel !== '更多' ? 'active' : ''}}"><text>{{rangeMoreLabel}}</text><view class="range-chevron ui-chevron" aria-hidden="true"></view></view></picker>
         </view>
         <view wx:if="{{customRangeVisible}}" class="custom-range"><label class="range-field"><text>开始日期</text><picker mode="date" value="{{rangeStart}}" bindchange="chooseStart"><view class="date-picker">{{rangeStart || '请选择'}}</view></picker></label><label class="range-field"><text>结束日期</text><picker mode="date" value="{{rangeEnd}}" bindchange="chooseEnd"><view class="date-picker">{{rangeEnd || '请选择'}}</view></picker></label><button class="range-apply" bindtap="applyCustomRange">应用日期</button></view>
         <project-summary id="store-project-summary" rows="{{summaryRows}}" totals="{{totals}}" totals-ready="{{summaryRows.length > 0}}" loading="{{loading}}" error="{{error && !summaryRows.length ? message : ''}}" bindretry="load" />

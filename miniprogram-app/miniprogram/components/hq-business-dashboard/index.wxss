@@ -1,3 +1,4 @@
+@import "../../styles/disclosure-chevron.wxss";
 :host { display: block; min-width: 0; }
 .web-panel, .range-presets, .range-button, .date-picker, .table-scroll, .record-tab, .table-row > .table-cell, .pagination-button, .page-input { box-sizing: border-box; }
 .web-panel { min-width: 0; margin-bottom: 24rpx; padding: 28rpx; overflow: hidden; color: #302a22; background: #fffaf3; border: 1rpx solid #e1cfaf; border-radius: 28rpx; }
