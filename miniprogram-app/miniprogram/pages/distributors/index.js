@@ -27,6 +27,9 @@ Page({
   this.setData({session,view,staffId,title:titles[view]});this._alive=true;this._pages={};this.read();
   wx.setNavigationBarTitle({title:"露思卓儿"});
  },
+ onShow(){
+  if(this._refreshAfterEdit){this._refreshAfterEdit=false;this.setData({profile:null,groups:[]});return this.read();}
+ },
  onUnload(){this._alive=false;this._epoch=Number(this._epoch||0)+1;this.setData({password:"",passwordAgain:""});},
  onPullDownRefresh(){this.read().finally(()=>wx.stopPullDownRefresh());},
  pendingKey(){return`distributor-operation:${this.data.session.uid}:${this.data.staffId||"new"}`;},
@@ -82,12 +85,22 @@ Page({
  removeStore(event){if(this.data.pending||this.data.saving)return;this.setData({draftIds:this.data.draftIds.filter(id=>id!==event.currentTarget.dataset.id)});this.rebuild();},
  openAccount(event){const id=event.currentTarget.dataset.id;if(this.data.session.role==="hq"&&id)wx.navigateTo({url:`/pages/distributors/overview?distributorId=${encodeURIComponent(id)}`});},
  openStore(event){const id=event.currentTarget.dataset.id;if(this.data.stores.some(s=>s.id===id))wx.navigateTo({url:`/pages/store-detail/index?storeRef=${encodeURIComponent(id)}`});},
- navigate(event){const view=event.currentTarget.dataset.view;if(!VIEWS.has(view)||this.data.session.role!=="hq")return;wx.navigateTo({url:`/pages/distributors/index?view=${view}&staffId=${encodeURIComponent(this.data.staffId)}`});},
+ navigate(event){
+  const view=event.currentTarget.dataset.view;
+  if(!VIEWS.has(view)||this.data.session.role!=="hq")return;
+  if(this.data.view==="detail"&&view==="edit")this._refreshAfterEdit=true;
+  wx.navigateTo({url:`/pages/distributors/index?view=${view}&staffId=${encodeURIComponent(this.data.staffId)}`});
+ },
  overview(){if(this.data.session.role==="hq"&&this.data.staffId)wx.navigateTo({url:`/pages/distributors/overview?distributorId=${encodeURIComponent(this.data.staffId)}`});},
  back(){wx.navigateBack();},togglePassword(){this.setData({showPassword:!this.data.showPassword});},
  confirm(content){return new Promise(resolve=>wx.showModal({title:"请确认",content,success:r=>resolve(r.confirm),fail:()=>resolve(false)}));},
  async save(){
-  if(this.data.loading||this.data.saving||this.data.pending)return;
+  if(this.data.loading||this.data.saving)return;
+  if(this.data.pending){
+   if(this.data.view==="edit"&&this.data.pending.owned)return this.recover();
+   return;
+  }
+  if(this.data.view==="edit"&&!this.data.profile)return;
   let action,fields={staffId:this.data.staffId,revision:this.data.revision};
   const {view}=this.data;
   if(view==="create"||view==="edit"){

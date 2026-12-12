@@ -1,7 +1,7 @@
 <view class="page">
   <view class="page-heading dealer-heading"><text class="title">{{title}}</text><button class="secondary compact" bindtap="back">返回</button></view>
   <view wx:if="{{message}}" class="message {{error ? 'error' : 'success'}}">{{message}}</view>
-  <view wx:if="{{pending}}" class="search-panel">
+  <view wx:if="{{pending && view !== 'edit'}}" class="search-panel">
     <text class="pending-note">{{pending.owned ? '本次操作尚待确认，请先核对保存结果。' : '其他总部正在处理此账号，请由原操作人核对结果。'}}</text>
     <button wx:if="{{pending.owned}}" class="secondary full-action" bindtap="recover" loading="{{saving}}" disabled="{{saving}}">核对保存结果</button>
   </view>
@@ -22,7 +22,8 @@
       <label wx:if="{{view === 'create'}}"><text>初始密码</text><view class="dealer-password"><input value="{{password}}" data-key="password" bindinput="input" password="{{!showPassword}}" placeholder="请输入初始密码" maxlength="32" disabled="{{saving}}" /><button bindtap="togglePassword">{{showPassword ? '隐藏' : '显示'}}</button></view></label>
     </view>
     <text wx:if="{{view === 'create'}}" class="pending-note">8–32位，以字母或数字开头；大写、小写、数字、特殊字符中至少包含三类。</text>
-    <button class="primary full-action" bindtap="save" loading="{{saving}}" disabled="{{loading || saving || pending}}">{{view === 'create' ? '创建账号' : '保存资料'}}</button>
+    <text wx:if="{{view === 'edit' && pending && !saving}}" class="pending-note">{{pending.owned ? '保存结果待确认，可返回查看最新资料。' : '其他总部正在处理此账号。'}}</text>
+    <button class="primary full-action" bindtap="save" loading="{{saving}}" disabled="{{loading || saving || (view === 'edit' ? (!profile || (pending && !pending.owned)) : pending)}}">{{view === 'create' ? '创建账号' : '保存资料'}}</button>
   </view>
   <view wx:if="{{view === 'password'}}" class="search-panel"><view class="section-heading"><text>登录密码</text></view><view class="search-fields"><label><text>新密码</text><view class="dealer-password"><input value="{{password}}" data-key="password" bindinput="input" password="{{!showPassword}}" maxlength="32" placeholder="请输入新密码" disabled="{{saving || pending}}" /><button bindtap="togglePassword">{{showPassword ? '隐藏' : '显示'}}</button></view></label><label><text>确认新密码</text><input value="{{passwordAgain}}" data-key="passwordAgain" bindinput="input" password="{{!showPassword}}" maxlength="32" placeholder="再次输入新密码" disabled="{{saving || pending}}" /></label></view><text class="pending-note">8–32位，以字母或数字开头；大写、小写、数字、特殊字符中至少包含三类。</text><button class="primary full-action" bindtap="save" loading="{{saving}}" disabled="{{loading || saving || pending}}">保存新密码</button></view>
   <view wx:if="{{view === 'assign' && profile}}" class="search-panel"><view class="section-heading"><text>{{profile.name}}</text></view><store-search wx:if="{{chooserVisible}}" label="门店名称" hide-all="{{true}}" stores="{{storeOptions}}" selected-id="" loading="{{loading}}" disabled="{{saving || pending}}" bindchange="addStore" /><text class="pending-note">已选择 {{draftIds.length}} 家门店</text></view>

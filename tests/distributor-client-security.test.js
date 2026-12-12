@@ -109,3 +109,33 @@ test('a late create error cannot update an unloaded page or lose its durable rec
  assert.equal(lateUpdates,0);assert.equal(h.storage.size,1);assert.equal(h.page.data.password,'');assert.equal(h.page.data.pending.owned,true);
  assert.match([...h.storage.values()][0].requestId,/^dealer_/);assert.equal(h.calls.filter(c=>c.action==='createDistributorAccount').length,1);
 });
+
+test('edit uses the original request after an uncertain save and detail reloads on return',async()=>{
+ const file='pages/distributors/index.js';
+ const profile={staffId:'8',name:'原名称',contactName:'负责人',phone:'13900009000',storeIds:[]};
+ const reply=async(action,body)=>{
+  if(action==='listDistributorStoreCandidates')return{rows:[]};
+  if(action==='getDistributorAccount')return{profile:{...profile},revision:'v1'};
+  if(action==='saveDistributorProfile'){profile.name=body.name;throw Error('保存回执未送达');}
+  if(action==='recoverDistributorOperation')return{completed:true,profile:{...profile},revision:'v2'};
+  throw Error(action);
+ };
+ const detail=pageFixture(file,'hq',reply),edit=pageFixture(file,'hq',reply);
+ detail.page.onLoad({view:'detail',staffId:'8'});
+ await new Promise(r=>setImmediate(r));
+ detail.page.navigate({currentTarget:{dataset:{view:'edit'}}});
+ edit.page.onLoad({view:'edit',staffId:'8'});
+ await new Promise(r=>setImmediate(r));
+ edit.page.setData({name:'新名称'});
+ await edit.page.save();
+ const requestId=edit.page.data.pending.requestId;
+ await edit.page.save();
+ assert.equal(edit.calls.filter(c=>c.action==='saveDistributorProfile').length,1);
+ assert.deepEqual(edit.calls.at(-1),{action:'recoverDistributorOperation',payload:{clientRequestId:requestId}});
+ assert.equal(edit.page.data.pending,null);
+ edit.page.setPending({owned:false,requestId:'other'});
+ const count=edit.calls.length;await edit.page.save();assert.equal(edit.calls.length,count);
+ assert.equal(detail.page.data.profile.name,'原名称');
+ await detail.page.onShow();
+ assert.equal(detail.page.data.profile.name,'新名称');
+});
