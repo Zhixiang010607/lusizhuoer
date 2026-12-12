@@ -117,5 +117,10 @@
     }
   ],
   "productionCalls": 0,
-  "productionWrites": 0
+  "productionWrites": 0,
+  "productionDisposition": {
+    "migration108Applied": true,
+    "backupGateVerified": true,
+    "independentPostChecksPassed": true
+  }
 }

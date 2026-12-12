@@ -1,4 +1,4 @@
--- CANDIDATE ONLY: isolated PostgreSQL validated; NOT executed in production.
+-- Approved 2026-12-12: isolated PostgreSQL concurrency validated.
 -- Preview + fresh verified full backup gate required before applying.
 -- Preserve v107 finalizer contract; take project lock before customer update lock.
 BEGIN;

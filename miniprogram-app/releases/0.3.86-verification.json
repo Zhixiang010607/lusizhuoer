@@ -2,7 +2,7 @@
   "version": "0.3.86",
   "baseVersion": "0.3.85",
   "repositoryTests": {
-    "passed": 1072,
+    "passed": 1075,
     "failed": 0
   },
   "protectedCodeUnchanged": {
@@ -24,7 +24,7 @@
   "formalReleaseVerified": false,
   "realDeviceCameraVerified": false,
   "realDeviceStartupVerified": false,
-  "databaseUnchanged": true,
+  "databaseUnchanged": false,
   "cloudVersion": "staffAccount v113 / faceRecognition v152",
   "storeProductQueryScopedServerSide": true,
   "teacherAndStoreAutoBindingRowsHidden": true,
@@ -40,8 +40,8 @@
   "independentPostgresConcurrentRequests": 32,
   "productionPhoneUniquenessAuditPassed": true,
   "productionLedgerAuditPassed": true,
-  "candidate108ProductionApplied": false,
-  "unresolvedProductionConcurrencyRisk": "same-customer EXPERIENCE finalization lock inversion",
+  "candidate108ProductionApplied": true,
+  "unresolvedProductionConcurrencyRisk": null,
   "cloudDeployments": {
     "staffAccount": "deployments/staffAccount-v113-verification.json",
     "faceRecognition": "deployments/faceRecognition-v152-verification.json"
@@ -60,5 +60,9 @@
     "1024x768",
     "1112x834",
     "1366x1024"
-  ]
+  ],
+  "migration108ProductionApplied": true,
+  "migration108Receipt": "database/cloudbase-console/108-verification.json",
+  "nativeSimulatorChecks": 141,
+  "latestThreePhoneProfilesRetested": true
 }

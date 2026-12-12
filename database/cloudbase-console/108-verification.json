@@ -1,0 +1,20 @@
+{
+  "migration": 108,
+  "productionApplied": true,
+  "appliedAtUtc": "2026-12-12T00:38:16.628Z",
+  "backupGateVerified": true,
+  "backup": {
+    "tableCount": 53,
+    "sourceRows": 1783,
+    "backupRows": 1783,
+    "mismatchedTables": 0
+  },
+  "publicSequencesCaptured": true,
+  "originalFunctionDefinitionPrivateReceiptRetained": true,
+  "postFunctionBodyVerified": true,
+  "postLedgerMismatchCountersZero": true,
+  "postPhoneCollisionCountersZero": true,
+  "businessDataWriteScope": "function definition only; backup in private schema",
+  "rollbackSql": "108-02-rollback-experience-finalization-lock-order.sql",
+  "rollbackExecuted": false
+}
