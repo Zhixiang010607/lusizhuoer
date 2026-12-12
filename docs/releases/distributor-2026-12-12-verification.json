@@ -1,0 +1,65 @@
+{
+  "sourceCommit": "d42170c34e124acb03441819f43edf5204e058d9",
+  "staffAccount": {
+    "version": "v114",
+    "directDependencies": {
+      "@cloudbase/node-sdk": "3.18.3",
+      "@cloudbase/manager-node": "5.6.4"
+    },
+    "downloadedRootFilesEqual": true,
+    "rootFilesCompared": 14,
+    "health": "v114",
+    "runtime": "Nodejs20.19",
+    "configurationAndTimersPreserved": true
+  },
+  "distributorPortal": {
+    "version": "v1",
+    "directDependencies": {
+      "@cloudbase/node-sdk": "3.18.3",
+      "@cloudbase/manager-node": "5.6.4"
+    },
+    "downloadedRootFilesEqual": true,
+    "rootFilesCompared": 5,
+    "health": "v1",
+    "runtime": "Nodejs20.19",
+    "timeoutSeconds": 90,
+    "memoryMiB": 1024,
+    "requiredEnvironmentVerified": true,
+    "readOnly": true,
+    "eventFunction": true,
+    "noTriggers": true
+  },
+  "otherRuntimeVersions": {
+    "faceRecognition": "v152",
+    "verificationPhoto": "v15",
+    "verificationPhotoShared": "v14",
+    "customerRating": "v11",
+    "teacherCreate": "teacher-create-v11"
+  },
+  "gatewayPolicyUnchanged": true,
+  "anonymousHttpCallsRejected": {
+    "staffAccount": {
+      "unauthenticatedStatus": 401,
+      "denied": true
+    },
+    "distributorPortal": {
+      "unauthenticatedStatus": 401,
+      "denied": true
+    }
+  },
+  "unboundReadRejected": "UNAUTHENTICATED",
+  "unknownActionRejected": "FORBIDDEN",
+  "privateSigning": {
+    "valid": true,
+    "exactObject": true,
+    "requestedExpirySeconds": 120,
+    "relativeUrlSupported": true,
+    "linkPrinted": false,
+    "photoDownloaded": false,
+    "productionBusinessWrites": 0
+  },
+  "existingFunctionsRecreated": false,
+  "newPortalInitiallyDefaultedToNode16ThenRecreatedBeforeClientUse": true,
+  "scopedPackingVerified": true,
+  "credentialsAndRealAccountIdentifiersPublished": false
+}

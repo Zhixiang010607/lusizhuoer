@@ -134,11 +134,13 @@
     "note": "Aggregated dependency advisories; not 25 proven exploitable application endpoints."
   },
   "deployment": {
-    "sql109Applied": false,
-    "staffAccountV114Deployed": false,
-    "distributorPortalV1Deployed": false,
-    "miniProgramUploaded": false,
-    "webPublished": false
+    "sql109Applied": true,
+    "staffAccountV114Deployed": true,
+    "distributorPortalV1Deployed": true,
+    "miniProgramUploaded": true,
+    "miniProgramVersion": "0.3.89",
+    "webPublished": false,
+    "formalRelease": false
   },
   "commands": [
     "node --test tests/*.test.js",
@@ -153,5 +155,16 @@
     "secretValuesLogged": false
   },
   "userProjectConfigPreserved": true,
-  "sqlCopiesIdentical": true
+  "sqlCopiesIdentical": true,
+  "candidateEvidencePreserved": true,
+  "finalDeploymentReceipt": "../releases/distributor-2026-12-12-verification.json",
+  "finalMiniProgramReceipt": "../../miniprogram-app/releases/0.3.89-verification.json",
+  "finalSqlReceipt": "../../database/cloudbase-console/109-verification.json",
+  "postPreflightRetest": {
+    "withoutLegacyRegistry": 225,
+    "withLegacyRegistry": 226,
+    "requiredStaffCodeAndLegacyTrigger": true,
+    "beyond999": true,
+    "concurrencyScenarios": 28
+  }
 }

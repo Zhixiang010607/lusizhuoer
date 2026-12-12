@@ -1,0 +1,49 @@
+Development upload 0.3.89; official CLI exit code 0.
+┌───────────────────────────────────┬────────────┬─────────────┐
+│ (index)                           │ size       │ size (Byte) │
+├───────────────────────────────────┼────────────┼─────────────┤
+│ TOTAL                             │ '3.7 MB'   │ 3896512     │
+│ main                              │ '1.7 MB'   │ 1832244     │
+│ /packages/report-font/            │ '746.4 KB' │ 764275      │
+│ /pages/attendance-tracking/       │ '24.7 KB'  │ 25266       │
+│ /pages/attendance/                │ '45.8 KB'  │ 46896       │
+│ /pages/customer-create/           │ '9.5 KB'   │ 9773        │
+│ /pages/customer-detail/           │ '49.7 KB'  │ 50853       │
+│ /pages/customer-face/             │ '9.6 KB'   │ 9850        │
+│ /pages/customers/                 │ '22.7 KB'  │ 23294       │
+│ /pages/daily-report-tracking/     │ '21.5 KB'  │ 21994       │
+│ /pages/daily-report/              │ '17.6 KB'  │ 17973       │
+│ /pages/distributors/              │ '75.2 KB'  │ 76970       │
+│ /pages/hq-directory/              │ '30.6 KB'  │ 31345       │
+│ /pages/hq-sms-settings/           │ '6.9 KB'   │ 7087        │
+│ /pages/inactive-customers/        │ '30.5 KB'  │ 31219       │
+│ /pages/low-balance-customers/     │ '32.8 KB'  │ 33592       │
+│ /pages/order-detail/              │ '87.1 KB'  │ 89176       │
+│ /pages/product-create/            │ '6.2 KB'   │ 6301        │
+│ /pages/product-detail/            │ '39.1 KB'  │ 40012       │
+│ /pages/product-management/        │ '7.0 KB'   │ 7152        │
+│ /pages/product-purchase-detail/   │ '8.7 KB'   │ 8912        │
+│ /pages/product-purchase/          │ '15.7 KB'  │ 16046       │
+│ /pages/project-intro/             │ '208.1 KB' │ 213131      │
+│ /pages/rating-analysis/           │ '42.2 KB'  │ 43233       │
+│ /pages/recharge/                  │ '28.5 KB'  │ 29171       │
+│ /pages/records/                   │ '28.3 KB'  │ 28950       │
+│ /pages/retail-product-create/     │ '5.5 KB'   │ 5647        │
+│ /pages/retail-product-management/ │ '9.8 KB'   │ 9991        │
+│ /pages/reviews/                   │ '33.2 KB'  │ 33949       │
+│ /pages/store-detail/              │ '31.8 KB'  │ 32599       │
+│ /pages/store-edit/                │ '17.2 KB'  │ 17578       │
+│ /pages/store-subaccount-edit/     │ '16.4 KB'  │ 16763       │
+│ /pages/store-subaccounts/         │ '19.2 KB'  │ 19636       │
+│ /pages/teacher-customer-query/    │ '13.6 KB'  │ 13950       │
+│ /pages/teacher-customers/         │ '11.6 KB'  │ 11831       │
+│ /pages/teacher-detail/            │ '89.0 KB'  │ 91162       │
+│ /pages/teacher-edit/              │ '15.8 KB'  │ 16177       │
+│ /pages/teacher-face/              │ '10.9 KB'  │ 11170       │
+│ /pages/team-dashboard/            │ '26.5 KB'  │ 27181       │
+│ /pages/team-operations/           │ '10.7 KB'  │ 10998       │
+│ /pages/training-materials/        │ '35.9 KB'  │ 36748       │
+│ /pages/verification/              │ '53.8 KB'  │ 55044       │
+│ /pages/work-calendar/             │ '20.9 KB'  │ 21373       │
+└───────────────────────────────────┴────────────┴─────────────┘
+✔ upload

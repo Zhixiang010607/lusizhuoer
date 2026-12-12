@@ -1,0 +1,33 @@
+{
+  "executed": true,
+  "sqlFile": "database/cloudbase-console/109-01-distributor-accounts.sql",
+  "sqlSha256": "c5bc61a396291bad1deb3c79ab67705dfcd0e639c0ad48aa93dae615195138b8",
+  "fullPublicBackupVerified": true,
+  "backup": {
+    "tableCount": 53,
+    "sourceRows": 1841,
+    "backupRows": 1841,
+    "mismatchedTables": 0
+  },
+  "postchecks": {
+    "assignments_ready": "true",
+    "profiles_ready": "true",
+    "requests_ready": "true",
+    "scope_history_index_ready": "true",
+    "distributor_code_sequence_ready": "true",
+    "scope_ready": "true",
+    "management_ready": "true",
+    "evidence_audit_ready": "true",
+    "duplicate_store_owners": "0",
+    "invalid_distributor_owners": "0",
+    "exposed_client_table_grants": "0",
+    "exposed_client_function_grants": "0",
+    "protected_108_unchanged": "true"
+  },
+  "unchangedOriginalSqlFunctions": 127,
+  "oldBusinessKeysAndAccountMappingsPreserved": true,
+  "failedFirstAttemptRolledBack": true,
+  "optionalLegacyRegistry": false,
+  "dealerNumberSequence": "independent DLR; original staff-code function unchanged",
+  "noProductionTestAccountsCreated": true
+}

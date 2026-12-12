@@ -1,0 +1,49 @@
+{
+  "version": "0.3.89",
+  "sourceCommit": "d42170c34e124acb03441819f43edf5204e058d9",
+  "officialFinalSuccess": true,
+  "exitCode": 0,
+  "completedAtSydney": "2026-12-12T18:47:07.063000+11:00",
+  "mainPackageBytes": 1832244,
+  "totalPackageBytes": 3896512,
+  "subpackageCount": 41,
+  "allSubpackagesWithinLimit": true,
+  "mainMarginBytes": 264908,
+  "stagedFilesVerified": 327,
+  "trackedClientFilesVerified": 301,
+  "postUploadBytesEqual": true,
+  "qaAndUserArtifactsExcluded": true,
+  "experienceVersionConfirmed": false,
+  "reviewSubmitted": false,
+  "formalRelease": false,
+  "database": {
+    "migration": 109,
+    "executed": true,
+    "backupVerified": true
+  },
+  "functions": {
+    "staffAccount": "v114",
+    "distributorPortal": "v1",
+    "runtimeVerified": true,
+    "downloadedCodeEqual": true
+  },
+  "regressions": {
+    "nodeTestsPassed": 1116,
+    "failed": 0,
+    "skipped": 0,
+    "apiChecksWithoutLegacyRegistry": 225,
+    "apiChecksWithLegacyRegistry": 226,
+    "concurrencyScenarios": 28,
+    "maxIndependentConnections": 32,
+    "nativeProfiles": 9,
+    "nativePageStates": 117,
+    "protectedOriginalSourceFiles": 111,
+    "unchangedOriginalSqlFunctions": 127
+  },
+  "deploymentEvidence": "../../docs/releases/distributor-2026-12-12-verification.json",
+  "firstUploadAttempt": {
+    "result": "interrupted before transfer",
+    "correction": "registered staged IDE project, accepted reviewed source and refreshed only that project compile/file cache; actual source unchanged"
+  },
+  "realCameraFaceAndDeviceStartTested": false
+}

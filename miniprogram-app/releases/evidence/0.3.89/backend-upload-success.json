@@ -1,0 +1,13 @@
+{
+  "events": [
+    {
+      "timestamp": "2026-12-12T15:47:07.063+08:00",
+      "event": "progressSuccess"
+    },
+    {
+      "timestamp": "2026-12-12T15:47:07.063+08:00",
+      "event": "reportNewRemoteDebug"
+    }
+  ],
+  "completedAtSydney": "2026-12-12T18:47:07.063000+11:00"
+}
