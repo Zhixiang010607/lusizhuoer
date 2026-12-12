@@ -37,7 +37,7 @@ test("customer query keeps the web filter dimensions, role scope, details, and d
   const wxss = read("pages", "customers", "index.wxss");
   const customerDetailJs = read("pages", "customer-detail", "index.js");
   const customerDetailWxml = read("pages", "customer-detail", "index.wxml");
-  for (const label of ["门店范围", "业务阶段", "客户状态", "建档时间", "客户姓名", "生日", "跳至"]) {
+  for (const label of ["门店范围", "业务阶段", "客户状态", "建档时间", "客户姓名", "跳至"]) {
     assert.match(wxml, new RegExp(label), `customer query is missing ${label}`);
   }
   for (const field of ["processStatus", "customerStatus", "startDate", "endDate", "storeId", "cursorCreatedAt", "cursorId"]) {
@@ -67,7 +67,7 @@ test("customer query keeps the web filter dimensions, role scope, details, and d
     "resetting a customer query must return the time range to today");
   assert.match(wxml, /<view class="customer-row customer-head"><text class="list-row-number">序号<\/text><text>姓名<\/text><text>充值<\/text><text>核销<\/text><text>门店<\/text><text>年龄<\/text><text>业务阶段<\/text><text>建档日期<\/text><text>客户状态<\/text><\/view>/,
     "customer result columns keep recharge and verification after the name and status last");
-  assert.match(wxml, /wx:if="\{\{session\.role === 'hq'\}\}" class="field query-wide"><store-search[^>]*label="门店范围"/);
+  assert.match(wxml, /wx:if="\{\{session\.role === 'hq'\}\}" class="field query-wide query-store-field"><store-search[^>]*label="门店范围"/);
   assert.match(wxml, /class="query-grid customer-time-actions"[\s\S]*建档时间[\s\S]*class="customer-query-action"[\s\S]*开始查询/,
     "customer date range and query action share the same control row");
   assert.match(wxss, /\.query-grid\.customer-time-actions \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
@@ -90,7 +90,7 @@ test("customer query keeps the web filter dimensions, role scope, details, and d
 test("recharge, verification, and product query share complete filters and exact order detail links", () => {
   const js = read("pages", "records", "index.js");
   const wxml = read("pages", "records", "index.wxml");
-  for (const label of ["产品来源", "门店范围", "项目", "审核状态", "时间范围", "客户姓名", "生日", "跳至"]) {
+  for (const label of ["产品来源", "门店范围", "项目", "审核状态", "时间范围", "客户姓名", "跳至"]) {
     assert.match(wxml, new RegExp(label), `business query is missing ${label}`);
   }
   for (const field of ["recordType", "productId", "sourceType", "statusCategory", "verificationType", "rechargeType", "startDate", "endDate", "customerName", "birthDate", "page", "pageSize"]) {
@@ -142,10 +142,10 @@ test("recharge, verification, and product query share complete filters and exact
     "the combined product query must visibly distinguish purchases from recharge gifts");
   assert.match(wxml, /summary\.purchase/);
   assert.match(wxml, /summary\.gift/);
-  assert.match(wxml, /wx:if="\{\{session\.role === 'hq'\}\}" class="field"><store-search[^>]*label="门店范围"/,
+  assert.match(wxml, /wx:if="\{\{session\.role === 'hq'\}\}" class="field query-store-field"><store-search[^>]*label="门店范围"/,
     "HQ business search must pair store scope with project or product on phones");
   assert.match(wxml, /class="field"><text class="field-label">\{\{recordType === 'PRODUCT_PURCHASE' \? '产品' : '项目'\}\}<\/text>/);
-  assert.match(wxml, /class="field query-time \{\{session\.role === 'hq' \? 'query-wide' : ''\}\}"><text class="field-label">时间范围<\/text>/,
+  assert.match(wxml, /class="field query-time"><text class="field-label">时间范围<\/text>/,
     "store searches must use the spare half-row for time while HQ keeps the balanced full-width time row");
   assert.match(wxml, /<query-customer-search[^>]*bindchange="queryCustomerChanged"/);
   assert.match(wxss, /\.query-grid \.field \{ min-width: 0; margin-bottom: 10rpx; \}/);

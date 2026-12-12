@@ -86,3 +86,7 @@
 @media (min-width: 700px) { .record-scroll[data-visible-rows="8"] { height: 518px; } }
 @media (min-width: 700px) { .record-scroll[data-visible-rows="9"] { height: 576px; } }
 @media (min-width: 700px) { .record-scroll[data-visible-rows="10"] { height: 634px; } }
+
+/* Query scope occupies its own row; time uses half the filter width. */
+.query-grid .query-store-field { grid-column: 1 / -1; }
+@media (min-width: 700px) { .query-grid .query-time { grid-column: span 2; } .query-grid .query-actions.inline-query-actions { grid-column: 3 / -1; } }

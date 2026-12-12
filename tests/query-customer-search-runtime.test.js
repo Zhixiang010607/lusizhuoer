@@ -123,3 +123,31 @@ test("a query store dropdown initially shows all options even when all stores is
   c.sync(); c.focus(); assert.equal(c.data.matches.length, 2);
   c.input({detail:{value:"示例"}}); assert.equal(c.data.matches.length, 1); assert.equal(c.data.matches[0].id, "7");
 });
+
+test("query name-only selection omits birthday, and an unselected HQ store disables reads", async () => {
+  let calls=0; const { page, events }=instance(async()=>{calls++;return{customers:[row("A")],hasMore:false};});
+  page.data.disabled=true; page.focus(); page.input({detail:{value:"王"}}); await page.fetch(false); assert.equal(calls,0);
+  page.data.disabled=false; page.data.nameOnly=true; page.focus(); await flush();
+  page.choose({currentTarget:{dataset:{code:"A"}}}); assert.equal(events.at(-1).detail.birthDate,""); assert.equal(page.data.keyword,"王女士");
+});
+
+test("HQ manual queries require a real store before requesting data, while stores use their own scope", async () => {
+  for (const name of ["customers", "records"]) {
+    let definition; const calls=[];
+    vm.runInNewContext(fs.readFileSync(path.join(mini, `pages/${name}/index.js`), "utf8"), {
+      Page: value => definition=value,
+      require: id => id.endsWith("/api") ? {
+        callFace: async (action,payload) => { calls.push({action,payload});return{customers:[],records:[],summary:{selectedTotal:0},total:0,totalPages:1}; },
+        callStaff: async (action,payload) => { calls.push({action,payload});return{orders:[],summary:{total:0},total:0,totalPages:1}; }
+      } : id.endsWith("/session") ? {requireSession:()=>null} : require(path.join(mini,"pages",name,id)),
+      wx: {}, console
+    });
+    const p=Object.assign({},definition,{data:JSON.parse(JSON.stringify(definition.data)),setData(patch,done){Object.assign(this.data,patch);done?.();}});
+    Object.assign(p.data,{session:{role:"hq"},mode:"manual",name:"王",customerName:"王",queryStoreId:""});
+    await p.load(1);assert.equal(calls.length,0);assert.equal(p.data.message,"请先选择门店");
+    Object.assign(p.data,{session:{role:"store"},recordType:"PRODUCT_PURCHASE"});
+    await p.load(1);assert.equal(calls.length,1);
+    assert.equal(calls[0].action,name==="customers"?"queryStoreCustomers":"queryStoreRetailProductRecords");
+    assert.equal(calls[0].payload.storeId||"","");
+  }
+});

@@ -139,6 +139,10 @@ Page({
   },
 
   async load(page = 1) {
+    if (this.data.mode === "manual" && ((this.data.session.role === "hq" && !this.data.queryStoreId) || !String(this.data.customerName || "").trim())) {
+      this.setData({ loading: false, message: this.data.session.role === "hq" && !this.data.queryStoreId ? "请先选择门店" : "请选择客户姓名", error: true });
+      return;
+    }
     const epoch = Number(this._requestEpoch || 0) + 1;
     this._requestEpoch = epoch;
     const payload = this.buildPayload(page);

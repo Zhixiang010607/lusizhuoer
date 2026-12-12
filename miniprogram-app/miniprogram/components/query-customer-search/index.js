@@ -4,7 +4,7 @@ const { displayDateAny } = require("../../services/query-tools");
 // Read-only HQ query chooser. Includes archived customers and uses the existing
 // scoped query cursor, rather than the active-only business/customer picker.
 Component({
-  properties: { activeOnly: { type: Boolean, value: false }, storeId: { type: String, value: "", observer: "reset" } },
+  properties: { disabled: { type: Boolean, value: false, observer: "reset" }, nameOnly: { type: Boolean, value: false }, activeOnly: { type: Boolean, value: false }, storeId: { type: String, value: "", observer: "reset" } },
   data: { keyword: "", expanded: false, matches: [], loading: false, error: "", hasMore: false, selectedCode: "", tablet: false },
   lifetimes: {
     attached() { this._alive = true; this.resize(); },
@@ -18,9 +18,10 @@ Component({
       this.cancel(); this._cursor = null; this._loaded = false; this._name = "";
       this.setData({ keyword: "", selectedCode: "", matches: [], loading: false, error: "", hasMore: false, expanded: false });
     },
-    focus() { this.setData({ expanded: true }); if (!this._loaded && !this.data.loading) this.fetch(false); },
-    toggle() { if (this.data.expanded) this.setData({ expanded: false }); else this.focus(); },
+    focus() { if (this.data.disabled) return; this.setData({ expanded: true }); if (!this._loaded && !this.data.loading) this.fetch(false); },
+    toggle() { if (this.data.disabled) return; if (this.data.expanded) this.setData({ expanded: false }); else this.focus(); },
     input(event) {
+      if (this.data.disabled) return;
       this.cancel(); this._name = String(event.detail.value || "").trim(); this._cursor = null; this._loaded = false;
       this.setData({ keyword: event.detail.value, selectedCode: "", expanded: true, matches: [], hasMore: false, error: "", loading: true });
       this.triggerEvent("change", { customerName: "", birthDate: "" });
@@ -28,6 +29,7 @@ Component({
     },
     clear() { this.input({ detail: { value: "" } }); },
     async fetch(append) {
+      if (this.data.disabled) return;
       const epoch = Number(this._epoch || 0) + 1; this._epoch = epoch;
       const payload = { mode: "manual", name: this._name || "", limit: 20 };
       if (this.data.storeId) payload.storeId = this.data.storeId;
@@ -65,11 +67,12 @@ Component({
     more() { if (!this.data.loading && this.data.hasMore && !this.data.error) return this.fetch(true); },
     retry() { return this.fetch(this.data.matches.length > 0 && !!this._cursor); },
     choose(event) {
+      if (this.data.disabled) return;
       const row = this.data.matches.find(item => item.customerCode === String(event.currentTarget.dataset.code || ""));
       if (!row) return;
       this.cancel();
-      this.setData({ selectedCode: row.customerCode, keyword: `${row.customerName} · ${row.birthDate}`, expanded: false, loading: false });
-      this.triggerEvent("change", { customerName: row.customerName, birthDate: row.birthDate, customer: { ...row, storeId: this.data.storeId } });
+      this.setData({ selectedCode: row.customerCode, keyword: this.data.nameOnly ? row.customerName : `${row.customerName} · ${row.birthDate}`, expanded: false, loading: false });
+      this.triggerEvent("change", { customerName: row.customerName, birthDate: this.data.nameOnly ? "" : row.birthDate, customer: { ...row, storeId: this.data.storeId } });
     }
   }
 });

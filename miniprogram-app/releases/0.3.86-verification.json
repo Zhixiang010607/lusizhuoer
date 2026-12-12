@@ -2,7 +2,7 @@
   "version": "0.3.86",
   "baseVersion": "0.3.85",
   "repositoryTests": {
-    "passed": 1065,
+    "passed": 1067,
     "failed": 0
   },
   "protectedCodeUnchanged": {
@@ -30,5 +30,10 @@
   "teacherAndStoreAutoBindingRowsHidden": true,
   "storeQuerySingleCustomerField": true,
   "cloudDeploymentVerified": true,
-  "cloudDeploymentReceipt": "deployments/staffAccount-v113-verification.json"
+  "cloudDeploymentReceipt": "deployments/staffAccount-v113-verification.json",
+  "isolatedPostgresQueryChecks": 7,
+  "queryNamesOnlyWithoutBirthday": true,
+  "hqManualQueryRequiresSpecificStore": true,
+  "queryStoreFullRow": true,
+  "queryTimeHalfRow": true
 }

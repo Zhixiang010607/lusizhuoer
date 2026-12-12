@@ -100,3 +100,7 @@
 @media (min-width: 700px) { .customer-table-scroll[data-visible-rows="8"] { height: 518px; } }
 @media (min-width: 700px) { .customer-table-scroll[data-visible-rows="9"] { height: 576px; } }
 @media (min-width: 700px) { .customer-table-scroll[data-visible-rows="10"] { height: 634px; } }
+
+/* Query scope occupies its own row; time uses half the filter width. */
+.query-grid .query-store-field { grid-column: 1 / -1; }
+@media (min-width: 700px) { .query-grid.customer-time-actions { max-width: none; } .query-grid.customer-browse-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
