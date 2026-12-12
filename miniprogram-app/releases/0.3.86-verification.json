@@ -29,7 +29,7 @@
   "storeProductQueryScopedServerSide": true,
   "teacherAndStoreAutoBindingRowsHidden": true,
   "storeQuerySingleCustomerField": true,
-  "cloudDeploymentVerified": false,
+  "cloudDeploymentVerified": true,
   "cloudDeploymentReceipt": "deployments/staffAccount-v113-verification.json",
   "isolatedPostgresQueryChecks": 7,
   "queryNamesOnlyWithoutBirthday": true,
@@ -41,5 +41,24 @@
   "productionPhoneUniquenessAuditPassed": true,
   "productionLedgerAuditPassed": true,
   "candidate108ProductionApplied": false,
-  "unresolvedProductionConcurrencyRisk": "same-customer EXPERIENCE finalization lock inversion"
+  "unresolvedProductionConcurrencyRisk": "same-customer EXPERIENCE finalization lock inversion",
+  "cloudDeployments": {
+    "staffAccount": "deployments/staffAccount-v113-verification.json",
+    "faceRecognition": "deployments/faceRecognition-v152-verification.json"
+  },
+  "isolatedAccountServiceChecks": 101,
+  "isolatedStoreProfileChecks": 27,
+  "isolatedPhotoExperienceSqlChecks": 27,
+  "realPostgresConcurrencyChecks": 18,
+  "nativeSimulatorProfiles": [
+    "320x568",
+    "390x844",
+    "430x932",
+    "768x1024",
+    "834x1112",
+    "1024x1366",
+    "1024x768",
+    "1112x834",
+    "1366x1024"
+  ]
 }

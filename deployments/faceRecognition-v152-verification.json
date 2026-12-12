@@ -1,0 +1,28 @@
+{
+  "function": "faceRecognition",
+  "version": "v152",
+  "artifact": "deployments/faceRecognition-v152.zip",
+  "sha256": "ae1d5ee4f72c48e419008517bf6c64e50e410615a6ae4f0dc246c9077cbfdcf5",
+  "sourceCommit": "6e0d3cf0ab8c925a9665e2856674b48be80a21a9",
+  "rootSourceFiles": [
+    "README.md",
+    "attendance-glyphs-LICENSE.txt",
+    "attendance-glyphs.json",
+    "attendance-photo.js",
+    "customer-face.js",
+    "index.js",
+    "package.json",
+    "teacher-customer-lookup.js",
+    "teacher-team.js"
+  ],
+  "zipRootRuntimeReadmePackageAgree": true,
+  "deploymentVerified": true,
+  "healthVersion": "v152",
+  "downloadedRootFilesMatched": 9,
+  "protectedConfigurationUnchanged": true,
+  "unchangedTimerCount": 1,
+  "officialDeployFilesCount": 9,
+  "officialDeployPackSize": "121.8 KB",
+  "databaseMigrationExecuted": false,
+  "bleAndDeductionSourceUnchanged": true
+}
