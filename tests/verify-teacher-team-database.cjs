@@ -281,6 +281,7 @@ async function main() {
         if(name==='node:crypto')return require(name);
         if(name==='qrcode')return {};
         if(name==='./teacher-team')return require('../cloudfunctions/customerRating/teacher-team');
+        if(name==='./teacher-customer-lookup')return require('../cloudfunctions/customerRating/teacher-customer-lookup');
         if(name==='@cloudbase/node-sdk')return{init:()=>({auth:()=>({getUserInfo:()=>({uid:authenticatedUid})})})};
         if(name==='@cloudbase/manager-node')return{init:()=>({database:{executePGSql:async({Sql})=>{
           const result=await db.query(Sql);return{Columns:result.fields.map(f=>f.name),Rows:result.rows.map(row=>result.fields.map(f=>row[f.name]))};

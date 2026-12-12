@@ -1,0 +1,142 @@
+{
+  "auditedBaseCommit": "e343673ca49e70e4198c11f06793f487119cfc6f",
+  "completedAtSydney": "2026-12-12T12:40:46.393282+11:00",
+  "runtimeCodeUnchanged": true,
+  "userProjectConfigurationPreserved": true,
+  "fullSuite": {
+    "passed": 1075,
+    "failed": 0,
+    "skipped": 0
+  },
+  "syntaxFilesChecked": 424,
+  "isolatedSql": {
+    "fixtures": 11,
+    "checks": 584,
+    "failed": 0,
+    "results": [
+      {
+        "fixture": "customer-photo-experience-sql.check.cjs",
+        "checks": 27
+      },
+      {
+        "fixture": "store-product-query-sql.check.cjs",
+        "checks": 7
+      },
+      {
+        "fixture": "verify-business-statistics-db.cjs",
+        "checks": 209
+      },
+      {
+        "fixture": "verify-business-submission-recovery-db.js",
+        "checks": 5
+      },
+      {
+        "fixture": "verify-daily-export-db.cjs",
+        "checks": 18
+      },
+      {
+        "fixture": "verify-retail-product-query-db.js",
+        "checks": 7
+      },
+      {
+        "fixture": "verify-store-profile-database.cjs",
+        "checks": 27
+      },
+      {
+        "fixture": "verify-store-subaccounts-database.cjs",
+        "checks": 101
+      },
+      {
+        "fixture": "verify-teacher-photo-attendance-db.js",
+        "checks": 19
+      },
+      {
+        "fixture": "verify-teacher-team-archive-db.cjs",
+        "checks": 50
+      },
+      {
+        "fixture": "verify-teacher-team-database.cjs",
+        "checks": 114
+      }
+    ]
+  },
+  "independentPostgresConcurrency": {
+    "checks": 23,
+    "maxConcurrentRequests": 32,
+    "failed": 0,
+    "includesExpectedOld107DeadlockReproduction": true,
+    "repaired108SameCustomerRequests": 8
+  },
+  "native": {
+    "registeredRouteMatrix": 47,
+    "currentSweepProfiles": [
+      {
+        "profile": "390x844",
+        "routes": 46,
+        "roleRouteCases": 69,
+        "uncaughtExceptions": 0,
+        "failed": 0,
+        "cardBoxesMeasured": 34,
+        "scope": "all registered business/public routes"
+      },
+      {
+        "profile": "320x568",
+        "routes": 5,
+        "roleRouteCases": 5,
+        "uncaughtExceptions": 0,
+        "failed": 0,
+        "cardBoxesMeasured": 12,
+        "scope": "five representative pages"
+      },
+      {
+        "profile": "768x1024",
+        "routes": 5,
+        "roleRouteCases": 5,
+        "uncaughtExceptions": 0,
+        "failed": 0,
+        "cardBoxesMeasured": 12,
+        "scope": "five representative pages"
+      },
+      {
+        "profile": "1366x1024",
+        "routes": 5,
+        "roleRouteCases": 5,
+        "uncaughtExceptions": 0,
+        "failed": 0,
+        "cardBoxesMeasured": 12,
+        "scope": "five representative pages"
+      }
+    ],
+    "totalCurrentRoleRouteCases": 84,
+    "previousNineSizeEvidenceReused": "2026-12-12-dropdown-centering-verification.json",
+    "allStateOnlineEndToEnd": false,
+    "syntheticApiOnly": true
+  },
+  "productionReadOnly": {
+    "queries": 2,
+    "writes": 0,
+    "anomalyCounts": {
+      "invalid_phones": 0,
+      "orphan_subaccounts": 0,
+      "duplicate_auth_uids": 0,
+      "negative_teacher_quotas": 0,
+      "negative_customer_balances": 0,
+      "duplicate_normalized_phones": 0,
+      "direct_client_public_privileges": 0,
+      "invalid_approved_verification_units": 0
+    },
+    "migration108FunctionMatches": true,
+    "authIdentityFullInventoryPerformed": false
+  },
+  "knownNonBlockingItems": [
+    "component WXSS attribute/tag selector compatibility warnings remain"
+  ],
+  "notVerified": [
+    "physical camera switching and capture",
+    "live face/liveness responses",
+    "physical device BLE and firmware",
+    "live multi-phone login and production throughput"
+  ],
+  "deploymentPerformed": false,
+  "runtimeVersion": "0.3.87"
+}
