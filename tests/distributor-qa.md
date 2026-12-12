@@ -10,6 +10,8 @@
 node tests/verify-distributor-scope-db.cjs /absolute/path/to/pg
 ```
 
+默认夹具与当前线上一致：没有access_roles，staff_code非空且唯一，原编号触发器只支持既有角色。另用LEGACY_ACCESS_ROLES=1重跑兼容旧表；覆盖DLR999到1000。
+
 它使用真实SQL109、真实经销商管理代码和只读入口代码，业务读取以实际service_role权限执行，外部Auth／存储返回合成结果。原核销并发用 `critical-concurrency-postgres.check.cjs` 在另一个全新回环集群验证，不复用有数据的集群；其他隔离SQL脚本用本机PGlite。运行证据保存在私有目录，不能提交生产资料。
 
 ## 原生微信模拟器

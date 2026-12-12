@@ -17,7 +17,8 @@ async function main(){const phone=new Pool({...config,database:'phone_audit'}),b
  for(const [file,name] of [['065_store_optional_business_teacher.sql','enforce_business_teacher_matrix_v65'],['079_supplement_verification_review.sql','enforce_verification_teacher_matrix_v79']])await phone.query(functionSql('database/migrations/'+file,name));
  for(const file of ['101_store_profile_edit.sql','102_store_subaccounts.sql','103_teacher_profile_edit.sql','104_store_subaccount_profile_edit.sql'])await phone.query(read('database/migrations/'+file));
  await phone.query("INSERT INTO staff_accounts(id,auth_uid,phone,staff_name,role_code,account_status) VALUES(100,'child-a','13900001000','子账号A','store','ACTIVE'),(101,'child-b','13900001001','子账号B','store','ACTIVE'),(102,'teacher-b','13900001002','老师B','teacher','ACTIVE');INSERT INTO store_subaccounts VALUES(100,10,1,now()),(101,20,1,now());INSERT INTO teachers VALUES(41,102,'ACTIVE','老师B','T41',now());SELECT setval(pg_get_serial_sequence('staff_accounts','id'),200);");
- await phone.query("ALTER TABLE staff_accounts ADD CONSTRAINT staff_accounts_role_code_check CHECK(role_code IN('hq','store','teacher'));CREATE TABLE access_roles(role_code text PRIMARY KEY);");
+ await phone.query("ALTER TABLE staff_accounts ADD CONSTRAINT staff_accounts_role_code_check CHECK(role_code IN('hq','store','teacher'));");
+ await phone.query(read('tests/fixtures/distributor-staff-code.sql'));
  await phone.query(read('database/cloudbase-console/109-01-distributor-accounts.sql'));
  const one=async(p,s,args=[])=>Object.values((await p.query(s,args)).rows[0])[0];
  function operation(kind,number,key){return async c=>{
@@ -41,7 +42,7 @@ async function main(){const phone=new Pool({...config,database:'phone_audit'}),b
  checked('occupied phone rejects new accounts and edits',{existingStatus});}
  const r=await race(phone,Array.from({length:24},(_,i)=>operation(['new-hq','new-store','new-teacher'][i%3],'13900029999','parallel_create_'+i)));
  assert.equal(r.filter(x=>x.status==='fulfilled').length,1);checked('24 simultaneous cross-role account creations',{winners:1});
- await phone.query("INSERT INTO staff_accounts(id,auth_uid,phone,staff_name,role_code,account_status) VALUES(300,'dealer-a','13900009300','经销商甲','distributor','ACTIVE'),(301,'dealer-b','13900009301','经销商乙','distributor','ACTIVE');INSERT INTO distributor_profiles(staff_account_id,contact_name) VALUES(300,'负责人甲'),(301,'负责人乙');");
+ await phone.query("INSERT INTO staff_accounts(id,staff_code,auth_uid,phone,staff_name,role_code,account_status) VALUES(300,'DLR300','dealer-a','13900009300','经销商甲','distributor','ACTIVE'),(301,'DLR301','dealer-b','13900009301','经销商乙','distributor','ACTIVE');INSERT INTO distributor_profiles(staff_account_id,contact_name) VALUES(300,'负责人甲'),(301,'负责人乙');");
  const revisions=await Promise.all([300,301].map(id=>one(phone,'SELECT md5(distributor_snapshot_v109($1)::text)',[id])));
  const assignment=await race(phone,[300,301].map((id,index)=>c=>one(c,"SELECT distributor_operation_v109('hq-fixture',$1,'PREPARE','ASSIGN',$2,$3,$4::jsonb)",['assign_concurrent_'+id,id,revisions[index],JSON.stringify({storeIds:['10']})])));
  assert.equal(assignment.filter(x=>x.status==='fulfilled').length,1);

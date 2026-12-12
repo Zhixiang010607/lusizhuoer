@@ -1,5 +1,6 @@
 -- Read-only, one result set so both Console and CLI preserve every readiness check.
 SELECT current_database() AS environment_database,current_user AS database_role,
+ to_regclass('public.access_roles') IS NOT NULL AS optional_legacy_registry_present,
  to_regclass('public.distributor_store_assignments') IS NOT NULL AS already_installed,
  (SELECT count(*) FROM public.staff_accounts) AS staff_count,
  (SELECT count(*) FROM public.stores) AS store_count,

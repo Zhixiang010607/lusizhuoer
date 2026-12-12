@@ -4,7 +4,15 @@ SET LOCAL lock_timeout='5s';
 SET LOCAL statement_timeout='30s';
 ALTER TABLE public.staff_accounts DROP CONSTRAINT staff_accounts_role_code_check;
 ALTER TABLE public.staff_accounts ADD CONSTRAINT staff_accounts_role_code_check CHECK(role_code IN ('hq','store','teacher','distributor') OR role_code='operation' AND account_status='ARCHIVED');
-INSERT INTO public.access_roles(role_code) VALUES('distributor') ON CONFLICT DO NOTHING;
+-- Optional legacy registry: current production uses staff_accounts directly.
+DO $legacy_roles$
+BEGIN
+ IF to_regclass('public.access_roles') IS NOT NULL THEN
+  EXECUTE 'INSERT INTO public.access_roles(role_code) VALUES(''distributor'') ON CONFLICT DO NOTHING';
+ END IF;
+END $legacy_roles$;
+CREATE SEQUENCE public.distributor_account_code_seq;
+REVOKE ALL ON SEQUENCE public.distributor_account_code_seq FROM PUBLIC,anon,authenticated;
 CREATE TABLE public.distributor_store_assignments (
  distributor_id bigint NOT NULL REFERENCES public.staff_accounts(id),
  store_id bigint NOT NULL REFERENCES public.stores(id),
@@ -128,8 +136,9 @@ BEGIN
   UPDATE public.distributor_operations SET state='COMPLETED',completed_at=clock_timestamp(),completed_txid=txid_current() WHERE request_id=p_request;
   target:=entry.target_staff_id;
   IF entry.kind='CREATE' THEN
-   INSERT INTO public.staff_accounts(auth_uid,phone,staff_name,role_code,account_status,password_initialized_at,password_change_required)
-    VALUES(entry.target_uid,entry.fields->>'phone',entry.fields->>'name','distributor','ACTIVE',clock_timestamp(),true) RETURNING id INTO target;
+   number:=nextval('public.distributor_account_code_seq')::text;
+   INSERT INTO public.staff_accounts(staff_code,auth_uid,phone,staff_name,role_code,account_status,password_initialized_at,password_change_required)
+    VALUES('DLR'||lpad(number,greatest(3,length(number)),'0'),entry.target_uid,entry.fields->>'phone',entry.fields->>'name','distributor','ACTIVE',clock_timestamp(),true) RETURNING id INTO target;
    INSERT INTO public.distributor_profiles(staff_account_id,contact_name) VALUES(target,entry.fields->>'contactName');
    INSERT INTO public.credential_events(target_staff_account_id,actor_staff_account_id,event_type) VALUES(target,actor,'ACCOUNT_CREATED');
    UPDATE public.distributor_operations SET target_staff_id=target WHERE request_id=p_request;

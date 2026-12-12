@@ -23,18 +23,22 @@ async function main(){
    ALTER TABLE staff_accounts ADD COLUMN staff_name text NOT NULL DEFAULT '合成账号',ADD COLUMN password_initialized_at timestamptz,ADD COLUMN password_changed_at timestamptz,ADD COLUMN password_change_required boolean DEFAULT false,ADD COLUMN updated_at timestamptz DEFAULT now();
    CREATE SEQUENCE staff_accounts_id_seq;ALTER TABLE staff_accounts ALTER COLUMN id SET DEFAULT nextval('staff_accounts_id_seq');SELECT setval('staff_accounts_id_seq',1000);
    UPDATE staff_accounts SET phone='139000000'||lpad(id::text,2,'0');
-   CREATE TABLE access_roles(role_code text PRIMARY KEY);
    CREATE TABLE credential_events(id bigserial PRIMARY KEY,target_staff_account_id bigint,actor_staff_account_id bigint,event_type text);
    CREATE TABLE store_profile_changes(after_profile jsonb,state text);
    CREATE TABLE teacher_profile_changes(after_profile jsonb,state text);
    CREATE TABLE store_subaccount_operations(kind text,fields jsonb,state text);
    CREATE TABLE store_subaccount_profile_changes(kind text,after_profile jsonb,state text);
   `);
+  const legacyRegistry=process.env.LEGACY_ACCESS_ROLES==='1';
+  await db.query(read('tests/fixtures/distributor-staff-code.sql'));
+  if(legacyRegistry)await db.query('CREATE TABLE access_roles(role_code text PRIMARY KEY)');
   await db.query(read("database/cloudbase-console/109-01-distributor-accounts.sql"));
+  eq((await db.query("SELECT to_regclass('public.access_roles') IS NOT NULL AS present")).rows[0].present,legacyRegistry);
+  if(legacyRegistry)eq((await db.query("SELECT role_code FROM access_roles")).rows,[{role_code:'distributor'}]);
   // The CLI preserves one result set; the actual handoff check must expose every gate together.
   const handoff=await db.query(read('database/cloudbase-console/109-readonly-verify.sql'));
   eq(Array.isArray(handoff),false);eq(handoff.rows.length,1);
-  for(const key of ['assignments_ready','profiles_ready','requests_ready','scope_history_index_ready','scope_ready','management_ready','evidence_audit_ready'])eq(handoff.rows[0][key],true);
+  for(const key of ['assignments_ready','profiles_ready','requests_ready','scope_history_index_ready','distributor_code_sequence_ready','scope_ready','management_ready','evidence_audit_ready'])eq(handoff.rows[0][key],true);
   for(const key of ['duplicate_store_owners','invalid_distributor_owners','exposed_client_table_grants','exposed_client_function_grants'])eq(handoff.rows[0][key],'0');
   const sqlText=v=>"'"+String(v??"").replace(/'/g,"''")+"'",fail=(message,code)=>{throw Object.assign(new Error(message),{code});};
   const users=new Map([['qa-hq',{Uid:'qa-hq',Phone:'13900000001',Name:'staff_13900000001',UserStatus:'ACTIVE'}]]);let authWrites=0,authMode="";
@@ -46,6 +50,7 @@ async function main(){
   const hq={uid:"qa-hq",profile:{role:"hq"}},call=(a,e={})=>service.handle(a,hq,e);
   const first=await call("createDistributorAccount",{clientRequestId:"dealer_fixture_one",name:"合成经销商一",contactName:"负责人甲",phone:"13900009001",initialPassword:"Aa1!fixture"});eq(first.completed,true);
   const second=await call("createDistributorAccount",{clientRequestId:"dealer_fixture_two",name:"合成经销商二",contactName:"负责人乙",phone:"13900009002",initialPassword:"Aa1!fixture"});eq(second.completed,true);
+  eq((await db.query("SELECT staff_code FROM staff_accounts WHERE role_code='distributor' ORDER BY id")).rows,[{staff_code:'DLR001'},{staff_code:'DLR002'}]);
   let current=await call("getDistributorAccount",{staffId:first.staffId});
   const assigned=await call("saveDistributorStores",{clientRequestId:"assign_fixture_one",staffId:first.staffId,revision:current.revision,storeIds:["1"]});eq(assigned.completed,true);
   await assert.rejects(call("saveDistributorStores",{clientRequestId:"assign_fixture_two",staffId:second.staffId,revision:second.revision,storeIds:["1"]}),/其他经销商/);checks++;
@@ -234,7 +239,9 @@ async function main(){
   eq(users.get(uid).Phone,'13900009003');eq(users.get(uid).Name,'staff_13900009003');
   eq([...users.values()].some(u=>u.Phone==='13900009001'||u.Name==='staff_13900009001'),false);
   eq((await db.query("SELECT count(*)::int n FROM staff_accounts WHERE phone='13900009001'")).rows[0].n,0);
+  await db.query("SELECT setval('public.distributor_account_code_seq',999)");
   eq((await call('createDistributorAccount',{clientRequestId:'phone_fixture_reuse',name:'复用旧号示例',contactName:'负责人丙',phone:'13900009001',initialPassword:'Aa1!fixture'})).completed,true);
+  eq((await db.query("SELECT staff_code FROM staff_accounts WHERE phone='13900009001'")).rows[0].staff_code,'DLR1000');
   current=await call("getDistributorAccount",{staffId:first.staffId});
   eq((await call("saveDistributorStores",{clientRequestId:"unassign_fixture_one",staffId:first.staffId,revision:current.revision,storeIds:[]})).completed,true);
   eq((await model.queryStoreCustomers({exportAll:true})).customers,[]);
@@ -262,7 +269,7 @@ async function main(){
   largeReads.forEach(result=>eq(result.totals.verification,10020));
   const largeReadElapsedMs=Date.now()-largeReadStart;
   for(const action of exports.ACTIONS){assert.ok(visitedActions.has(action),'API route not exercised: '+action);checks++;}
-  console.log(JSON.stringify({checks,largeReadRows:10000,parallelLargeReads:8,largeReadElapsedMs,productionWrites:0,scope:"assigned stores only, empty never global"}));
+  console.log(JSON.stringify({checks,legacyRegistry,largeReadRows:10000,parallelLargeReads:8,largeReadElapsedMs,productionWrites:0,scope:"assigned stores only, empty never global"}));
  }finally{if(pool)await pool.end();if(db)await db.end();await admin.query(`DROP DATABASE ${name}`);await admin.end();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
