@@ -43,6 +43,13 @@
       "verifiedBackup": true,
       "tableCount": 57,
       "mismatchedTables": 0
+    },
+    {
+      "file": "114-01-hq-store-profile-access.sql",
+      "executed": true,
+      "verifiedBackup": true,
+      "tableCount": 57,
+      "mismatchedTables": 0
     }
   ],
   "postChecksPassed": true,
@@ -51,10 +58,13 @@
       279,
       280
     ],
-    "subaccounts": 191,
+    "subaccounts": 201,
     "statistics": 251,
-    "storeProducts": 7
+    "storeProducts": 7,
+    "storeProfiles": 27,
+    "storeOwnerAndChildStatusPreserved": true
   },
   "webChanged": false,
-  "physicalDeviceTested": false
+  "physicalDeviceTested": false,
+  "profilePolicyCommit": "2582cc1334b71277a47686354f3851b2497a866a"
 }
