@@ -19,12 +19,12 @@ module.exports={callFace,callPhoto:async()=>{throw Error('QA blocked')},callRati
 module.exports.callTeacherCreate=async()=>{throw Error('QA blocked teacher creation')};
 
 const stores=Array.from({length:27},(_,i)=>({id:String(i+1),store_name:i===0?'很长的门店名称用于确认手机表格完整横向滚动而不是剪裁':`示例门店${i+1}`,store_status:i<22?'ACTIVE':'ARCHIVED',contact_name:'门店负责人'+(i+1),contact_phone:'1390000'+String(i+1).padStart(4,'0'),province:'广东省',city:'广州市',district:'天河区',address_detail:'示例完整地址',distributor_id:i===26?'6':'5'}));
-const profile={staffId:'5',authUid:'synthetic-dealer',name:'示例品牌经销商',contactName:'经销商负责人',phone:'13900009001',status:'ACTIVE',storeIds:stores.filter(s=>s.distributor_id==='5').map(s=>s.id)};
+const profile={staffId:'5',authUid:'synthetic-dealer',name:'示例品牌商',contactName:'品牌商负责人',phone:'13900009001',status:'ACTIVE',storeIds:stores.filter(s=>s.distributor_id==='5').map(s=>s.id)};
 const oldStaff=module.exports.callStaff;
 module.exports.callStaff=async(action,data={})=>{
  const app=getApp().globalData;app.qaCalls.push(action);if(app.qaFail)throw Error('测试读取失败，请重读');
  if(action==='getHqDashboard')return module.exports.callDistributor(action,data);
- if(action==='listDistributors')return{rows:app.qaEmpty?[]:Array.from({length:25},(_,i)=>({id:String(i+5),name:'示例经销商'+(i+1),contactName:'负责人'+(i+1),phone:'1390000'+String(i+1).padStart(4,'0'),status:i<22?'ACTIVE':'ARCHIVED',storeCount:26}))};
+ if(action==='listDistributors')return{rows:app.qaEmpty?[]:Array.from({length:25},(_,i)=>({id:String(i+5),name:'示例品牌商'+(i+1),contactName:'负责人'+(i+1),phone:'1390000'+String(i+1).padStart(4,'0'),status:i<22?'ACTIVE':'ARCHIVED',storeCount:26}))};
  if(action==='getDistributorAccount')return{profile,revision:'a'.repeat(32),pending:app.qaPending?{requestId:'synthetic-operation',owned:true}:null};
  if(action==='listDistributorStoreCandidates')return{rows:app.qaEmpty?[]:stores};
  if(action==='listStores')return{stores:app.qaEmpty?[]:stores.filter(s=>s.distributor_id==='5')};

@@ -6,7 +6,7 @@ const reviewNotifications = require("../../services/review-notifications");
 
 const ROLE_META = Object.freeze({
   hq: { title: "总部数据看板", subtitle: "真实数据库统计 · 默认显示今天" },
-  distributor: { title: "经销商数据看板", subtitle: "" },
+  distributor: { title: "品牌商数据看板", subtitle: "" },
   store: { title: "门店全局视图", subtitle: "业务汇总与门店资料" },
   teacher: { title: "我的工作台", subtitle: "查看本人有效业务、项目汇总与体验项目剩余次数" }
 });
@@ -189,8 +189,8 @@ Page({
   onLoad(options={}) {
     const session=requireSession(["hq"]),id=String(options.distributorId||"");
     if(!session)return;
-    if(!/^[1-9]\d{0,17}$/.test(id)){this.setData({loading:false,message:"请从区域管理进入经销商汇总",error:true});return;}
-    this.setData({session,distributorViewId:id,reportReader:true,roleTitle:"经销商数据看板",loading:false});
+    if(!/^[1-9]\d{0,17}$/.test(id)){this.setData({loading:false,message:"请从区域管理进入品牌商汇总",error:true});return;}
+    this.setData({session,distributorViewId:id,reportReader:true,roleTitle:"品牌商数据看板",loading:false});
     wx.setNavigationBarTitle({title:"露思卓儿"});
     callStaff("getDistributorAccount",{staffId:id}).then(value=>{if(!this._unloaded)this.setData({roleTitle:value.profile.name});},error=>{if(!this._unloaded)this.setData({message:error.message,error:true});});
   },

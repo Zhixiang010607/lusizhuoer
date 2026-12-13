@@ -22,7 +22,7 @@ Page({
  onLoad(options={}){
   const view=VIEWS.has(options.view)?options.view:"directory";
   const session=requireSession(view==="stores"?["distributor"]:["hq"]);if(!session)return;
-  const staffId=clean(options.staffId),titles={directory:"区域管理",create:"新建经销商账号",detail:"经销商账号",edit:"修改经销商资料",password:"修改经销商密码",assign:"分配门店",stores:"名下门店"};
+  const staffId=clean(options.staffId),titles={directory:"区域管理",create:"新建品牌商账号",detail:"品牌商账号",edit:"修改品牌商资料",password:"修改品牌商密码",assign:"分配门店",stores:"名下门店"};
   if(["detail","edit","password","assign"].includes(view)&&!/^\d+$/.test(staffId)){this.setData({loading:false,message:"请从区域管理进入",error:true});return;}
   this.setData({session,view,staffId,title:titles[view]});this._alive=true;this._pages={};this.read();
   wx.setNavigationBarTitle({title:"露思卓儿"});
@@ -66,7 +66,7 @@ Page({
    if(this.data.directoryTab==="query")rows=rows.filter(a=>(!this.data.nameQuery||a.name.includes(this.data.nameQuery.trim()))&&(!this.data.phoneQuery||a.phone.includes(this.data.phoneQuery.trim())));
   }else if(view==="stores")rows=this.data.stores;
   else{const ids=new Set(view==="assign"?this.data.draftIds:this.data.profile?.storeIds||[]);rows=this.data.stores.filter(s=>ids.has(s.id));}
-  const groups=["ACTIVE","ARCHIVED"].map(status=>({key:status,label:view==="directory"?(status==="ACTIVE"?"活跃经销商":"封存经销商"):(view==="assign"?"已选":"")+(status==="ACTIVE"?"活跃门店":"封存门店"),...rowsView(rows.filter(r=>r.status===status),this._pages?.[status]||1)}));
+  const groups=["ACTIVE","ARCHIVED"].map(status=>({key:status,label:view==="directory"?(status==="ACTIVE"?"活跃品牌商":"封存品牌商"):(view==="assign"?"已选":"")+(status==="ACTIVE"?"活跃门店":"封存门店"),...rowsView(rows.filter(r=>r.status===status),this._pages?.[status]||1)}));
   const ids=new Set(this.data.draftIds),storeOptions=this.data.stores.filter(s=>(!s.owner||s.owner===this.data.staffId)&&!ids.has(s.id)).map(s=>({id:s.id,name:s.name}));
   this.setData({groups,storeOptions});
  },
@@ -105,13 +105,13 @@ Page({
   const {view}=this.data;
   if(view==="create"||view==="edit"){
    const name=this.data.name.trim(),contactName=this.data.contactName.trim(),phone=this.data.phone.trim();
-   if(!name||name.length>64||!contactName||contactName.length>64||!/^1[3-9]\d{9}$/.test(phone)){this.setData({message:"请填写经销商名称、负责人姓名和有效的11位手机号",error:true});return;}
+   if(!name||name.length>64||!contactName||contactName.length>64||!/^1[3-9]\d{9}$/.test(phone)){this.setData({message:"请填写品牌商名称、负责人姓名和有效的11位手机号",error:true});return;}
    fields={...fields,name,contactName,phone};action=view==="create"?"createDistributorAccount":"saveDistributorProfile";
    if(view==="create"){const error=passwordError(this.data.password);if(error){this.setData({message:error,error:true});return;}fields.initialPassword=this.data.password;}
    else if(phone!==this.data.profile.phone){if(!await this.confirm("确认更换登录手机号？原账号身份和业务记录保留，换号成功后原手机号可再次使用。"))return;fields.confirmPhoneChange=true;}
   }else if(view==="password"){
    const error=passwordError(this.data.password);if(error||this.data.password!==this.data.passwordAgain){this.setData({message:error||"两次密码不一致",error:true});return;}
-   if(!await this.confirm("确认修改经销商登录密码？"))return;
+   if(!await this.confirm("确认修改品牌商登录密码？"))return;
    action="resetDistributorPassword";fields.newPassword=this.data.password;
   }else if(view==="assign"){
    if(!await this.confirm(`确认保存所选 ${this.data.draftIds.length} 家门店？`))return;

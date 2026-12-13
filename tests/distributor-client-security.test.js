@@ -139,3 +139,47 @@ test('edit uses the original request after an uncertain save and detail reloads 
  await detail.page.onShow();
  assert.equal(detail.page.data.profile.name,'新名称');
 });
+
+test("brand portal needs its own authenticated invocation rule even when staff calls work",()=>{
+ const check=require("./check-distributor-invoke.cjs");
+ const allow={invoke:"auth.loginType != 'ANONYMOUS' && auth != null"};
+ const rules={"*":{invoke:false},staffAccount:allow};
+ const inspect=()=>check({meta:{target:{envId:config.envId}},data:{AclTag:"CUSTOM",Rule:JSON.stringify(rules)}});
+ assert.throws(inspect,/品牌商查询服务/);
+ rules.distributorPortal={invoke:"auth != null"};
+ assert.throws(inspect,/品牌商查询服务/);
+ rules.distributorPortal=allow;
+ inspect();
+ rules["*"].invoke=true;
+ assert.throws(inspect,/默认拒绝/);
+});
+
+test("region management presents brand labels without rewriting saved account names",async()=>{
+ const file="pages/distributors/index.js";
+ const {page}=pageFixture(file,"hq");
+ page.onLoad({view:"directory"});await page.read();
+ assert.deepEqual(clone(page.data.groups.map(g=>g.label)),["活跃品牌商","封存品牌商"]);
+ const detail=pageFixture(file,"hq").page;
+ detail.onLoad({view:"detail",staffId:"8"});await detail.read();
+ assert.equal(detail.data.title,"品牌商账号");
+ assert.equal(detail.data.profile.name,"合成经销商");
+ for(const name of [file,"pages/distributors/index.wxml","pages/distributors/overview.js","pages/home/index.js"]){
+  assert.match(read(name),/品牌商/);
+  assert.doesNotMatch(read(name),/经销商/);
+ }
+});
+
+test("brand service error labels change only for brand requests, preserving error codes",async()=>{
+ const module={exports:{}};
+ const cloud={callFunction:async()=>({result:{ok:false,code:"FORBIDDEN",message:"经销商账号尚未确认"}})};
+ vm.runInNewContext(read("services/api.js"),{module,require(id){
+  if(id==="../config/env")return config;
+  if(id==="./cloudbase")return {getApp:()=>cloud};
+  throw Error(id);
+ }});
+ const api=module.exports;
+ for(const query of [api.callDistributor("listStores"),api.callStaff("getDistributorAccount")]){
+  await assert.rejects(query,{code:"FORBIDDEN",message:"品牌商账号尚未确认"});
+ }
+ await assert.rejects(api.callStaff("session"),{code:"FORBIDDEN",message:"经销商账号尚未确认"});
+});

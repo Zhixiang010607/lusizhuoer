@@ -39,7 +39,13 @@ async function call(name, data, fallback) {
     throw error;
   }
   const payload = resultData(raw);
-  if (!payload.ok) throw businessError(payload, fallback);
+  if (!payload.ok) {
+    const error = businessError(payload, fallback);
+    if (name === config.distributorFunction || (name === config.staffFunction && /Distributor/.test(data.action))) {
+      error.message = error.message.replace(/经销商/g, "品牌商");
+    }
+    throw error;
+  }
   return payload;
 }
 
@@ -50,7 +56,7 @@ function distributorSession() {
 }
 
 function callDistributor(action, data = {}) {
-  return call(config.distributorFunction, { ...data, action }, "经销商查询没有返回有效结果");
+  return call(config.distributorFunction, { ...data, action }, "品牌商查询没有返回有效结果");
 }
 
 function callFace(action, data = {}) {

@@ -6,7 +6,7 @@ const reviewNotifications = require("../../services/review-notifications");
 
 const ROLE_META = Object.freeze({
   hq: { title: "总部数据看板", subtitle: "真实数据库统计 · 默认显示今天" },
-  distributor: { title: "经销商数据看板", subtitle: "" },
+  distributor: { title: "品牌商数据看板", subtitle: "" },
   store: { title: "门店全局视图", subtitle: "业务汇总与门店资料" },
   teacher: { title: "我的工作台", subtitle: "查看本人有效业务、项目汇总与体验项目剩余次数" }
 });
