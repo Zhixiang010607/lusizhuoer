@@ -84,6 +84,17 @@ async function main(){
   eq((await call("saveDistributorStores",{clientRequestId:"assign_fixture_other",staffId:second.staffId,revision:second.revision,storeIds:["2"]})).completed,true);
   await db.query(read("database/cloudbase-console/113-01-brand-store-subaccounts.sql"));
   const uid=first.profile.authUid,scope=column=>`public.distributor_can_read_store_v109(${sqlText(uid)},${column}::bigint)`;
+  // Brand management is HQ-only even when the requested target is the signed-in brand.
+  const self={uid,profile:{role:'distributor',staffId:first.staffId}},beforeSelf=authWrites;
+  const own=await call('getDistributorAccount',{staffId:first.staffId});
+  const selfArchive={staffId:first.staffId,status:'ARCHIVED',revision:own.revision,clientRequestId:'archiveTree_self_fixture'};
+  await assert.rejects(service.handle('setDistributorStatus',self,selfArchive),{code:'DISTRIBUTOR_HQ_ONLY'});checks++;
+  await assert.rejects(db.query("SELECT distributor_operation_v109($1,$2,'PREPARE','STATUS',$3,$4,$5::jsonb)",
+    [uid,selfArchive.clientRequestId,first.staffId,own.revision,JSON.stringify({status:'ARCHIVED'})]),/DISTRIBUTOR_HQ_ONLY/);checks++;
+  eq(authWrites,beforeSelf);
+  eq((await db.query("SELECT count(*)::int n FROM distributor_operations WHERE request_id=$1",[selfArchive.clientRequestId])).rows[0].n,0);
+  eq((await call('getDistributorAccount',{staffId:first.staffId})).profile.status,'ACTIVE');
+  eq((await db.query("SELECT store_status FROM stores WHERE id=1")).rows[0].store_status,'ACTIVE');
   eq((await db.query("SELECT can_manage_store_subaccounts_v102($1,1) own,can_manage_store_subaccounts_v102($1,2) other,can_manage_store_subaccounts_v102('qa-hq',1) hq",[uid])).rows[0],{own:true,other:false,hq:false});
   await db.query("INSERT INTO store_subaccount_operations(actor_id,store_id,state) VALUES($1,1,'PREPARED')",[first.staffId]);
   current=await call('getDistributorAccount',{staffId:first.staffId});

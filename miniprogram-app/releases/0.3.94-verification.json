@@ -1,0 +1,57 @@
+{
+  "version": "0.3.94",
+  "sourceCommit": "3e2ccd2ad288dcf48d7bc133d9bcb0807dd63b8e",
+  "runtimeFilesChanged": [
+    "miniprogram/pages/distributors/index.js",
+    "miniprogram/pages/distributors/overview.js",
+    "miniprogram/pages/home/index.wxml",
+    "miniprogram/services/api.js"
+  ],
+  "trackedClientFilesVerified": 301,
+  "officialFinalSuccess": true,
+  "exitCode": 0,
+  "backendSuccess": true,
+  "completedAtSydney": "2026-12-14T01:51:45.947000+11:00",
+  "officialReceipt": "WeChat DevTools CLI",
+  "cliSuccessLineReceived": true,
+  "backendEvents": [
+    {
+      "timestamp": "2026-12-13T22:48:57.400+08:00",
+      "event": "progressStart"
+    },
+    {
+      "timestamp": "2026-12-13T22:51:45.947+08:00",
+      "event": "progressSuccess"
+    },
+    {
+      "timestamp": "2026-12-13T22:51:45.947+08:00",
+      "event": "reportNewRemoteDebug"
+    }
+  ],
+  "mainPackageBytes": 1804402,
+  "totalPackageBytes": 3853664,
+  "subpackageCount": 41,
+  "stagedFilesVerified": 327,
+  "postUploadBytesEqual": true,
+  "tests": {
+    "passed": 1143,
+    "failed": 0,
+    "skipped": 0
+  },
+  "physicalDeviceTested": false,
+  "experienceVersionConfirmed": false,
+  "reviewSubmitted": false,
+  "formalRelease": false,
+  "additionalChecks": {
+    "isolatedDatabaseChecks": [
+      285,
+      286
+    ],
+    "selfArchive": "Denied by both the service and SQL. No Auth writes, pending operation or change in brand/store status.",
+    "productionWrites": 0,
+    "regressionNote": "Two BLE read tests timed out on a concurrent rerun alongside database testing. All 34 BLE tests passed on each of three separate runs. The full suite also passed again separately (1143 of 1143). No BLE code changes.",
+    "wechatDevTools": "Synthetic brand role, offline fixtures, seven screenshots. No management or self-archive menu. Child management accessed from assigned store details.",
+    "gallerySlidesVerified": 7,
+    "tabLayoutChecks": 30
+  }
+}
