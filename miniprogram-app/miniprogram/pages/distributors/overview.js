@@ -611,10 +611,6 @@ Page({
       this.setData({ message: cancelled ? "已取消打开 PDF" : error.message || error.errMsg || "矢量 PDF 导出失败", error: !cancelled });
     } finally { this.setData({ hqExporting: false }); }
   },
-  openDistributorAccount() {
-    if (this.data.session.role === "hq" && this.data.distributorViewId) wx.navigateTo({url:`/pages/distributors/index?view=detail&staffId=${encodeURIComponent(this.data.distributorViewId)}`});
-  },
-  backToDirectory() { wx.navigateBack(); },
   callDashboard(action, payload = {}) {
     return this.data.distributorViewId
       ? callDistributor(action, { ...payload, distributorId: this.data.distributorViewId })

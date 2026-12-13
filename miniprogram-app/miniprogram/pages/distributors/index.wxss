@@ -25,7 +25,8 @@
 /* Match existing store-directory actions, including native button width rules. */
 .dealer-heading { width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto; }
 .dealer-heading > .compact { width:auto !important;min-width:140rpx;justify-self:end;margin:0 0 0 auto; }
-.secondary { color:#74592d;background:#f4e7d0;border-color:#d8bc8c; }
+.candidate { color:#756550; margin-top:10px; font-size:14px; line-height:1.6; overflow-wrap:anywhere; }
+.candidate text { display:block; }
 @media(min-width:700px){.dealer-heading > .compact{min-width:96px;}}
 
 .page .full-action { width:100% !important; }

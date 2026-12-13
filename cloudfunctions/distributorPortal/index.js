@@ -3,8 +3,8 @@ const cloudbase=require("@cloudbase/node-sdk");
 const CloudBaseManager=require("@cloudbase/manager-node");
 const {createReadModel}=require("./read-model");
 const parseSqlRows=createReadModel({}).parseSqlRows;
-const FUNCTION_VERSION="v1";
-const ACTIONS=new Set(["listStores","listProducts","listRetailProducts","getHqDashboard","queryStoreCustomers","queryStoreBusinessRecords","getStoreDashboard","getStoreBusinessAnalytics","queryInactiveVerificationCustomers","queryLowBalanceCustomers","getCustomerProfile","listCustomerMessages","getCustomerPhotoUrl","listReviewOrders","listRetailProductPurchaseReviews","queryStoreRetailProductRecords","getVerificationMachineInfo","getVerificationPhotos","getVerificationPhotoOriginalUrl","getVerificationPhotoThumbnailData","getVerificationPhotoExportData","getRatingAnalysisOptions","queryRatingAnalysis","getForStaff","getProductReceiptTemplate","getProductReceiptLogoData"]);
+const FUNCTION_VERSION="v2";
+const ACTIONS=new Set(["listStores","getStoreSubaccountRoster","listProducts","listRetailProducts","getHqDashboard","queryStoreCustomers","queryStoreBusinessRecords","getStoreDashboard","getStoreBusinessAnalytics","queryInactiveVerificationCustomers","queryLowBalanceCustomers","getCustomerProfile","listCustomerMessages","getCustomerPhotoUrl","listReviewOrders","listRetailProductPurchaseReviews","queryStoreRetailProductRecords","getVerificationMachineInfo","getVerificationPhotos","getVerificationPhotoOriginalUrl","getVerificationPhotoThumbnailData","getVerificationPhotoExportData","getRatingAnalysisOptions","queryRatingAnalysis","getForStaff","getProductReceiptTemplate","getProductReceiptLogoData"]);
 function fail(message,code="BAD_REQUEST"){throw Object.assign(new Error(message),{code,publicBusinessError:true});}
 const sqlText=v=>`'${String(v??"").replace(/'/g,"''")}'`;
 const bool=v=>[true,"true","t",1,"1"].includes(v);
@@ -48,6 +48,37 @@ async function stores(scope){return executeSql(`SELECT s.id,s.store_code,s.store
  FROM public.stores s LEFT JOIN public.staff_accounts a ON a.id=s.store_account_id
  LEFT JOIN LATERAL(SELECT contact_name,contact_phone FROM public.store_contacts WHERE store_id=s.id AND contact_status='ACTIVE' ORDER BY is_primary DESC,id LIMIT 1) contact ON TRUE
  WHERE ${scope('s.id')} ORDER BY s.store_name,s.id`);}
+// One snapshot for both lists. Resolve the current store assignment inside the read.
+async function storeSubaccountRoster(event,scope){
+ const storeId=String(event.storeId||"").trim();
+ const activePage=Number(event.activePage??1),archivedPage=Number(event.archivedPage??1);
+ if(!/^[1-9]\d{0,17}$/.test(storeId)||![activePage,archivedPage].every(p=>Number.isSafeInteger(p)&&p>=1))fail("请选择门店和有效页码");
+ const rows=await executeSql(`WITH owned AS (
+    SELECT s.id FROM public.stores s WHERE s.id=${storeId} AND ${scope('s.id')}
+   ), members AS (
+    SELECT a.account_status AS status, a.staff_name AS name, right(a.phone::text,4) AS suffix,
+           row_number() OVER (PARTITION BY a.account_status ORDER BY a.id) AS pos
+    FROM owned JOIN public.store_subaccounts b ON b.store_id=owned.id
+    JOIN public.staff_accounts a ON a.id=b.staff_account_id AND a.role_code='store'
+   ), pages AS (
+    SELECT g.status, count(m.pos) AS total, least(g.requested,greatest(1,(count(m.pos)+9)/10)) AS page
+    FROM owned CROSS JOIN (VALUES ('ACTIVE',${activePage}::bigint),('ARCHIVED',${archivedPage}::bigint)) g(status,requested)
+    LEFT JOIN members m ON m.status=g.status GROUP BY g.status,g.requested
+   )
+   SELECT p.status,p.total,p.page,m.name,m.suffix,m.pos FROM pages p LEFT JOIN members m
+     ON m.status=p.status AND m.pos BETWEEN (p.page-1)*10+1 AND p.page*10 ORDER BY p.status,m.pos`);
+ if(!rows.length)fail("当前无权查看该门店子账号","FORBIDDEN");
+ const groups=["ACTIVE","ARCHIVED"].map(status=>{
+  const group=rows.filter(row=>row.status===status);
+  if(!group.length)fail("子账号名单读取不完整","READ_FAILED");
+  const total=Number(group[0].total),page=Number(group[0].page);
+  return{status,total,page,totalPages:Math.max(1,Math.ceil(total/10)),
+   rows:group.filter(row=>Number(row.pos)>0).map(row=>({
+    id:status+"-"+row.pos,name:row.name,phone:/^\d{4}$/.test(row.suffix)?"尾号 "+row.suffix:"—",status
+   }))};
+ });
+ return{storeId,groups,readOnly:true};
+}
 async function dashboard(model,event,scope){
  if(event.mode==="products")return{products:await executeSql("SELECT id,product_code,product_name,product_status FROM public.products ORDER BY product_name,id")};
  const requested=model.dashboardDateRange(event),mode=model.dashboardReadMode(event),dates=model.hqDashboardDateSql(requested),cte=model.hqBusinessEventsCte(dates.startDateSql,dates.endDateSql);
@@ -167,6 +198,7 @@ async function productTemplateRead(action,event,model){
 async function route(action,event,caller,model,scope){
  const direct=["queryStoreCustomers","queryStoreBusinessRecords","getStoreDashboard","getStoreBusinessAnalytics","queryInactiveVerificationCustomers","queryLowBalanceCustomers","getCustomerProfile","listCustomerMessages"];
  if(direct.includes(action))return model[action](event);
+ if(action==="getStoreSubaccountRoster")return storeSubaccountRoster(event,scope);
  if(action==="listStores")return{stores:await stores(scope)};
  if(action==="listProducts"||action==="listRetailProducts")return{products:await executeSql(`SELECT id,${action==="listProducts"?"product_code,product_name,product_status,product_type":"product_code,product_name,product_status"} FROM public.${action==="listProducts"?"products":"retail_products"} ORDER BY product_name,id`)};
  if(action==="getHqDashboard")return dashboard(model,event,scope);

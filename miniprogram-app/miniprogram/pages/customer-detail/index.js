@@ -4,6 +4,16 @@ const query = require("../../services/query-tools");
 
 const HISTORY_LIMIT = 10;
 const MESSAGE_LIMIT = 20;
+const CUSTOMER_TABS = [
+  { key: "home", title: "客户主页" }, { key: "messages", title: "客户留言" },
+  { key: "notes", title: "客户备注" }, { key: "carePlan", title: "调理方案" },
+  { key: "operationSteps", title: "操作流程" }
+];
+function sectionState(section, profile) {
+  const text = String(profile[section.key] ?? "");
+  return { section: section.key, sectionTitle: section.title, notes: text, originalNotes: text,
+    notesChanged: false, notesEditing: false, notesMessage: "", notesError: false, noteScrollTop: 0 };
+}
 const HISTORY_FIELDS = Object.freeze({
   RECHARGE: "recharges",
   REFUND: "refunds",
@@ -133,6 +143,7 @@ function mapMessages(rows) {
 
 Page({
   data: {
+    customerTabs: CUSTOMER_TABS, section: "home", sectionTitle: "客户主页", noteScrollTop: 0,
     session: {}, canManageStatus: false, canUpdatePhoto: false, canEditNotes: false, canSendMessages: false, lookupMode: false,
     customerCode: "", profile: null, balances: [], retailProductSummary: [],
     retailSummaryScrollable: false, retailSummaryViewportHeight: 68,
@@ -182,7 +193,29 @@ Page({
     this._photoEpoch = Number(this._photoEpoch || 0) + 1;
     this._messageEpoch = Number(this._messageEpoch || 0) + 1;
   },
-  onPullDownRefresh() { this.load().finally(() => wx.stopPullDownRefresh()); },
+  rememberNoteScroll(event) { this._lastScroll = event.detail.scrollTop; },
+  async selectSection(event) {
+    const next = CUSTOMER_TABS.find(tab => tab.key === event.currentTarget.dataset.key);
+    if (!next || !this.data.profile || next.key === this.data.section || this.data.savingNotes) return;
+    if (this.data.notesChanged && !await this.discardDraft()) return;
+    if (this.data.savingNotes || !this.data.profile) return;
+    if (this._lastScroll) this.setData({ noteScrollTop: this._lastScroll });
+    this._lastScroll = 0;
+    this.setData(sectionState(next, this.data.profile));
+  },
+  discardDraft() {
+    return new Promise(resolve => wx.showModal({
+      title: "放弃修改？", content: this.data.sectionTitle + "尚未保存。", confirmText: "放弃修改",
+      cancelText: "继续编辑", success: r => resolve(r.confirm), fail: () => resolve(false)
+    }));
+  },
+  async onPullDownRefresh() {
+    try {
+      if (this.data.savingNotes || this.data.messageSubmitting) return;
+      if (this.data.notesChanged && !await this.discardDraft()) return;
+      await this.load();
+    } finally { wx.stopPullDownRefresh(); }
+  },
 
   async load() {
     if (!this.data.customerCode) {
@@ -217,7 +250,7 @@ Page({
         Object.assign(nextHistory[type], historyMetadata(page));
       }
       this._historyState = nextHistory;
-      const notes = String(profile.notes || "");
+      const section = CUSTOMER_TABS.find(tab => tab.key === this.data.section) || CUSTOMER_TABS[0];
       this.setData({
         profile,
         canUpdatePhoto: result.permissions?.canUpdatePhoto === true,
@@ -230,7 +263,7 @@ Page({
         verifications: mapHistory(result.verifications, "VERIFICATION"),
         experiences: mapHistory(result.experiences, "EXPERIENCE"),
         productPurchases: mapHistory(result.productPurchases, "PRODUCT_PURCHASE"),
-        notes, originalNotes: notes
+        ...sectionState(section, profile)
       });
       if (profile.hasProfilePhoto === false) {
         this._photoEpoch = Number(this._photoEpoch || 0) + 1;
@@ -277,7 +310,7 @@ Page({
   },
 
   startEditNotes() {
-    if (!this.data.canEditNotes || this.data.savingNotes) return;
+    if (!this.data.canEditNotes || this.data.savingNotes || !["notes", "carePlan", "operationSteps"].includes(this.data.section)) return;
     this.setData({
       notes: this.data.originalNotes, notesEditing: true, notesChanged: false,
       notesMessage: "", notesError: false
@@ -297,25 +330,28 @@ Page({
   async saveNotes() {
     if (!this.data.canEditNotes || !this.data.notesEditing || this.data.savingNotes) return;
     const notes = String(this.data.notes || "").replace(/\r\n?/g, "\n").trim();
+    const { section, sectionTitle, customerCode, originalNotes } = this.data;
+    if (!["notes", "carePlan", "operationSteps"].includes(section)) return;
     if (notes.length > 5000) {
-      this.setData({ notesMessage: "客户备注不能超过 5000 个字符", notesError: true });
+      this.setData({ notesMessage: sectionTitle + "不能超过 5000 个字符", notesError: true });
       return;
     }
-    this.setData({ savingNotes: true, notesMessage: "正在保存备注…", notesError: false });
+    this.setData({ savingNotes: true, notesMessage: "正在保存…", notesError: false });
     try {
-      const result = await callFace("updateCustomerNotes", {
-        customerCode: this.data.customerCode,
-        expectedNotes: this.data.originalNotes,
-        notes
-      });
-      const saved = String(result.customer?.notes ?? notes);
+      const result = section === "notes"
+        ? await callFace("updateCustomerNotes", { customerCode, expectedNotes: originalNotes, notes })
+        : await callFace("updateCustomerDocument", { customerCode, field: section, expected: originalNotes, value: notes });
+      const saved = section === "notes" ? result.customer?.notes : result.value;
+      if (saved !== notes || (section !== "notes" && (result.field !== section || result.customerCode !== customerCode))) {
+        throw new Error("未收到保存结果，请刷新核对");
+      }
       this.setData({
-        profile: { ...this.data.profile, notes: saved },
+        profile: { ...this.data.profile, [section]: saved },
         notes: saved, originalNotes: saved, notesEditing: false, notesChanged: false,
-        notesMessage: "备注已保存", notesError: false
+        notesMessage: sectionTitle + "已保存", notesError: false
       });
     } catch (error) {
-      this.setData({ notesMessage: error.message || "备注保存失败", notesError: true });
+      this.setData({ notesMessage: error.message || sectionTitle + "保存失败", notesError: true });
     } finally { this.setData({ savingNotes: false }); }
   },
 

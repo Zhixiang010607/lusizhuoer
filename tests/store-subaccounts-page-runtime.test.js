@@ -125,3 +125,24 @@ test('missing status receipt stays pending until page re-entry reconciles withou
   assert.equal(h.p.data.groups[1].total, 1);
   assert.equal(h.calls.filter(c=>c.action==='setStoreSubaccountStatus').length, 1);
 });
+test('brand role reads both lists in one snapshot and drops them on hide or reassignment',async()=>{
+ const h=fixture(),p=h.p;
+ h.session({role:'distributor',uid:'brand-fixture'});
+ h.respond(async(action,data)=>{
+  assert.equal(action,'getStoreSubaccountRoster');assert.equal(data.storeId,'10');
+  return {storeId:'10',readOnly:true,groups:['ACTIVE','ARCHIVED'].map(status=>({
+   status,total:11,page:status==='ACTIVE'?data.activePage:data.archivedPage,totalPages:2,
+   rows:[{id:status+'-1',status,name:'合成员工',phone:'尾号 1001'}]
+  }))};
+ });
+ await p.onLoad({storeId:'10'});assert.ok(p.data.allowed&&p.data.readOnly);
+ assert.equal(p.data.groups[1].rows[0].status,'ARCHIVED');
+ await p.pageTo({currentTarget:{dataset:{status:'ACTIVE',direction:1}}});
+ assert.equal(p.data.groups[0].page,2);assert.equal(p.data.groups[1].page,1);
+ const e={currentTarget:{dataset:{status:'ACTIVE',id:'ACTIVE-1'}}};
+ p.create();p.edit(e);await p.submit();await p.setStatus(e);await p.recover();
+ assert.equal(p.data.creating,false);assert.equal(h.calls.length,2);assert.equal(h.storage.size,0);
+ p.onHide();assert.ok(p.data.groups.every(g=>!g.rows.length));
+ h.respond(async()=>{throw Error('门店分配已变化')});await p.onShow();
+ assert.equal(p.data.allowed,false);assert.ok(p.data.groups.every(g=>!g.rows.length));
+});

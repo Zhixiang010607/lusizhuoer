@@ -1542,7 +1542,7 @@ async function getCustomerProfile(event) {
   const customerCodeValue = customerStatusCode(event);
   const profileScope = customerLookupReadScope(caller, event, "c");
   const customerRows = await executeSql(
-    `SELECT c.id, c.customer_code, c.customer_name, c.birth_date, c.notes,
+    `SELECT c.id, c.customer_code, c.customer_name, c.birth_date, c.notes, c.care_plan, c.operation_steps,
             FALSE AS can_edit_customer,
             c.customer_status, c.customer_process_status, c.profile_photo_file_id,
             COALESCE((
@@ -1751,6 +1751,7 @@ async function getCustomerProfile(event) {
       customerCode: customer.customer_code, customerName: customer.customer_name,
       hasProfilePhoto: Boolean(customer.profile_photo_file_id),
       birthDate: customer.birth_date, notes: customer.notes || "",
+      carePlan: customer.care_plan || "", operationSteps: customer.operation_steps || "",
       customerStatus: customer.customer_status,
       customerProcessStatus: customer.customer_process_status,
       totalRechargeCount: Number(customer.gross_recharge_count || 0),

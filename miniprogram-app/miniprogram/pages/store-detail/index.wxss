@@ -20,3 +20,8 @@
 
 .store-contact-panel .store-profile-actions { display:flex; flex-direction:row; flex:none; align-items:center; gap:10rpx; }
 @media(min-width:700px){.store-profile-actions { gap:8px; }}
+
+.detail-topbar > .ui-view:first-child { flex:1; min-width:0; overflow-wrap:anywhere; }
+.store-contact-panel .panel-heading { flex-wrap:wrap; }
+.store-contact-panel .panel-heading > .ui-view:first-child { flex:0 0 auto; }
+.store-contact-panel .store-profile-actions { margin-left:auto; }

@@ -2,7 +2,11 @@
 
 本文件与current-cloud-versions.json是当前跨函数部署基线；各旧ZIP内README的日期矩阵是该包发布时的历史快照，不为更新矩阵而重新上传未变更函数。
 
-交付目标：staffAccount v114；distributorPortal v1；faceRecognition v153；verificationPhoto v15（共享实现v14）；customerRating v11；teacherCreate v11。
+交付目标：staffAccount v114；distributorPortal v2；faceRecognition v154；verificationPhoto v15（共享实现v14）；customerRating v11；teacherCreate v11。
+
+先完整备份并执行 112-01-customer-documents.sql，独立验证后依次部署 faceRecognition v154、distributorPortal v2。核验 health 与源码回下载后上传小程序 0.3.93。品牌商门店页的子账号只读名单由 distributorPortal v2 提供。其余函数和静态网站保持原版本。
+
+## 历史记录
 
 新增经销商只读门店范围及总部区域管理。先通过生产备份门禁执行SQL109并独立验证，再部署staffAccount v114与新增distributorPortal v1，分别检查health、回下载源码和配置，再上传小程序。其余四个函数不重传。SQL109已于2026-12-12经新的完整备份门禁执行并独立核验；staffAccount v114／distributorPortal v1已部署、health及回下载代码／配置核对。小程序0.3.89于悉尼18:47:07取得官方开发上传最终回执，未独立确认体验版切换、未提审或正式发布。部署证据见distributor-2026-12-12-verification.json及miniprogram-app/releases/0.3.89-verification.json。不得把源码push当成上线。照片／免拍照体验105—107及108已执行，禁止重跑。目标环境与AppID沿用原配置，完整回退基线保留。
 

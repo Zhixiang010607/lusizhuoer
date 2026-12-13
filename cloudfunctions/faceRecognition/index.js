@@ -7,7 +7,7 @@ const https = require("https");
 const { parseTeacherLookup, lookupCustomerCondition } = require("./teacher-customer-lookup");
 
 const PHOTO_ONLY_FUNCTION = String(process.env.VERIFICATION_PHOTO_ONLY_FUNCTION || "").trim() === "1";
-const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v153";
+const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v154";
 const OPERATIONAL_EXPORT_MAX_ROWS = 1000;
 const CLEANUP_TIMER_TRIGGER_NAME = PHOTO_ONLY_FUNCTION
   ? "cleanup-verification-photo-uploads-hourly"
@@ -1650,6 +1650,32 @@ async function updateCustomerNotes(event) {
   return customerStatusResult(customer);
 }
 
+// Separate action so an older service cannot accidentally write these texts to notes.
+async function updateCustomerDocument(event) {
+  const caller = await activeCustomerProfileCaller();
+  const code = customerStatusCode(event);
+  const column = event.field === "carePlan" ? "care_plan" :
+    event.field === "operationSteps" ? "operation_steps" : null;
+  if (!column || typeof event.value !== "string" || typeof event.expected !== "string" ||
+      event.value.length > 5000 || event.expected.length > 5000) {
+    fail("请检查资料内容，最多填写 5000 个字符。", "CUSTOMER_DOCUMENT_INVALID");
+  }
+  const value = event.value.replace(/\r\n?/g, "\n").trim();
+  const rows = await executeSql(
+    `WITH changed AS (
+       UPDATE public.customers AS c SET ${column} = ${sqlText(value)}, updated_at = NOW()
+        WHERE c.customer_code = ${sqlText(code)}
+          ${customerProfileScope(caller, "c")}
+          AND c.${column} = ${sqlText(event.expected)}
+       RETURNING c.customer_code, c.${column} AS saved_text
+     ) SELECT customer_code, saved_text FROM changed`
+  );
+  if (rows.length !== 1 || rows[0].customer_code !== code || rows[0].saved_text !== value) {
+    fail("资料或权限已变化，请刷新后核对。", "CUSTOMER_DOCUMENT_CONFLICT");
+  }
+  return { ok: true, customerCode: code, field: event.field, value: rows[0].saved_text };
+}
+
 async function executeCustomerMessageSql(sql) {
   try { return await executeSql(sql); }
   catch (error) {
@@ -1936,7 +1962,7 @@ async function getCustomerProfile(event) {
   const customerCodeValue = customerStatusCode(event);
   const profileScope = customerLookupReadScope(caller, event, "c");
   const customerRows = await executeSql(
-    `SELECT c.id, c.customer_code, c.customer_name, c.birth_date, c.notes,
+    `SELECT c.id, c.customer_code, c.customer_name, c.birth_date, c.notes, c.care_plan, c.operation_steps,
             ${caller.role === "teacher" ? teacherCustomerAccessCondition(caller, "c") : "TRUE"} AS can_edit_customer,
             c.customer_status, c.customer_process_status, c.profile_photo_file_id,
             COALESCE((
@@ -2138,6 +2164,7 @@ async function getCustomerProfile(event) {
       customerCode: customer.customer_code, customerName: customer.customer_name,
       hasProfilePhoto: Boolean(customer.profile_photo_file_id),
       birthDate: customer.birth_date, notes: customer.notes || "",
+      carePlan: customer.care_plan || "", operationSteps: customer.operation_steps || "",
       customerStatus: customer.customer_status,
       customerProcessStatus: customer.customer_process_status,
       totalRechargeCount: Number(customer.gross_recharge_count || 0),
@@ -8201,6 +8228,7 @@ exports.main = async (event = {}, context = {}) => {
     if (action === "getCustomerStatus") return await getCustomerStatus(event);
     if (action === "getCustomerProfile") return await getCustomerProfile(event);
     if (action === "updateCustomerStatus") return await updateCustomerStatus(event);
+    if (action === "updateCustomerDocument") return await updateCustomerDocument(event);
     if (action === "updateCustomerNotes") return await updateCustomerNotes(event);
     if (action === "listCustomerMessages") return await listCustomerMessages(event);
     if (action === "addCustomerMessage") return await addCustomerMessage(event);

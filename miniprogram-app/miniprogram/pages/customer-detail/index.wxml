@@ -2,6 +2,10 @@
   <view wx:if="{{loading && !profile}}" class="card empty">正在读取客户主页…</view>
 
   <block wx:if="{{profile}}">
+    <view class="segmented customer-tabs">
+      <button wx:for="{{customerTabs}}" wx:key="key" class="{{section === item.key ? 'active' : ''}}" data-key="{{item.key}}" bindtap="selectSection" aria-selected="{{section === item.key}}" disabled="{{savingNotes}}">{{item.title}}</button>
+    </view>
+    <block wx:if="{{section === 'home'}}">
     <view class="card profile-card">
       <view class="profile-top">
         <image wx:if="{{photoUrl}}" class="photo-small" src="{{photoUrl}}" mode="aspectFill" bindtap="previewPhoto" binderror="photoFailed"></image>
@@ -37,52 +41,6 @@
         </view>
       </view>
       <view wx:if="{{statusMessage}}" class="section-message {{statusError ? 'error' : ''}}">{{statusMessage}}</view>
-    </view>
-
-    <view class="customer-communication-grid">
-    <view class="card notes-card">
-      <view class="card-title notes-title">
-        <text>客户备注</text>
-        <view class="notes-actions">
-          <button wx:if="{{canEditNotes && !notesEditing}}" class="small-action" bindtap="startEditNotes">编辑</button>
-          <block wx:if="{{canEditNotes && notesEditing}}">
-            <button class="small-action" bindtap="saveNotes" loading="{{savingNotes}}" disabled="{{savingNotes || !notesChanged}}">保存</button>
-            <button class="small-action ghost-action" bindtap="cancelEditNotes" disabled="{{savingNotes}}">取消</button>
-          </block>
-        </view>
-      </view>
-      <scroll-view wx:if="{{!notesEditing}}" class="notes-read" scroll-y enhanced show-scrollbar="false"><text>{{notes || '暂无客户备注'}}</text></scroll-view>
-      <textarea wx:else class="textarea notes-input" maxlength="5000" value="{{notes}}" bindinput="inputNotes" disabled="{{savingNotes}}" placeholder="填写客户备注"></textarea>
-      <view wx:if="{{notesEditing}}" class="character-count">{{notes.length}} / 5000</view>
-      <view wx:if="{{notesMessage}}" class="section-message {{notesError ? 'error' : ''}}">{{notesMessage}}</view>
-    </view>
-
-    <view class="card messages-card">
-      <view class="card-title"><text>客户留言</text><text class="badge">{{messageTotal}} 条</text></view>
-      <scroll-view class="message-list {{messages.length ? 'has-messages' : ''}}" scroll-y enhanced show-scrollbar="false">
-        <view wx:if="{{messagesLoading && !messages.length}}" class="message-empty">正在读取留言…</view>
-        <view wx:elif="{{!messages.length}}" class="message-empty">暂无客户留言</view>
-        <view wx:for="{{messages}}" wx:key="id" class="message-item">
-          <view class="message-meta">
-            <text class="message-author">{{item.authorLabel}}（{{item.roleLabel}}）</text>
-            <text class="message-time">{{item.createdAtLabel}}</text>
-          </view>
-          <text class="message-content">{{item.content}}</text>
-        </view>
-      </scroll-view>
-      <button wx:if="{{messageHasMore}}" class="secondary load-message-button" bindtap="loadMoreMessages" loading="{{messagesLoading}}" disabled="{{messagesLoading}}">加载更早留言</button>
-      <button wx:if="{{messageError && !messages.length}}" class="secondary load-message-button" bindtap="retryMessages" loading="{{messagesLoading}}" disabled="{{messagesLoading}}">重试留言</button>
-      <view wx:if="{{canSendMessages}}" class="message-compose">
-        <view class="message-input-wrap">
-          <textarea class="textarea message-input" maxlength="100" value="{{messageText}}" bindinput="inputMessage" disabled="{{messageSubmitting}}" placeholder="输入客户留言，最多100字"></textarea>
-        </view>
-        <view class="message-compose-footer">
-          <text class="character-count {{messageLength >= 100 ? 'limit' : ''}}">{{messageLength}} / 100</text>
-          <button class="primary submit-message-button" bindtap="submitMessage" loading="{{messageSubmitting}}" disabled="{{messageSubmitting || !messageLength}}">发送留言</button>
-        </view>
-      </view>
-      <view wx:if="{{messageMessage}}" class="section-message {{messageError ? 'error' : ''}}">{{messageMessage}}</view>
-    </view>
     </view>
 
     <view class="customer-summary-grid">
@@ -150,6 +108,53 @@
       </view>
       <view wx:if="{{historyMessage}}" class="section-message {{historyError ? 'error' : ''}}">{{historyMessage}}</view>
     </view>
+    </block>
+    <view wx:else class="customer-communication-grid">
+    <view wx:if="{{section !== 'messages'}}" class="card notes-card">
+      <view class="card-title notes-title">
+        <text>{{sectionTitle}}</text>
+        <view class="notes-actions">
+          <button wx:if="{{canEditNotes && !notesEditing}}" class="small-action" bindtap="startEditNotes">编辑</button>
+          <block wx:if="{{canEditNotes && notesEditing}}">
+            <button class="small-action" bindtap="saveNotes" loading="{{savingNotes}}" disabled="{{savingNotes || !notesChanged}}">保存</button>
+            <button class="small-action ghost-action" bindtap="cancelEditNotes" disabled="{{savingNotes}}">取消</button>
+          </block>
+        </view>
+      </view>
+      <scroll-view wx:if="{{!notesEditing}}" class="notes-read" scroll-top="{{noteScrollTop}}" bindscroll="rememberNoteScroll" scroll-y enhanced show-scrollbar="false"><text>{{notes || ('暂无' + sectionTitle)}}</text></scroll-view>
+      <textarea wx:else class="textarea notes-input" maxlength="5000" value="{{notes}}" bindinput="inputNotes" disabled="{{savingNotes}}" placeholder="填写{{sectionTitle}}"></textarea>
+      <view wx:if="{{notesEditing}}" class="character-count">{{notes.length}} / 5000</view>
+      <view wx:if="{{notesMessage}}" class="section-message {{notesError ? 'error' : ''}}">{{notesMessage}}</view>
+    </view>
+
+    <view wx:else class="card messages-card">
+      <view class="card-title"><text>客户留言</text><text class="badge">{{messageTotal}} 条</text></view>
+      <scroll-view class="message-list {{messages.length ? 'has-messages' : ''}}" scroll-y enhanced show-scrollbar="false">
+        <view wx:if="{{messagesLoading && !messages.length}}" class="message-empty">正在读取留言…</view>
+        <view wx:elif="{{!messages.length}}" class="message-empty">暂无客户留言</view>
+        <view wx:for="{{messages}}" wx:key="id" class="message-item">
+          <view class="message-meta">
+            <text class="message-author">{{item.authorLabel}}（{{item.roleLabel}}）</text>
+            <text class="message-time">{{item.createdAtLabel}}</text>
+          </view>
+          <text class="message-content">{{item.content}}</text>
+        </view>
+      </scroll-view>
+      <button wx:if="{{messageHasMore}}" class="secondary load-message-button" bindtap="loadMoreMessages" loading="{{messagesLoading}}" disabled="{{messagesLoading}}">加载更早留言</button>
+      <button wx:if="{{messageError && !messages.length}}" class="secondary load-message-button" bindtap="retryMessages" loading="{{messagesLoading}}" disabled="{{messagesLoading}}">重试留言</button>
+      <view wx:if="{{canSendMessages}}" class="message-compose">
+        <view class="message-input-wrap">
+          <textarea class="textarea message-input" maxlength="100" value="{{messageText}}" bindinput="inputMessage" disabled="{{messageSubmitting}}" placeholder="输入客户留言，最多100字"></textarea>
+        </view>
+        <view class="message-compose-footer">
+          <text class="character-count {{messageLength >= 100 ? 'limit' : ''}}">{{messageLength}} / 100</text>
+          <button class="primary submit-message-button" bindtap="submitMessage" loading="{{messageSubmitting}}" disabled="{{messageSubmitting || !messageLength}}">发送留言</button>
+        </view>
+      </view>
+      <view wx:if="{{messageMessage}}" class="section-message {{messageError ? 'error' : ''}}">{{messageMessage}}</view>
+    </view>
+    </view>
+
   </block>
 
   <view wx:if="{{message}}" class="message {{error ? 'error' : 'success'}}">{{message}}</view>

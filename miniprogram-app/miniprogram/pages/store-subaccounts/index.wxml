@@ -2,7 +2,7 @@
  <view class="edit-heading"><text>门店子账号</text><button class="ghost" bindtap="back">返回</button></view>
  <view wx:if="{{message}}" class="message {{error ? 'error' : 'success'}}">{{message}}</view>
  <block wx:if="{{allowed}}">
-  <view class="panel">
+  <view wx:if="{{!readOnly}}" class="panel">
    <view class="sub-heading"><text>子账号管理</text><button class="ghost" bindtap="create" disabled="{{busy || pending}}">{{creating ? '取消新建' : '新建子账号'}}</button></view>
    <view wx:if="{{creating && !pending}}" class="sub-form">
     <view class="field"><text>姓名</text><input value="{{name}}" maxlength="64" data-field="name" bindinput="input" disabled="{{busy}}" placeholder="子账号使用人姓名" /></view>
@@ -29,7 +29,7 @@
    <view wx:elif="{{!group.rows.length}}" class="edit-help">暂无{{group.label}}子账号</view>
    <view wx:for="{{group.rows}}" wx:key="id" class="sub-row">
     <view class="sub-identity"><text>{{item.name}}</text><text>{{item.phone}}</text></view>
-    <view class="sub-row-actions">
+    <view wx:if="{{!readOnly}}" class="sub-row-actions">
      <button class="ghost" data-status="{{group.status}}" data-id="{{item.id}}" bindtap="edit" disabled="{{busy || loading || pending}}">修改</button>
      <button class="ghost" data-status="{{group.status}}" data-id="{{item.id}}" bindtap="setStatus" disabled="{{busy || loading || pending || item.pending}}">{{item.status === 'ACTIVE' ? '封存' : '激活'}}</button>
     </view>

@@ -1,6 +1,14 @@
+# faceRecognition v154 客户资料五页
+
+当前版本：`v154`，交付包 `faceRecognition-v154.zip`。先经完整备份执行 SQL 112，再核对两列及原备注，部署 faceRecognition v154 和 distributorPortal v2，核对 health 与下载文件后上传小程序 0.3.93。其余函数版本见 docs/releases/current-cloud-versions.json。
+
+客户主页新增独立的 carePlan 和 operationSteps。品牌商始终限名下门店只读。原备注接口和留言保持兼容。新增 updateCustomerDocument 只接受两个新字段，沿用备注权限并按原值逐项检查并发修改。
+
+## 历史记录
+
 # 本轮 v153：任意两字母设备身份兼容
 
-当前版本：`v153`；交付包`faceRecognition-v153.zip`。HC-08原组及自动组接受任意两位A—Z字母加12位十六进制，完整14位；广播名必须为相同两字母前缀-末6位。二维码与完整回包编号逐字一致，精简回包沿用原二维码／实际连接名关联。保留原LA、旧NCM完整协议、项目类型、状态、nonce、q=1/2/3、c=a、20字节分片、签名算法、次数预留／扣减及落单行为，未开启待确认c=1—13模式。只修改设备身份入口，不进行前缀剥离或模糊串机匹配。
+历史版本：`v153`；交付包`faceRecognition-v153.zip`。HC-08原组及自动组接受任意两位A—Z字母加12位十六进制，完整14位；广播名必须为相同两字母前缀-末6位。二维码与完整回包编号逐字一致，精简回包沿用原二维码／实际连接名关联。保留原LA、旧NCM完整协议、项目类型、状态、nonce、q=1/2/3、c=a、20字节分片、签名算法、次数预留／扣减及落单行为，未开启待确认c=1—13模式。只修改设备身份入口，不进行前缀剥离或模糊串机匹配。
 
 先经新的完整public表／序列备份门禁执行并独立验收SQL110，再仅更新本函数并检查health=v153、回下载根文件及原配置；随后上传小程序0.3.90。staffAccount v114、distributorPortal v1、verificationPhoto v15/shared v14、teacherCreate v11、customerRating v11保持。共享照片版本仍v14，无关函数不重传。0.3.89／v152及旧完整基线保留；源码包不代表已上线。
 

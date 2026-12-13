@@ -44,13 +44,33 @@ test("every region-management view denies non-HQ roles before making any service
  }}
  for(const role of ["hq","store","teacher"]){const r=pageFixture("pages/distributors/index.js",role);r.page.onLoad({view:"stores"});assert.equal(r.denied.length,1);assert.equal(r.calls.length,0);}
 });
-test("assignment chooser adds each store once and never offers another dealer's store",async()=>{
- const r=pageFixture("pages/distributors/index.js","hq");r.page.onLoad({view:"assign",staffId:"8"});await r.page.read();
- assert.deepEqual(r.page.data.draftIds,["10"]);assert.deepEqual(r.page.data.storeOptions.map(s=>s.id),["20"]);
- r.page.addStore({detail:{value:1}});assert.deepEqual(r.page.data.draftIds,["10","20"]);assert.deepEqual(r.page.data.storeOptions,[]);
- r.page.addStore({detail:{value:1}});assert.deepEqual(r.page.data.draftIds,["10","20"]);
- r.page.removeStore({currentTarget:{dataset:{id:"20"}}});assert.deepEqual(r.page.data.draftIds,["10"]);assert.deepEqual(r.page.data.storeOptions.map(s=>s.id),["20"]);
- r.page.setPending({requestId:"pending_fixture",owned:true});r.page.addStore({detail:{value:1}});assert.deepEqual(r.page.data.draftIds,["10"]);
+test("only a confirmed assignment receipt changes the two store lists",async()=>{
+ const r=pageFixture("pages/distributors/index.js","hq"),p=r.page;
+ p.onLoad({view:"assign",staffId:"8"});await p.read();
+ const ids=()=>p.data.groups.flatMap(g=>g.rows.map(s=>s.id));
+ assert.deepEqual(ids(),["10"]);assert.deepEqual(p.data.storeOptions.map(s=>s.id),["20"]);
+ const select=value=>p.chooseStore({detail:{value}});
+ select(1);assert.deepEqual(ids(),["10"]);assert.equal(p.data.candidateId,"20");
+ select(0);await p.confirmStore();assert.equal(r.calls.filter(c=>c.action==="saveDistributorStores").length,0);
+ select(1);await Promise.all([p.confirmStore(),p.confirmStore()]);
+ const saves=r.calls.filter(c=>c.action==="saveDistributorStores");
+ assert.equal(saves.length,1);assert.deepEqual(saves[0].payload.storeIds,["10","20"]);assert.deepEqual(ids(),["10"]);
+ await p.result({completed:true,revision:"new",profile:{...p.data.profile,storeIds:["10","20"]}});
+ assert.deepEqual(ids(),["10","20"]);assert.equal(p.data.candidateId,"");assert.deepEqual(p.data.storeOptions,[]);
+ await p.removeStore({currentTarget:{dataset:{id:"20"}}});assert.deepEqual(ids(),["10","20"]);
+ assert.deepEqual(r.calls.at(-1).payload.storeIds,["10"]);
+ await p.result({completed:true,revision:"next",profile:{...p.data.profile,storeIds:["10"]}});
+ assert.deepEqual(ids(),["10"]);assert.deepEqual(p.data.storeOptions.map(s=>s.id),["20"]);
+});
+test("directory opens account first and its dashboard uses native back",()=>{
+ const r=pageFixture("pages/distributors/index.js","hq");r.page.onLoad({view:"directory"});
+ r.page.openAccount({currentTarget:{dataset:{id:"8"}}});
+ assert.match(r.navigations[0],/index\?view=detail&staffId=8/);
+ assert.doesNotMatch(read("pages/distributors/overview.wxml"),/返回区域管理|账号资料/);
+ const layout=read("pages/distributors/index.wxml");
+ assert.match(layout,/bindtap="overview">业务汇总<\/button>/);
+ assert.match(layout,/search-actions"><button class="secondary" data-view="edit"[^>]*>修改资料/);
+ assert.match(layout,/基本资料<[^]*?view === 'edit'[^]*?data-view="password"[^>]*>修改密码/);
 });
 test("HQ distributor report calls always retain the selected distributor, including paging and export reads",async()=>{
  const r=pageFixture("pages/distributors/overview.js","hq");r.page.onLoad({distributorId:"8"});
@@ -182,4 +202,40 @@ test("brand service error labels change only for brand requests, preserving erro
   await assert.rejects(query,{code:"FORBIDDEN",message:"品牌商账号尚未确认"});
  }
  await assert.rejects(api.callStaff("session"),{code:"FORBIDDEN",message:"经销商账号尚未确认"});
+});
+test("HQ edits a password inside profile and reloads the revision without dropping unsaved data",async()=>{
+ const {page,navigations}=pageFixture("pages/distributors/index.js","hq");
+ page.onLoad({view:"edit",staffId:"8"});await page.read();
+ const open=()=>page.navigate({currentTarget:{dataset:{view:"password"}}});
+ page.setData({name:"修改中"});open();assert.equal(navigations.length,0);assert.equal(page.data.name,"修改中");
+ page.setData({name:page.data.profile.name});open();assert.match(navigations[0],/view=password&staffId=8/);
+ page.setData({revision:"old"});await page.onShow();assert.equal(page.data.revision,"fixture-revision");
+});
+test("customer tabs keep messages and all three text fields independent; saves are serialized",async()=>{
+ const {page:p,calls}=pageFixture("pages/customer-detail/index.js","hq",async(action,payload)=>
+  action==="updateCustomerNotes"?{customer:{notes:payload.notes}}:{...payload});
+ const select=key=>p.selectSection({currentTarget:{dataset:{key}}});
+ const edit=value=>{p.startEditNotes();p.inputNotes({detail:{value}});};
+ p.setData({profile:{notes:"甲",carePlan:"乙",operationSteps:"丙"},canEditNotes:true,customerCode:"QA-C-1",messageText:"草稿"});
+ assert.deepEqual(p.data.customerTabs.map(t=>t.title),["客户主页","客户留言","客户备注","调理方案","操作流程"]);
+ for(const [key,expected] of [["notes","甲"],["carePlan","乙"],["operationSteps","丙"]]){
+  await select(key);assert.equal(p.data.originalNotes,expected);edit(" "+key+"\r\n新内容 ");
+  const saving=p.saveNotes();await Promise.all([select("home"),p.saveNotes(),saving]);assert.equal(p.data.section,key);
+  assert.equal(p.data.profile[key],key+"\n新内容");assert.equal(p.data.notesEditing,false);
+  assert.equal(calls.at(-1).payload[key==="notes"?"expectedNotes":"expected"],expected);
+ }
+ assert.deepEqual(calls.map(c=>c.action),["updateCustomerNotes","updateCustomerDocument","updateCustomerDocument"]);
+ await select("messages");assert.equal(p.data.messageText,"草稿");
+ await select("carePlan");edit("字".repeat(5001));await p.saveNotes();assert.equal(p.data.notesError,true);assert.equal(calls.length,3);
+ p.cancelEditNotes();assert.equal(p.data.notes,"carePlan\n新内容");
+});
+test("read-only customer profiles cannot edit the documents and a mismatched receipt preserves the draft",async()=>{
+ for(const role of ["distributor","teacher","hq"]){
+  const {page:p,calls}=pageFixture("pages/customer-detail/index.js",role,async()=>({customerCode:"QA-C-2",field:"carePlan",value:"新"}));
+  p.setData({profile:{carePlan:"原"},customerCode:"QA-C-1",canEditNotes:role==="hq"});
+  await p.selectSection({currentTarget:{dataset:{key:"carePlan"}}});p.startEditNotes();
+  if(role==="hq")p.inputNotes({detail:{value:"新"}});
+  await p.saveNotes();assert.equal(calls.length,role==="hq"?1:0);assert.equal(p.data.profile.carePlan,"原");
+  assert.equal(p.data.notesEditing,role==="hq");if(role==="hq"){assert.equal(p.data.notesError,true);assert.equal(p.data.notes,"新");}
+ }
 });

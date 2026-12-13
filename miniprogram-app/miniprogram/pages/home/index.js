@@ -157,6 +157,7 @@ function hqRangePayload(period, range) {
 
 Page({
   data: {
+    storeSection: "profile",
     reviewNoticeReady: false, reviewNoticeTotal: 0, reviewNoticeCounts: { purchase: 0, recharge: 0, refund: 0, verification: 0 },
     session: {}, roleTitle: "", roleSubtitle: "", loading: true, message: "", error: false, isTeamLeader:false,
     reportReader: false,
@@ -694,10 +695,11 @@ Page({
   toggleCoreMetricsMenu() { this.closeMenus({ coreMetricsMenuOpen: !this.data.coreMetricsMenuOpen }); },
   toggleManagementMenu() { this.closeMenus({ managementMenuOpen: !this.data.managementMenuOpen }); },
   toggleReviewMenu() { this.closeMenus({ reviewMenuOpen: !this.data.reviewMenuOpen }); },
-  jumpToSection(event) {
-    const selector = String(event.currentTarget.dataset.target || "");
-    if (!/^#[a-z][a-z0-9-]*$/i.test(selector)) return;
-    wx.pageScrollTo({ selector, duration: 220 });
+  selectStoreSection(event) {
+    const section = event.currentTarget.dataset.section;
+    if (["profile", "business", "customers"].includes(section) && this.data.storeSection !== section) {
+      this.setData({ storeSection: section });
+    }
   },
   chooseMoreRange(event) {
     const option = this.data.rangeMoreOptions[Number(event.detail.value)];

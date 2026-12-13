@@ -134,10 +134,11 @@ test("all three mini-program homes preserve business content in the refreshed br
     "the teacher logout action must remain compact and right aligned on iPad");
   assert.match(wxml, /<project-summary id="role-project-summary"[^>]*rows="\{\{summaryRows\}\}"[^>]*totals="\{\{totals\}\}"/,
     "teacher and store homes must use the shared project-summary component");
-  assert.match(wxml, /<view class="detail-anchor-nav"><view class="anchor-inner">/,
-    "the four store anchors must use a content-height view instead of a real-device default-height scroll-view");
-  assert.doesNotMatch(wxml, /<scroll-view class="detail-anchor-nav"/,
-    "the store anchor bar must not inherit WeChat scroll-view's device-only default height");
+  for (const layout of [wxml, storeDetailWxml]) {
+    assert.doesNotMatch(layout,/detail-anchor-nav/);
+    assert.equal((layout.match(/bindtap="selectStoreSection"/g)||[]).length,3);
+    assert.match(layout,/store-page-tabs[^]*?>门店信息<[^]*?>业务汇总<[^]*?>客户名单</);
+  }
   assert.match(read("miniprogram-app", "miniprogram", "components", "hq-business-dashboard", "index.wxml"), /<project-summary[^>]*rows="\{\{summaryRows\}\}"/,
     "HQ summary delegates geometry to the measured native component");
   const summaryComponent = read("miniprogram-app", "miniprogram", "components", "project-summary", "index.js");
@@ -174,9 +175,8 @@ test("all three mini-program homes preserve business content in the refreshed br
   assert.doesNotMatch(wxss, /\.range-presets\s*\{[^}]*background:\s*#edf2f8/s);
   assert.match(wxss, /\.summary-table, \.record-table, \.customer-table\s*\{[^}]*width:\s*auto;[^}]*min-width:\s*100%;[^}]*display:\s*inline-table;[^}]*table-layout:\s*auto;/s,
     "home tables must derive each column from the longest visible header or value");
-  assert.match(wxss, /\.detail-anchor-nav\s*\{[^}]*height:\s*84rpx;[^}]*overflow:\s*hidden/s);
-  assert.match(wxss, /\.anchor-inner\s*\{[^}]*width:\s*100%;[^}]*grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/s);
-  assert.match(wxss, /\.anchor-inner text\s*\{[^}]*align-items:\s*center;[^}]*justify-content:\s*center;[^}]*font-size:\s*24rpx/s);
+  assert.match(wxss, /\.store-page-tabs\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/s);
+  assert.doesNotMatch(wxss, /\.anchor-inner|\.detail-anchor-nav/);
   assert.match(wxss, /\.summary-scroll\s*\{[^}]*box-sizing:\s*border-box/s);
   assert.match(js, /function businessRecordsView\(items, type\)[\s\S]*businessViewportHeight:\s*64 \+ \(visibleRows \? visibleRows \* 72 : 104\)[\s\S]*businessScrollable:\s*businessRecords\.length > 10/,
     "business detail must grow for one to ten full rows without vertical table scrolling");

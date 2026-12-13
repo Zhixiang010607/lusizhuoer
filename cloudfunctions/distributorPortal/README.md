@@ -1,8 +1,18 @@
+# distributorPortal v2 客户资料五页
+
+当前版本：`v2`，交付包 `distributorPortal-v2.zip`。先经完整备份执行 SQL 112，再核对两列及原备注，部署 faceRecognition v154 和 distributorPortal v2，核对 health 与下载文件后上传小程序 0.3.93。其余函数版本见 docs/releases/current-cloud-versions.json。
+
+客户主页新增独立的 carePlan 和 operationSteps。品牌商始终限名下门店只读。原备注接口和留言保持兼容。
+
+getStoreSubaccountRoster 仅限当前归属门店，单次读取活跃和封存两组子账号，分别分页。只展示姓名、手机尾号与状态，不提供账号写操作。
+
+## 历史记录
+
 2026-12-12 最新候选联动：faceRecognition v153与小程序0.3.90新增任意两字母设备编号兼容，先备份门禁执行并验收SQL110，再只部署faceRecognition v153及上传客户端。本函数运行代码／版本保持，不重传；下方旧矩阵是历史记录。
 
 # 经销商只读查询
 
-当前版本：`v1`；交付包 `distributorPortal-v1.zip`；package `1.0.0`。
+历史版本：`v1`；交付包 `distributorPortal-v1.zip`；package `1.0.0`。
 
 此函数只提供经销商名下门店的查询、统计、详情、照片及导出读取。原正常／体验／补录核销、人脸、BLE、扣次、工单写入和审核函数完全保留。证据原图读取沿用 `VIEW_ORIGINAL` 审计，唯一附带写入是该访问日志；没有业务写入接口。
 

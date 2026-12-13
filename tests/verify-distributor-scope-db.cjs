@@ -18,6 +18,8 @@ async function main(){
   pool=new Pool({...options,database:name,max:32});
   const source=read("tests/verify-business-statistics-db.cjs"),start=source.indexOf("await db.exec(`")+15,end=source.indexOf("`);",start);
   await db.query(source.slice(start,end));
+  await db.query(read("database/cloudbase-console/112-01-customer-documents.sql"));
+  await db.query("UPDATE customers SET care_plan='计划甲',operation_steps='流程乙',notes='备注丙' WHERE id=1");
   await db.query(`DELETE FROM staff_accounts WHERE role_code='operation';
    ALTER TABLE staff_accounts ADD CONSTRAINT staff_accounts_role_code_check CHECK(role_code IN('hq','teacher','store'));
    ALTER TABLE staff_accounts ADD COLUMN staff_name text NOT NULL DEFAULT '合成账号',ADD COLUMN password_initialized_at timestamptz,ADD COLUMN password_changed_at timestamptz,ADD COLUMN password_change_required boolean DEFAULT false,ADD COLUMN updated_at timestamptz DEFAULT now();
@@ -26,6 +28,7 @@ async function main(){
    CREATE TABLE credential_events(id bigserial PRIMARY KEY,target_staff_account_id bigint,actor_staff_account_id bigint,event_type text);
    CREATE TABLE store_profile_changes(after_profile jsonb,state text);
    CREATE TABLE teacher_profile_changes(after_profile jsonb,state text);
+   CREATE TABLE store_subaccounts(store_id bigint,staff_account_id bigint PRIMARY KEY);
    CREATE TABLE store_subaccount_operations(kind text,fields jsonb,state text);
    CREATE TABLE store_subaccount_profile_changes(kind text,after_profile jsonb,state text);
   `);
@@ -41,6 +44,30 @@ async function main(){
   for(const key of ['assignments_ready','profiles_ready','requests_ready','scope_history_index_ready','distributor_code_sequence_ready','scope_ready','management_ready','evidence_audit_ready'])eq(handoff.rows[0][key],true);
   for(const key of ['duplicate_store_owners','invalid_distributor_owners','exposed_client_table_grants','exposed_client_function_grants'])eq(handoff.rows[0][key],'0');
   const sqlText=v=>"'"+String(v??"").replace(/'/g,"''")+"'",fail=(message,code)=>{throw Object.assign(new Error(message),{code});};
+  // Exercise the real per-field compare-and-set against independent PostgreSQL connections.
+  const faceCode=read("cloudfunctions/faceRecognition/index.js");
+  const part=(from,to)=>faceCode.slice(faceCode.indexOf(from),faceCode.indexOf(to,faceCode.indexOf(from)));
+  const documentWriter=caller=>vm.runInNewContext(
+   part("function customerProfileScope(","function customerStatusScope(")+
+   part("async function updateCustomerDocument(","async function executeCustomerMessageSql(")+"\nupdateCustomerDocument",
+   {fail,sqlText,activeCustomerProfileCaller:async()=>caller,executeSql:async sql=>(await pool.query(sql)).rows});
+  const write=documentWriter({role:"store",storeId:2});
+  const plan={customerCode:"QA-C-2",field:"carePlan",expected:"",value:"计划"};
+  await assert.rejects(documentWriter({role:"store",storeId:1})(plan),{code:"CUSTOMER_DOCUMENT_CONFLICT"});
+  await assert.rejects(write({...plan,field:"notes"}),{code:"CUSTOMER_DOCUMENT_INVALID"});
+  await assert.rejects(write({...plan,value:"字".repeat(5001)}),{code:"CUSTOMER_DOCUMENT_INVALID"});
+  const updated=await Promise.allSettled([
+   ...Array.from({length:8},(_,i)=>write({...plan,value:"计划"+i})),
+   write({...plan,field:"operationSteps",value:"步骤'一\r\n二"})
+  ]);
+  eq(updated.slice(0,8).filter(r=>r.status==="fulfilled").length,1);
+  eq(updated.filter(r=>r.reason?.code==="CUSTOMER_DOCUMENT_CONFLICT").length,7);
+  eq(updated[8].value.value,"步骤'一\n二");
+  const winner=updated.find(r=>r.status==="fulfilled").value.value;
+  eq((await db.query("SELECT notes,care_plan,operation_steps FROM customers WHERE id=2")).rows,
+     [{notes:"",care_plan:winner,operation_steps:"步骤'一\n二"}]);
+  await write({...plan,expected:winner,value:""});
+  await write({...plan,field:"operationSteps",expected:"步骤'一\n二",value:""});
   const users=new Map([['qa-hq',{Uid:'qa-hq',Phone:'13900000001',Name:'staff_13900000001',UserStatus:'ACTIVE'}]]);let authWrites=0,authMode="";
   const service=require("../cloudfunctions/staffAccount/distributor-accounts").createDistributorAccounts({executeSql:async sql=>(await db.query(sql)).rows,sqlText,numericId:v=>{assert.match(String(v),/^[1-9]\d*$/);return String(v);},validatePassword:v=>{assert.match(v,/^[A-Za-z0-9]/);return v;},manager:()=>({user:{
    async describeUserList({phone,name,uidList}){return{Data:{UserList:[...users.values()].filter(u=>uidList?uidList.includes(u.Uid):phone?u.Phone===phone.replace(/^\+86/,''):u.Name===name)}};},
@@ -95,6 +122,20 @@ async function main(){
   vm.runInNewContext(read('cloudfunctions/distributorPortal/index.js').replace('}catch(error){return{ok:false','}catch(error){capture(error);return{ok:false'),sandbox);
   const portal=async(action,event={})=>{visitedActions.add(action);lastSqlError=null;const result=await exports.main({action,...event});if(result.code==='READ_FAILED')throw Error(lastSqlError||JSON.stringify(result));return result;};
   eq((await portal('listStores')).stores.map(s=>String(s.id)),['1']);
+  await db.query(`INSERT INTO staff_accounts(id,auth_uid,role_code,staff_name,phone,account_status)
+   SELECT 8000+i,'qa-sub-'||i,'store','合成子账号'||i,'1390000'||lpad(i::text,4,'0'),CASE WHEN i=12 THEN 'ARCHIVED' ELSE 'ACTIVE' END FROM generate_series(1,12) i;
+   INSERT INTO store_subaccounts(store_id,staff_account_id) SELECT 1,8000+i FROM generate_series(1,12) i;`);
+  const roster=await portal('getStoreSubaccountRoster',{storeId:'1',activePage:2});
+  eq(roster.readOnly,true);eq(roster.groups[0].total,11);eq(roster.groups[0].page,2);
+  eq(roster.groups[0].rows.length,1);eq(roster.groups[0].rows[0].phone,'尾号 0011');
+  eq(roster.groups[1].total,1);eq(roster.groups[1].rows[0].name,'合成子账号12');
+  eq(JSON.stringify(roster).includes('1390000'),false);
+  eq((await portal('getStoreSubaccountRoster',{storeId:'2'})).code,'FORBIDDEN');
+  eq((await portal('getStoreSubaccountRoster',{storeId:'1',archivedPage:0})).code,'BAD_REQUEST');
+  eq((await portal('getStoreSubaccountRoster',{})).code,'BAD_REQUEST');
+  for(const action of ['createStoreSubaccount','setStoreSubaccountStatus','recoverStoreSubaccountOperation','saveStoreSubaccountProfile'])eq((await portal(action,{storeId:'1'})).code,'FORBIDDEN');
+  await db.query('DELETE FROM store_subaccounts;DELETE FROM staff_accounts WHERE id BETWEEN 8001 AND 8012');
+  eq((await portal('getStoreSubaccountRoster',{storeId:'1'})).groups[0].total,0);
   eq((await portal('getStoreDashboard',{storeId:1})).store.store_name,'合成门店一');
   eq((await portal('getStoreDashboard',{storeId:2})).code,'FORBIDDEN');
   eq((await portal('getCustomerPhotoUrl',{customerCode:'QA-C-1'})).code,'CUSTOMER_PHOTO_MISSING');
@@ -126,6 +167,10 @@ async function main(){
   eq((await portal('getHqDashboard',{mode:'overview',allTime:true})).totals.verification,3);
   eq((await portal('getHqDashboard',{mode:'product-summary',allTime:true,pageNumber:1,pageSize:10})).productSummary.rows.reduce((n,r)=>n+r.verification,0),3);
   eq((await portal('getHqDashboard',{mode:'ranking',dimension:'store',allTime:true,pageNumber:1,pageSize:10})).ranking.rows.map(r=>r.entityName),['合成门店一']);
+  const docs=await portal('getCustomerProfile',{customerCode:'QA-C-1'});
+  eq([docs.customer.notes,docs.customer.carePlan,docs.customer.operationSteps],['备注丙','计划甲','流程乙']);
+  eq(docs.permissions.canEditNotes,false);eq(docs.permissions.canSendMessages,false);
+  eq((await portal('updateCustomerDocument',{customerCode:'QA-C-1',field:'carePlan',value:'x',expected:'计划甲'})).code,'FORBIDDEN');
   eq((await portal('getCustomerProfile',{customerCode:'QA-C-1'})).permissions.canUpdatePhoto,false);
   eq((await portal('getCustomerProfile',{customerCode:'QA-C-2'})).code,'CUSTOMER_NOT_FOUND');
   for(const action of ['queryInactiveVerificationCustomers','queryLowBalanceCustomers','getStoreBusinessAnalytics','listCustomerMessages','listRetailProductPurchaseReviews','getRatingAnalysisOptions','queryRatingAnalysis']){
@@ -222,6 +267,7 @@ async function main(){
   const beforeRevoke=await call('getDistributorAccount',{staffId:first.staffId});
   intercept=()=>call('saveDistributorStores',{clientRequestId:'midflight_scope_change',staffId:first.staffId,revision:beforeRevoke.revision,storeIds:[]});
   eq((await portal('listStores')).code,'SCOPE_CHANGED');
+  eq((await portal('getStoreSubaccountRoster',{storeId:1})).code,'FORBIDDEN');
   const revoked=await call('getDistributorAccount',{staffId:first.staffId});
   eq((await call('saveDistributorStores',{clientRequestId:'restore_after_midflight',staffId:first.staffId,revision:revoked.revision,storeIds:['1']})).completed,true);
   // Detect scope expansion followed by restoration during one request (ABA).

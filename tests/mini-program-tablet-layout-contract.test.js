@@ -277,8 +277,8 @@ test("store and teacher customer/order details use compact adaptive tablet works
   assert.match(customerWxml, /class="retail-summary-scroll" data-visible-rows="\{\{retailProductSummary\.length > 5 \? 5 : retailProductSummary\.length\}\}"/);
   assert.match(customerWxml, /class="table-scroll record-scroll"[^\n]*data-visible-rows="\{\{visibleHistory\.length\}\}"/);
   assert.doesNotMatch(customerWxml.match(/<scroll-view[^\n]*record-scroll[^\n]*/)?.[0] || "", /scroll-y=/);
-  assert.match(customerWxss, /@media \(min-width: 700px\)[\s\S]*?\.customer-communication-grid, \.customer-summary-grid \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/s);
-  assert.match(customerWxss, /\.customer-communication-grid > \.card, \.customer-summary-grid > \.card \{ min-width: 0; height: 100%; margin: 0; \}/,
+  assert.match(customerWxss, /@media \(min-width: 700px\)[\s\S]*?\.customer-summary-grid \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/s);
+  assert.match(customerWxss, /\.customer-summary-grid > \.card \{ min-width: 0; height: 100%; margin: 0; \}/,
     "paired customer cards must be allowed to shrink inside either tablet column");
   assert.match(customerWxss, /@media \(min-width: 700px\)[\s\S]*?\.balance-table, \.retail-summary-table, \.record-table \{ width: auto; min-width: 100%; \}/s,
     "customer tables should size tablet columns from their content");
@@ -288,10 +288,9 @@ test("store and teacher customer/order details use compact adaptive tablet works
     "customer history rows must use the intrinsic table layout");
   assert.match(customerWxss, /\.balance-table-row text, \.retail-summary-row text, \.record-row text\s*\{[^}]*height:\s*52px;[^}]*padding:\s*8px 12px;[^}]*font-size:\s*14px;/s,
     "customer tablet cells should use the same compact typography");
-  assert.match(customerWxss, /\.customer-communication-grid > \.notes-card \{ display: flex; flex-direction: column; \}/,
-    "the tablet note card must expose a vertical fill context beside the taller message card");
-  assert.match(customerWxss, /\.customer-communication-grid > \.notes-card \.notes-read,[\s\S]*?\.customer-communication-grid > \.notes-card \.notes-input \{ height: auto; min-height: 178px; flex: 1; \}/,
-    "read and edit note borders should both fill the remaining paired-card height");
+  assert.match(customerWxss, /\.customer-communication-grid > \.card \{ display: flex; flex-direction: column;/);
+  assert.match(customerWxss, /@media \(min-width: 700px\)[^]*?\.customer-communication-grid \{ height: calc\(100vh - 128px/);
+  assert.match(customerWxss, /\.customer-communication-grid \.notes-input, \.customer-communication-grid \.message-list \{[^}]*flex: 1/);
   assert.match(customerWxss, /\.record-scroll\[data-visible-rows="5"\] \{ height: 308px; \}/);
   assert.match(orderWxml, /class="order-secondary-grid"/);
   assert.match(orderWxss, /@media \(min-width: 700px\)[\s\S]*?\.order-hero \{[^}]*grid-template-columns: minmax\(0, 1fr\) auto;/s,

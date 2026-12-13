@@ -167,7 +167,7 @@
   {
     "source": "cloudfunctions/faceRecognition/index.js",
     "function": "getCustomerProfile",
-    "sha256": "37f3b1d63d11621bcc596cd560b2ea868ec72a1e22e95557ad138c83649c4928"
+    "sha256": "303c803e90a294ecb26a018100dcc364f660f69b7e0b4a7bc85f8aaf33b46dda"
   },
   {
     "source": "cloudfunctions/faceRecognition/index.js",

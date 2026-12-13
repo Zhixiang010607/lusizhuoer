@@ -53,12 +53,19 @@ function emptyBusinessPage() { return pageView({}); }
 
 Page({
   data: {
+    storeSection: "profile",
     storeRef: "", storeId: "", account: null, store: null, storeHero: {}, profileFacts: [], loading: true, statusLoading: false,
     message: "", error: false, rangePreset: "TODAY", rangeOptions: dashboard.RANGE_OPTIONS,
     rangeMoreOptions: dashboard.RANGE_OPTIONS.slice(3), rangeMoreIndex: 0, rangeMoreLabel: "更多", rangeStart: "", rangeEnd: "", customRangeVisible: false,
     summaryRows: [], totals: { ...dashboard.EMPTY_TOTALS }, businessType: "VERIFICATION", businessTabs: dashboard.tabs({}, "VERIFICATION"),
     ...businessRecordsView([], "VERIFICATION"), businessPage: pageView({}), businessPageInput: "1", businessLoading: false,
     activeCustomers: customerView(dashboard.customerGroup()), archivedCustomers: customerView(dashboard.customerGroup()), customerStatus: "ACTIVE"
+  },
+  selectStoreSection(event) {
+    const section = event.currentTarget.dataset.section;
+    if (["profile", "business", "customers"].includes(section) && this.data.storeSection !== section) {
+      this.setData({ storeSection: section });
+    }
   },
   onLoad(options) {
     const session = requireSession(["hq", "distributor"]);

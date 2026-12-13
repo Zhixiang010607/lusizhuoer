@@ -193,7 +193,7 @@ function loadHome(waitForStartupSession, requireSession) {
   return { page: pageInstance(definition), scrolls };
 }
 
-test("home waits for startup validation and store section links perform real page scrolling", async () => {
+test("home waits for startup validation and store sections switch locally without scrolling or resetting filters", async () => {
   const validation = deferred();
   let guardCalls = 0;
   const { page, scrolls } = loadHome(
@@ -207,16 +207,19 @@ test("home waits for startup validation and store section links perform real pag
   await showing;
   assert.equal(guardCalls, 1);
 
-  page.jumpToSection({ currentTarget: { dataset: { target: "#business-records" } } });
-  assert.deepEqual(JSON.parse(JSON.stringify(scrolls)), [{ selector: "#business-records", duration: 220 }]);
-  page.jumpToSection({ currentTarget: { dataset: { target: "not-a-selector" } } });
-  assert.equal(scrolls.length, 1, "only declared page selectors may be scrolled to");
-
-  const wxml = read("pages", "home", "index.wxml");
-  for (const id of ["business-summary", "business-records", "store-customers"]) {
-    assert.match(wxml, new RegExp(`id="${id}"`));
-    assert.match(wxml, new RegExp(`data-target="#${id}"[^>]*bindtap="jumpToSection"`));
+  assert.equal(page.data.storeSection,"profile");
+  page.setData({rangePreset:"MONTH",customerStatus:"ARCHIVED"});
+  for (const section of ["business","customers","profile"]) {
+    page.selectStoreSection({currentTarget:{dataset:{section}}});
+    assert.equal(page.data.storeSection,section);
   }
+  page.selectStoreSection({currentTarget:{dataset:{section:"other"}}});
+  assert.equal(page.data.storeSection,"profile");
+  assert.equal(page.data.rangePreset,"MONTH");
+  assert.equal(page.data.customerStatus,"ARCHIVED");
+  assert.equal(scrolls.length,0);
+  const wxml = read("pages", "home", "index.wxml");
+  for (const id of ["business-summary", "business-records", "store-customers"]) assert.match(wxml, new RegExp(`id="${id}"`));
   const wxss = read("pages", "home", "index.wxss");
   assert.match(wxss, /\.summary-table, \.record-table, \.customer-table \{ width: auto; min-width: 100%; display: inline-table; table-layout: auto;/,
     "home tables must fit the viewport first and expand only for real content");

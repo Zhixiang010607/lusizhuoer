@@ -18,7 +18,7 @@ Page({
  data:{session:{},view:"directory",title:"区域管理",staffId:"",loading:true,saving:false,message:"",error:false,
   directoryTab:"all",nameQuery:"",phoneQuery:"",searched:false,accounts:[],stores:[],groups:[],profile:null,revision:"",
   name:"",contactName:"",phone:"",password:"",passwordAgain:"",showPassword:false,
-  draftIds:[],storeOptions:[],chooserVisible:true,pending:null},
+  candidateId:"",candidate:null,storeOptions:[],chooserVisible:true,pending:null},
  onLoad(options={}){
   const view=VIEWS.has(options.view)?options.view:"directory";
   const session=requireSession(view==="stores"?["distributor"]:["hq"]);if(!session)return;
@@ -36,6 +36,7 @@ Page({
  setPending(value){if(value)wx.setStorageSync(this.pendingKey(),value);else wx.removeStorageSync(this.pendingKey());this.setData({pending:value});},
  async read(){
   if(!this._alive||this.data.saving)return;
+  if(this.data.view==="assign")this.setData({profile:null,candidate:null,candidateId:"",groups:[],storeOptions:[]});
   const epoch=this._epoch=Number(this._epoch||0)+1;this.setData({loading:true,message:"",error:false});
   try{
    const {view,staffId}=this.data;
@@ -50,7 +51,7 @@ Page({
     if(!this._alive||epoch!==this._epoch)return;
     for(const r of results)if(r.status==="rejected")throw r.reason;
     const account=results[0].value,profile=account.profile,stores=(results[1].value.rows||[]).map(storeRow);
-    this.setData({profile,revision:account.revision,name:profile.name,contactName:profile.contactName,phone:profile.phone,stores,draftIds:[...profile.storeIds]});
+    this.setData({profile,revision:account.revision,name:profile.name,contactName:profile.contactName,phone:profile.phone,stores,candidateId:"",candidate:null});
     if(account.pending){this.setData({pending:{...account.pending,owned:account.pending.owned===true}});}
     else this.setPending(null);
    }
@@ -65,9 +66,9 @@ Page({
    rows=this.data.directoryTab==="query"&&!this.data.searched?[]:this.data.accounts;
    if(this.data.directoryTab==="query")rows=rows.filter(a=>(!this.data.nameQuery||a.name.includes(this.data.nameQuery.trim()))&&(!this.data.phoneQuery||a.phone.includes(this.data.phoneQuery.trim())));
   }else if(view==="stores")rows=this.data.stores;
-  else{const ids=new Set(view==="assign"?this.data.draftIds:this.data.profile?.storeIds||[]);rows=this.data.stores.filter(s=>ids.has(s.id));}
-  const groups=["ACTIVE","ARCHIVED"].map(status=>({key:status,label:view==="directory"?(status==="ACTIVE"?"活跃品牌商":"封存品牌商"):(view==="assign"?"已选":"")+(status==="ACTIVE"?"活跃门店":"封存门店"),...rowsView(rows.filter(r=>r.status===status),this._pages?.[status]||1)}));
-  const ids=new Set(this.data.draftIds),storeOptions=this.data.stores.filter(s=>(!s.owner||s.owner===this.data.staffId)&&!ids.has(s.id)).map(s=>({id:s.id,name:s.name}));
+  else{const ids=new Set(this.data.profile?.storeIds||[]);rows=this.data.stores.filter(s=>ids.has(s.id));}
+  const groups=["ACTIVE","ARCHIVED"].map(status=>({key:status,label:view==="directory"?(status==="ACTIVE"?"活跃品牌商":"封存品牌商"):(view==="assign"?"已分配":"")+(status==="ACTIVE"?"活跃门店":"封存门店"),...rowsView(rows.filter(r=>r.status===status),this._pages?.[status]||1)}));
+  const ids=new Set(this.data.profile?.storeIds||[]),storeOptions=this.data.stores.filter(s=>(!s.owner||s.owner===this.data.staffId)&&!ids.has(s.id)).map(s=>({id:s.id,name:s.name}));
   this.setData({groups,storeOptions});
  },
  input(event){const key=event.currentTarget.dataset.key;if(["name","contactName","phone","password","passwordAgain","nameQuery","phoneQuery"].includes(key))this.setData({[key]:event.detail.value});},
@@ -76,19 +77,49 @@ Page({
  changePage(event){const key=event.currentTarget.dataset.key,group=this.data.groups.find(g=>g.key===key),next=Number(event.currentTarget.dataset.page);if(group&&Number.isInteger(next)&&next>=1&&next<=group.pages){this._pages[key]=next;this.rebuild();}},
  inputPage(event){const key=event.currentTarget.dataset.key;this.setData({groups:this.data.groups.map(g=>g.key===key?{...g,input:event.detail.value}:g)});},
  jump(event){const key=event.currentTarget.dataset.key,g=this.data.groups.find(g=>g.key===key);if(!g||!/^\d+$/.test(g.input)||Number(g.input)<1||Number(g.input)>g.pages){this.setData({message:"请输入有效页码",error:true});return;}this.changePage({currentTarget:{dataset:{key,page:Number(g.input)}}});},
- addStore(event){
-  if(this.data.pending||this.data.saving)return;
-  const chosen=this.data.storeOptions[Number(event.detail.value)-1];if(!chosen||this.data.draftIds.includes(chosen.id))return;
-  this.setData({draftIds:[...this.data.draftIds,chosen.id],chooserVisible:false});this.rebuild();
-  wx.nextTick(()=>{if(this._alive)this.setData({chooserVisible:true});});
+ chooseStore(event){
+  if(!this.canAssign())return;
+  const option=this.data.storeOptions[Number(event.detail.value)-1];
+  const candidate=this.data.stores.find(s=>s.id===option?.id)||null;
+  this.setData({candidateId:candidate?.id||"",candidate,message:"",error:false});
  },
- removeStore(event){if(this.data.pending||this.data.saving)return;this.setData({draftIds:this.data.draftIds.filter(id=>id!==event.currentTarget.dataset.id)});this.rebuild();},
- openAccount(event){const id=event.currentTarget.dataset.id;if(this.data.session.role==="hq"&&id)wx.navigateTo({url:`/pages/distributors/overview?distributorId=${encodeURIComponent(id)}`});},
+ canAssign(){
+  const {session,view,profile,loading,saving,pending,revision}=this.data;
+  return this._alive&&session.role==="hq"&&view==="assign"&&profile&&revision&&!loading&&!saving&&!pending;
+ },
+ confirmStore(){
+  if(!this.canAssign())return;
+  const {candidateId,staffId,storeOptions,revision,profile}=this.data;
+  if(!candidateId||!storeOptions.some(s=>s.id===candidateId)||profile.storeIds.includes(candidateId))return;
+  return this.submit("saveDistributorStores",{staffId,revision,storeIds:[...profile.storeIds,candidateId]});
+ },
+ async removeStore(event){
+  if(!this.canAssign()||this._confirmingRemoval)return;
+  if(this.data.candidateId){wx.showToast({title:"请先确认或清空待分配门店",icon:"none"});return;}
+  const {staffId,profile,revision,stores}=this.data,id=event.currentTarget.dataset.id;
+  const store=stores.find(s=>s.id===id);
+  if(!store||!profile.storeIds.includes(id))return;
+  this._confirmingRemoval=true;
+  try{
+   if(!await this.confirm(`确认从${profile.name}名下移除${store.name}？`))return;
+   if(!this.canAssign()||this.data.revision!==revision||this.data.candidateId)return;
+   return this.submit("saveDistributorStores",{staffId,revision,storeIds:profile.storeIds.filter(v=>v!==id)});
+  }finally{this._confirmingRemoval=false;}
+ },
+ openAccount(event){const id=event.currentTarget.dataset.id;if(this.data.session.role==="hq"&&id)wx.navigateTo({url:`/pages/distributors/index?view=detail&staffId=${encodeURIComponent(id)}`});},
  openStore(event){const id=event.currentTarget.dataset.id;if(this.data.stores.some(s=>s.id===id))wx.navigateTo({url:`/pages/store-detail/index?storeRef=${encodeURIComponent(id)}`});},
  navigate(event){
   const view=event.currentTarget.dataset.view;
   if(!VIEWS.has(view)||this.data.session.role!=="hq")return;
-  if(this.data.view==="detail"&&view==="edit")this._refreshAfterEdit=true;
+  if(view==="password"){
+   const {profile,loading,saving,pending}=this.data;
+   if(this.data.view!=="edit"||!profile||loading||saving||pending)return;
+   if(["name","contactName","phone"].some(key=>this.data[key]!==profile[key])){
+    this.setData({message:"请先保存已修改的资料，再修改密码",error:true});return;
+   }
+   this._refreshAfterEdit=true;
+  }
+  if(this.data.view==="detail"&&["edit","assign"].includes(view))this._refreshAfterEdit=true;
   wx.navigateTo({url:`/pages/distributors/index?view=${view}&staffId=${encodeURIComponent(this.data.staffId)}`});
  },
  overview(){if(this.data.session.role==="hq"&&this.data.staffId)wx.navigateTo({url:`/pages/distributors/overview?distributorId=${encodeURIComponent(this.data.staffId)}`});},
@@ -113,9 +144,6 @@ Page({
    const error=passwordError(this.data.password);if(error||this.data.password!==this.data.passwordAgain){this.setData({message:error||"两次密码不一致",error:true});return;}
    if(!await this.confirm("确认修改品牌商登录密码？"))return;
    action="resetDistributorPassword";fields.newPassword=this.data.password;
-  }else if(view==="assign"){
-   if(!await this.confirm(`确认保存所选 ${this.data.draftIds.length} 家门店？`))return;
-   action="saveDistributorStores";fields.storeIds=this.data.draftIds;
   }else return;
   return this.submit(action,fields);
  },
@@ -142,7 +170,15 @@ Page({
  },
  async result(result){
   if(!this._alive)return;
-  if(result.completed){this.setPending(null);if(result.profile)this.setData({profile:result.profile,revision:result.revision,staffId:result.staffId||this.data.staffId,draftIds:[...result.profile.storeIds]});
+  if(result.completed){
+   if(this.data.view==="assign"){
+    if(!Array.isArray(result.profile?.storeIds)||!result.revision){
+     this.setData({message:"请刷新核对门店分配结果",error:true});return;
+    }
+    this._pages={};this.setData({chooserVisible:false});
+    wx.nextTick(()=>{if(this._alive)this.setData({chooserVisible:true});});
+   }
+   this.setPending(null);if(result.profile)this.setData({profile:result.profile,revision:result.revision,staffId:result.staffId||this.data.staffId,candidateId:"",candidate:null});
    if(this.data.view==="create"){wx.redirectTo({url:`/pages/distributors/index?view=detail&staffId=${encodeURIComponent(result.staffId)}`});return;}
    if(this.data.view==="edit")this.setData({name:result.profile.name,contactName:result.profile.contactName,phone:result.profile.phone});
    this.rebuild();this.setData({message:"已保存",error:false});
