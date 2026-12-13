@@ -126,6 +126,11 @@ async function main(){const {PGlite}=require(path.resolve(process.argv[2]));cons
  const devices = accounts.map(storeDevice);
  for (const device of devices) assert.equal((await device.password()).storeId, '10');
  await persistStoreStatus(10, 'ARCHIVED');
+ // Disabling store access by itself does not detach a phone.
+ await assert.rejects(call('createStoreSubaccount',{
+  storeId:20, name:'原店员工', phone:accounts.find(a=>!a.is_primary).phone,
+  initialPassword:'Bb2!fixture',clientRequestId:'still_bound_archived_store'
+ }, hq),/占用/);checks++;
  for (const [index, device] of devices.entries()) {
   const account = accounts[index];
   const code = account.is_primary ? 'ARCHIVED_ACCOUNT' : 'ARCHIVED_STORE';
@@ -217,7 +222,33 @@ const written=authWrites;pending=await call('recoverStoreSubaccountOperation',{c
  await assert.rejects(cc('saveStoreSubaccountProfile',{...childInput(cp,'13900000001'),clientRequestId:'child_hq_phone_fixture'}),/占用/);checks++;
  await assert.rejects(cc('saveStoreSubaccountProfile',{...childInput(cp,'13900001999'),clientRequestId:'child_blocked_phone_fixture'}),/占用/);assert.equal(authWrites,childWrites);checks++;
  await assert.rejects(cc('saveStoreSubaccountProfile',{...childInput(cp,'13900003901'),confirmPhoneChange:false,clientRequestId:'child_confirm_fixture'}),/确认换号/);checks++;
+ // Reuse the original phone at another store after a verified profile change.
+ const openAtB = clientRequestId => call('createStoreSubaccount', {
+  storeId:20, name:cp.profile.name, phone:originalChild.phone, initialPassword:'Bb2!fixture', clientRequestId
+ }, {uid:'other-main',profile:{role:'store'}});
+ const oldOrder = await one("INSERT INTO verification_records(store_id,submitted_by_account_id,verification_type) VALUES(10,$1,'NORMAL') RETURNING id",[cs]);
+ await assert.rejects(openAtB('original_phone_still_bound'), /占用/);
+ assert.equal(authWrites,childWrites);checks++;
  mode='after';cr=await cc('saveStoreSubaccountProfile',{...childInput(cp,'13900003901'),clientRequestId:'child_phone_fixture'});mode='';assert.equal(cr.completed,true);assert.equal(cr.profile.phone,'13900003901');assert.equal(cr.profile.authUid,originalChild.authUid);assert.equal(cr.profile.staffId,originalChild.staffId);assert.equal(cr.profile.storeId,originalChild.storeId);assert.equal(cr.profile.status,originalChild.status);assert.equal(users.get(cu).Password,originalPassword);checks++;
+ assert.equal((await openAtB('released_phone_new_store')).completed,true);checks++;
+ const newStaff = await one("SELECT id FROM staff_accounts WHERE phone=$1",[originalChild.phone]);
+ const newUid = await one("SELECT auth_uid FROM staff_accounts WHERE id=$1",[newStaff]);
+ assert.notEqual(String(newStaff),cs);assert.notEqual(newUid,cu);
+ assert.equal(users.get(newUid).Phone,originalChild.phone);
+ assert.equal(users.get(newUid).Password,'Bb2!fixture');checks++;
+ assert.equal(String((await findStaffProfile(newUid)).storeId),'20');
+ await db.query("SELECT set_config('fixture.staff',$1,false)",[String(newStaff)]);
+ assert.equal(await one("SELECT has_store_scope(20)"),true);
+ assert.equal(await one("SELECT coalesce(has_store_scope(10),false)"),false);checks++;
+ assert.equal(await one("SELECT count(*)::int FROM verification_records v JOIN staff_accounts a ON a.id=v.submitted_by_account_id WHERE v.id=$1 AND v.store_id=10 AND a.id=$2 AND a.auth_uid=$3",[oldOrder,cs,cu]),1);checks++;
+ await assert.rejects(openAtB('released_phone_already_used'), /占用/);checks++;
+ await persistStoreStatus(10, 'ARCHIVED');
+ await assert.rejects(findStaffProfile(cu), {code:'ARCHIVED_STORE'});
+ const deviceB = storeDevice({auth_uid:newUid,phone:originalChild.phone});
+ assert.equal((await deviceB.phone()).storeId,'20');checks++;
+ await persistStoreStatus(10, 'ACTIVE');
+ assert.equal((await deviceB.restore()).storeId,'20');
+ assert.equal(await one('SELECT auth_uid FROM staff_accounts WHERE phone=$1',[originalChild.phone]),newUid);checks++;
  const onceChild=authWrites;assert.equal((await cc('recoverStoreSubaccountProfileChange',{clientRequestId:'child_phone_fixture'})).completed,true);assert.equal(authWrites,onceChild);checks++;
  cp=await cc('getStoreSubaccountEditableProfile');mode='before';cr=await cc('saveStoreSubaccountProfile',{...childInput(cp,'13900003902'),clientRequestId:'child_pending_fixture'});mode='';assert.equal(cr.pendingResult,true);const pendingChildWrites=authWrites;
  assert.equal((await cc('recoverStoreSubaccountProfileChange',{clientRequestId:'child_pending_fixture'})).pendingResult,true);assert.equal(authWrites,pendingChildWrites);checks++;
