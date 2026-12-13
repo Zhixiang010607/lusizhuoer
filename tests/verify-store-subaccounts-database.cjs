@@ -37,6 +37,13 @@ async function main(){const {PGlite}=require(path.resolve(process.argv[2]));cons
  const childPolicy=r('database/migrations/113_brand_store_subaccounts.sql');
  assert.equal(childPolicy,r('database/cloudbase-console/113-01-brand-store-subaccounts.sql'));
  await db.exec(childPolicy);
+ const storeAccess=r('database/migrations/114_hq_store_profile_access.sql');
+ assert.equal(storeAccess,r('database/cloudbase-console/114-01-hq-store-profile-access.sql'));
+ await db.exec(storeAccess);
+ const accessCheck=(await db.query(r('database/cloudbase-console/114-readonly-verify.sql'))).rows[0];
+ assert.ok(accessCheck.profile_guard&&!accessCheck.client_execute);
+ assert.equal(Number(accessCheck.protected_operations),3);
+ assert.equal(Number(accessCheck.hq_child_writes),0);checks+=4;
  const brand={uid:'brand-fixture',profile:{role:'distributor'}},otherMain={uid:'other-main',profile:{role:'store'}};
  const one=async(sql,args=[])=>Object.values((await db.query(sql,args)).rows[0])[0],before=await one('SELECT jsonb_agg(to_jsonb(t)) FROM fixture_business t');
  const users=new Map();const service=require('../cloudfunctions/staffAccount/store-subaccounts').createStoreSubaccounts({executeSql:async sql=>(await db.query(sql)).rows,sqlText:v=>"'"+String(v).replace(/'/g,"''")+"'",numericId:v=>{assert.match(String(v),/^[1-9]\d*$/);return Number(v);},validatePassword:v=>{assert.match(v,/^[A-Za-z0-9]/);return v;},manager:()=>({user:{
@@ -323,9 +330,26 @@ const written=authWrites;pending=await call('recoverStoreSubaccountOperation',{c
  }
  // Real 111 trigger nested under a brand archive. Keep old orders, phones and other stores.
  await db.exec("BEGIN;UPDATE store_subaccount_profile_changes SET state='COMPLETED' WHERE state='APPLYING';");
+ const editArchive=async(id)=>{
+  const snapshot=await one("SELECT store_profile_snapshot_v110(10)");
+  const rev=await one("SELECT md5(store_profile_snapshot_v110(10)::text)");
+  const {storeId,storeCode,accountId,authUid,contactId,...editable}=snapshot;
+  const fields={...editable,storeName:'更新后门店',contactName:'更新联系人',addressDetail:'更新后地址'};
+  await one("SELECT change_store_profile_v110('hq-fixture',10,$1,'PREPARE',$2,$3::jsonb)",[id,rev,JSON.stringify(fields)]);
+  return one("SELECT change_store_profile_v110('hq-fixture',10,$1,'COMPLETE')",[id]);
+ };
+ await db.exec("SAVEPOINT pending_brand;INSERT INTO distributor_operations VALUES(900,'STATUS','{\"status\":\"ARCHIVED\"}','PREPARED')");
+ await assert.rejects(editArchive('pending_brand_edit'),/正在封存/);
+ await db.exec("ROLLBACK TO pending_brand");
  const bound=await one("SELECT jsonb_agg(jsonb_build_array(id,auth_uid,phone) ORDER BY id) FROM staff_accounts");
  const otherStore=await one("SELECT jsonb_agg(to_jsonb(s)) FROM stores s WHERE id=20");
  await db.exec("UPDATE staff_accounts SET account_status='ARCHIVED' WHERE id=900");
+ const archivedEdit=await editArchive('hq_edit_archived_shop');
+ assert.equal(archivedEdit.state,'COMPLETED');
+ assert.equal(await one("SELECT store_name FROM stores WHERE id=10"),'更新后门店');
+ assert.equal(await one("SELECT staff_name FROM staff_accounts WHERE id=2"),'更新联系人');
+ assert.equal(await one("SELECT address_detail FROM stores WHERE id=10"),'更新后地址');
+ assert.equal(await one("SELECT can_manage_store_subaccounts_v102('hq-fixture',10)"),false);checks+=6;
  assert.equal(await one("SELECT store_status FROM stores WHERE id=10"),'ARCHIVED');
  assert.equal(await one("SELECT count(*)::int FROM staff_accounts WHERE account_status<>'ARCHIVED' AND (id=(SELECT store_account_id FROM stores WHERE id=10) OR id IN (SELECT staff_account_id FROM store_subaccounts WHERE store_id=10))"),0);
  assert.deepEqual(await one("SELECT jsonb_agg(jsonb_build_array(id,auth_uid,phone) ORDER BY id) FROM staff_accounts"),bound);
