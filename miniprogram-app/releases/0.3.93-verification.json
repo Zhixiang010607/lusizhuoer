@@ -1,0 +1,60 @@
+{
+  "version": "0.3.93",
+  "sourceCommit": "d2f00e13e03b1db8d149dc1caab2c3cae2e53ede",
+  "runtimeFilesChanged": [
+    "miniprogram/pages/customer-detail/index.js",
+    "miniprogram/pages/customer-detail/index.wxml",
+    "miniprogram/pages/customer-detail/index.wxss",
+    "miniprogram/pages/distributors/index.js",
+    "miniprogram/pages/distributors/index.wxml",
+    "miniprogram/pages/distributors/index.wxss",
+    "miniprogram/pages/distributors/overview.js",
+    "miniprogram/pages/distributors/overview.wxml",
+    "miniprogram/pages/distributors/overview.wxss",
+    "miniprogram/pages/home/index.js",
+    "miniprogram/pages/home/index.wxml",
+    "miniprogram/pages/home/index.wxss",
+    "miniprogram/pages/store-detail/index.js",
+    "miniprogram/pages/store-detail/index.wxml",
+    "miniprogram/pages/store-detail/index.wxss",
+    "miniprogram/pages/store-subaccount-edit/index.js",
+    "miniprogram/pages/store-subaccounts/index.js",
+    "miniprogram/pages/store-subaccounts/index.wxml",
+    "miniprogram/services/api.js"
+  ],
+  "trackedClientFilesVerified": 301,
+  "officialFinalSuccess": true,
+  "exitCode": 0,
+  "backendSuccess": true,
+  "completedAtSydney": "2026-12-14T01:38:11.979000+11:00",
+  "officialReceipt": "WeChat DevTools CLI",
+  "cliSuccessLineReceived": true,
+  "backendEvents": [
+    {
+      "timestamp": "2026-12-13T22:36:34.158+08:00",
+      "event": "progressStart"
+    },
+    {
+      "timestamp": "2026-12-13T22:38:11.979+08:00",
+      "event": "progressSuccess"
+    },
+    {
+      "timestamp": "2026-12-13T22:38:11.980+08:00",
+      "event": "reportNewRemoteDebug"
+    }
+  ],
+  "mainPackageBytes": 1804313,
+  "totalPackageBytes": 3853563,
+  "subpackageCount": 41,
+  "stagedFilesVerified": 327,
+  "postUploadBytesEqual": true,
+  "tests": {
+    "passed": 1143,
+    "failed": 0,
+    "skipped": 0
+  },
+  "physicalDeviceTested": false,
+  "experienceVersionConfirmed": false,
+  "reviewSubmitted": false,
+  "formalRelease": false
+}

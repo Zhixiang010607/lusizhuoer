@@ -1,0 +1,60 @@
+{
+  "sourceCommit": "d2f00e13e03b1db8d149dc1caab2c3cae2e53ede",
+  "cloudFunctions": [
+    {
+      "name": "faceRecognition",
+      "version": "v154",
+      "status": "Active",
+      "configurationUnchanged": true,
+      "healthOK": true,
+      "zipSha256": "be535d61d4f4df18cbd2ac95b58e1cd067b619b4b2405549f03e4955a2cbfe02",
+      "downloadedMatchingFiles": 9
+    },
+    {
+      "name": "distributorPortal",
+      "version": "v2",
+      "status": "Active",
+      "configurationUnchanged": true,
+      "healthOK": true,
+      "zipSha256": "950a04ca8b0884f9f75d7f898181acea49db9044fdb05e968f2aaa9993e7b6c7",
+      "downloadedMatchingFiles": 5
+    },
+    {
+      "name": "staffAccount",
+      "version": "v115",
+      "status": "Active",
+      "configurationUnchanged": true,
+      "healthOK": true,
+      "zipSha256": "f5349b5c42e4e6d508945731993636a43006024ca80509b20f34d77dd43ac6b6",
+      "downloadedMatchingFiles": 14
+    }
+  ],
+  "sql": [
+    {
+      "file": "112-01-customer-documents.sql",
+      "executed": true,
+      "verifiedBackup": true,
+      "tableCount": 57,
+      "mismatchedTables": 0
+    },
+    {
+      "file": "113-01-brand-store-subaccounts.sql",
+      "executed": true,
+      "verifiedBackup": true,
+      "tableCount": 57,
+      "mismatchedTables": 0
+    }
+  ],
+  "postChecksPassed": true,
+  "scopeTests": {
+    "brand": [
+      279,
+      280
+    ],
+    "subaccounts": 191,
+    "statistics": 251,
+    "storeProducts": 7
+  },
+  "webChanged": false,
+  "physicalDeviceTested": false
+}
