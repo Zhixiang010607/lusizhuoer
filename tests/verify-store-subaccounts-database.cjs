@@ -40,6 +40,13 @@ async function main(){const {PGlite}=require(path.resolve(process.argv[2]));cons
  const storeAccess=r('database/migrations/114_hq_store_profile_access.sql');
  assert.equal(storeAccess,r('database/cloudbase-console/114-01-hq-store-profile-access.sql'));
  await db.exec(storeAccess);
+ const customerPolicy=r('database/migrations/116_store_archive_customers.sql');
+ assert.equal(customerPolicy,r('database/cloudbase-console/116-01-store-archive-customers.sql'));
+ await db.exec(`CREATE TABLE customers(id bigint PRIMARY KEY, created_store_id bigint, customer_status text, updated_at timestamptz);
+ INSERT INTO customers VALUES(1,10,'ACTIVE'),(2,10,'ARCHIVED'),(3,20,'ACTIVE');`);
+ await db.exec(customerPolicy);
+ const customerStates=()=>one("SELECT jsonb_agg(customer_status ORDER BY id) FROM customers");
+ const initialStatuses=['ACTIVE','ARCHIVED','ACTIVE'], archivedStatuses=['ARCHIVED','ARCHIVED','ACTIVE'];
  const accessCheck=(await db.query(r('database/cloudbase-console/114-readonly-verify.sql'))).rows[0];
  assert.ok(accessCheck.profile_guard&&!accessCheck.client_execute);
  assert.equal(Number(accessCheck.protected_operations),3);
@@ -192,6 +199,8 @@ async function main(){const {PGlite}=require(path.resolve(process.argv[2]));cons
   staffId:id, status:'ACTIVE', clientRequestId:'activate_child_during_store_archive'
  }, brand), /本店主账号/);checks++;
  await persistStoreStatus(10, 'ACTIVE');
+ assert.deepEqual(await customerStates(),archivedStatuses);
+ await db.exec("UPDATE customers SET customer_status='ACTIVE' WHERE id=1");checks++;
  for (const [index,device] of devices.entries()) {
   if(accounts[index].is_primary) assert.equal((await device.phone()).storeId, '10');
   else await assert.rejects(device.phone(),{code:'ARCHIVED_ACCOUNT'});
@@ -223,6 +232,7 @@ const written=authWrites;pending=await call('recoverStoreSubaccountOperation',{c
  mode='after';assert.equal((await create(7)).completed,true);mode='';checks++;
  await assert.rejects(db.query('UPDATE store_subaccounts SET store_id=20 WHERE staff_account_id=$1',[id]),/SUBACCOUNT_BINDING_IMMUTABLE/);checks++;
  await assert.rejects(db.query('UPDATE stores SET store_account_id=$1 WHERE id=20',[id]),/SUBACCOUNT_PRIMARY_CONFLICT/);checks++;
+ assert.deepEqual(await customerStates(),initialStatuses);checks++;
  await db.exec("UPDATE stores SET store_status='ARCHIVED' WHERE id=10");await assert.rejects(create(8,brand),/本店主账号/);checks++;
  assert.deepEqual(await one('SELECT jsonb_agg(to_jsonb(t)) FROM fixture_business t'),before);checks++;
  for(const t of ['store_subaccounts','store_subaccount_operations']){assert.equal(await one(`SELECT has_table_privilege('authenticated','${t}','SELECT,INSERT,UPDATE,DELETE')`),false);checks++;}
@@ -256,7 +266,13 @@ const written=authWrites;pending=await call('recoverStoreSubaccountOperation',{c
  assert.deepEqual(await one('SELECT jsonb_agg(to_jsonb(f)) FROM fixture_teacher_face f'),faceBefore);assert.deepEqual(await one('SELECT jsonb_agg(to_jsonb(t)) FROM fixture_business t'),before);checks++;
  assert.equal(await one("SELECT has_table_privilege('authenticated','teacher_profile_changes','SELECT,INSERT,UPDATE,DELETE')"),false);assert.equal(await one("SELECT has_function_privilege('authenticated','change_teacher_profile_v111(text,bigint,text,text,text,jsonb,jsonb)','EXECUTE')"),false);checks++;
 
+ assert.deepEqual(await customerStates(),archivedStatuses);
+ await assert.rejects(db.exec("UPDATE customers SET customer_status='ACTIVE' WHERE id=1"),/门店已封存/);
+ await assert.rejects(db.exec("INSERT INTO customers VALUES(4,10,'ACTIVE')"),/门店已封存/);
  await db.exec("UPDATE stores SET store_status='ACTIVE' WHERE id=10");
+ assert.deepEqual(await customerStates(),archivedStatuses);
+ await db.exec("UPDATE customers SET customer_status='ACTIVE' WHERE id=1");
+ assert.deepEqual(await customerStates(),initialStatuses);checks+=5;
  assert.equal((await call('setStoreSubaccountStatus',{staffId:id,status:'ACTIVE',clientRequestId:'restore_for_edit'},brand)).completed,true);checks++;
  const childProfiles=require('../cloudfunctions/staffAccount/store-subaccount-profile').createStoreSubaccountProfiles({executeSql:async sql=>(await db.query(sql)).rows,sqlText:v=>"'"+String(v).replace(/'/g,"''")+"'",numericId:v=>Number(v),validatePassword:v=>v,manager:()=>({user:{
   async describeUserList({phone,name,uidList}){return{Data:{UserList:[...users.values()].filter(u=>uidList?uidList.includes(u.Uid):name?u.Name===name:u.Phone===phone.replace(/^\+86/,''))}};},
@@ -307,6 +323,8 @@ const written=authWrites;pending=await call('recoverStoreSubaccountOperation',{c
  const deviceB = storeDevice({auth_uid:newUid,phone:originalChild.phone});
  assert.equal((await deviceB.phone()).storeId,'20');checks++;
  await persistStoreStatus(10, 'ACTIVE');
+ assert.deepEqual(await customerStates(),archivedStatuses);
+ await db.exec("UPDATE customers SET customer_status='ACTIVE' WHERE id=1");checks++;
  assert.equal((await deviceB.restore()).storeId,'20');
  assert.equal(await one('SELECT auth_uid FROM staff_accounts WHERE phone=$1',[originalChild.phone]),newUid);checks++;
  assert.equal((await call('setStoreSubaccountStatus',{staffId:cs,status:'ACTIVE',clientRequestId:'restore_after_transfer'},brand)).completed,true);checks++;
@@ -344,6 +362,7 @@ const written=authWrites;pending=await call('recoverStoreSubaccountOperation',{c
  const bound=await one("SELECT jsonb_agg(jsonb_build_array(id,auth_uid,phone) ORDER BY id) FROM staff_accounts");
  const otherStore=await one("SELECT jsonb_agg(to_jsonb(s)) FROM stores s WHERE id=20");
  await db.exec("UPDATE staff_accounts SET account_status='ARCHIVED' WHERE id=900");
+ assert.deepEqual(await customerStates(),archivedStatuses);checks++;
  const archivedEdit=await editArchive('hq_edit_archived_shop');
  assert.equal(archivedEdit.state,'COMPLETED');
  assert.equal(await one("SELECT store_name FROM stores WHERE id=10"),'更新后门店');
@@ -369,12 +388,14 @@ const written=authWrites;pending=await call('recoverStoreSubaccountOperation',{c
  await db.exec("ROLLBACK TO before_tree");
  assert.deepEqual(await statuses(),initialStates);
  assert.equal(await one("SELECT count(*)::int FROM stores WHERE store_status='ACTIVE' AND id IN(10,20)"),2);
+ assert.deepEqual(await customerStates(),initialStatuses);checks++;
  await db.exec("DROP TRIGGER fixture_abort_last ON stores;UPDATE staff_accounts SET account_status='ARCHIVED' WHERE id=900");
  assert.equal(await one("SELECT count(*)::int FROM stores WHERE store_status='ARCHIVED' AND id IN(10,20)"),2);
  assert.equal(await one("SELECT count(*)::int FROM staff_accounts WHERE account_status<>'ARCHIVED' AND (id IN (2,3,900) OR id IN (SELECT staff_account_id FROM store_subaccounts WHERE store_id IN (10,20)))"),0);
  await assert.rejects(findStaffProfile(newUid),{code:'ARCHIVED_ACCOUNT'});
  await db.exec("UPDATE staff_accounts SET account_status='ACTIVE' WHERE id=900");
  assert.equal(await one("SELECT count(*)::int FROM stores WHERE store_status='ARCHIVED' AND id IN(10,20)"),2);
+ assert.deepEqual(await customerStates(),Array(3).fill("ARCHIVED"));checks++;
  await db.exec("ROLLBACK");checks+=7;
  const check=(await db.query(r('database/cloudbase-console/113-readonly-verify.sql'))).rows[0];
  assert.ok(check.pending_guard&&!check.client_execute);assert.equal(Number(check.enabled_guards),7);checks++;

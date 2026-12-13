@@ -7,7 +7,7 @@ const https = require("https");
 const { parseTeacherLookup, lookupCustomerCondition } = require("./teacher-customer-lookup");
 
 const PHOTO_ONLY_FUNCTION = String(process.env.VERIFICATION_PHOTO_ONLY_FUNCTION || "").trim() === "1";
-const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v154";
+const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v155";
 const OPERATIONAL_EXPORT_MAX_ROWS = 1000;
 const CLEANUP_TIMER_TRIGGER_NAME = PHOTO_ONLY_FUNCTION
   ? "cleanup-verification-photo-uploads-hourly"
@@ -1875,6 +1875,7 @@ function customerHistoryPage(rows, limit, options = {}) {
 
 function mapCustomerRecharges(rows) {
   return rows.map((row) => ({
+    orderStoreId: String(row.order_store_id || ""), orderStoreCode: row.order_store_code || "", orderStoreName: row.order_store_name || "",
     id: String(row.id), rechargeCode: row.recharge_code, rechargeType: row.recharge_type,
     unitCount: Number(row.unit_count || 0), recordStatus: row.record_status,
     balanceBeforeCount: row.balance_before_count === null || row.balance_before_count === undefined ? null : Number(row.balance_before_count),
@@ -1887,6 +1888,7 @@ function mapCustomerRecharges(rows) {
 
 function mapCustomerVerifications(rows) {
   return rows.map((row) => ({
+    orderStoreId: String(row.order_store_id || ""), orderStoreCode: row.order_store_code || "", orderStoreName: row.order_store_name || "",
     id: String(row.id), verificationCode: row.verification_code, verificationType: row.verification_type,
     unitCount: Number(row.unit_count || 1), recordStatus: row.record_status,
     voidRequestStatus: row.void_request_status, submittedAt: row.submitted_at, reviewedAt: row.reviewed_at,
@@ -1897,6 +1899,7 @@ function mapCustomerVerifications(rows) {
 
 function mapCustomerProductPurchases(rows) {
   return rows.map((row) => ({
+    orderStoreId: String(row.order_store_id || ""), orderStoreCode: row.order_store_code || "", orderStoreName: row.order_store_name || "",
     id: String(row.id), purchaseCode: row.purchase_code,
     unitCount: Number(row.unit_count || 0), recordStatus: row.record_status,
     submittedAt: row.submitted_at, reviewedAt: row.reviewed_at,
@@ -1944,7 +1947,7 @@ async function getTeacherLookupProductPurchase(event) {
   const id = businessQueryDatabaseId(event.recordId, "产品工单");
   const rows = await executeSql(`SELECT p.id, p.purchase_code, p.record_status, p.unit_count,
     p.product_name_snapshot, p.submitted_at, p.reviewed_at, p.message, p.review_note,
-    s.store_name, c.customer_name, t.teacher_name,
+    s.store_code, s.store_name, c.customer_name, t.teacher_name,
     submitter.staff_name AS submitted_by_name, reviewer.staff_name AS reviewed_by_name
     FROM public.retail_product_purchase_records p
     JOIN public.customers c ON c.id = p.customer_id
@@ -2005,12 +2008,14 @@ async function getCustomerProfile(event) {
   const rechargeSql = (refundOnly = false) => `SELECT r.id, r.recharge_code, r.recharge_type, r.unit_count,
                r.balance_before_count, r.balance_after_count,
                r.record_status, r.void_request_status, r.submitted_at, r.reviewed_at,
+               r.store_id AS order_store_id, origin.store_code AS order_store_code, origin.store_name AS order_store_name,
                TO_CHAR(r.submitted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_submitted_at,
                p.id AS product_id, p.product_code, p.product_name,
                business_teacher.id AS teacher_id,
                business_teacher.teacher_code,
                business_teacher.teacher_name
           FROM public.recharge_records r
+     LEFT JOIN public.stores origin ON origin.id = r.store_id
           JOIN public.products p ON p.id = r.product_id
      LEFT JOIN public.teachers business_teacher
             ON business_teacher.id = r.teacher_id
@@ -2022,12 +2027,14 @@ async function getCustomerProfile(event) {
          LIMIT ${historyOptions.limit + 1}`;
   const verificationSql = (experienceOnly = false) => `SELECT v.id, v.verification_code, v.verification_type, v.unit_count,
                v.record_status, v.void_request_status, v.submitted_at, v.reviewed_at,
+               v.store_id AS order_store_id, origin.store_code AS order_store_code, origin.store_name AS order_store_name,
                TO_CHAR(v.submitted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_submitted_at,
                p.id AS product_id, p.product_code, p.product_name,
                business_teacher.id AS teacher_id,
                business_teacher.teacher_code,
                business_teacher.teacher_name
           FROM public.verification_records v
+     LEFT JOIN public.stores origin ON origin.id = v.store_id
           JOIN public.products p ON p.id = v.product_id
      LEFT JOIN public.teachers business_teacher
             ON business_teacher.id = v.teacher_id
@@ -2039,12 +2046,14 @@ async function getCustomerProfile(event) {
          LIMIT ${historyOptions.limit + 1}`;
   const productPurchaseSql = `SELECT purchase.id, purchase.purchase_code, purchase.unit_count,
                purchase.record_status, purchase.submitted_at, purchase.reviewed_at,
+               purchase.store_id AS order_store_id, origin.store_code AS order_store_code, origin.store_name AS order_store_name,
                TO_CHAR(purchase.submitted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_submitted_at,
                purchase.retail_product_id, purchase.product_name_snapshot,
                business_teacher.id AS teacher_id,
                business_teacher.teacher_code,
                business_teacher.teacher_name
           FROM public.retail_product_purchase_records purchase
+     LEFT JOIN public.stores origin ON origin.id = purchase.store_id
      LEFT JOIN public.teachers business_teacher
             ON business_teacher.id = purchase.teacher_id
          WHERE purchase.customer_id = ${sqlText(customerId)}::bigint
@@ -8200,6 +8209,12 @@ exports.main = async (event = {}, context = {}) => {
     if (action === "getStoreDashboard") return await getStoreDashboard(event);
     if (action === "getStoreBusinessAnalytics") return await getStoreBusinessAnalytics(event);
     if (action === "getHqBusinessContext") return await getHqBusinessContext();
+    if (action === "getCustomerTransferContext" || action === "transferCustomerStore") {
+      return await require("./customer-transfer")(action, event, {
+        uid: app().auth().getUserInfo().uid, executeSql, sqlText, fail, customerStatusCode, positiveDatabaseId,
+        activeCustomerProfileCaller, customerLookupReadScope
+      });
+    }
     if (action === "getTeacherBusinessContext") return await getTeacherBusinessContext();
     if (action === "queryTeacherCustomers") return await queryTeacherCustomers(event);
     if (action === "getTeacherLookupProductPurchase") return await getTeacherLookupProductPurchase(event);

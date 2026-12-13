@@ -24,7 +24,7 @@ const expectedPages = [
 ];
 assert.deepEqual(app.pages, [
   "pages/company-intro/index", "pages/login/index", "pages/password-reset/index", "pages/home/index",
-  "pages/store-create/index", "pages/teacher-create/index"
+  "pages/teacher-create/index"
 ], "the public company home must launch first, while heavy authenticated detail pages stay outside the main package");
 const subpackagePages = (app.subPackages || []).flatMap((subpackage) =>
   subpackage.pages.map((page) => `${subpackage.root}/${page}`));
@@ -36,7 +36,7 @@ assert.deepEqual([...registeredPages].sort(), [
   "the complete isolated mini-program page inventory must remain registered");
 assert.equal(new Set((app.subPackages || []).map(({ root: packageRoot }) => packageRoot)).size,
   (app.subPackages || []).length, "business subpackage roots must be unique");
-assert.equal((app.subPackages || []).length, 41,
+assert.equal((app.subPackages || []).length, 42,
   "project introductions, heavy authenticated pages, and the shared PDF font must stay outside the main package");
 for (const page of expectedPages) {
   assert.ok(registeredPages.includes(`pages/${page}/index`), `missing mini-program page ${page}`);

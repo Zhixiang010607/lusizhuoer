@@ -60,6 +60,9 @@ function callDistributor(action, data = {}) {
 }
 
 function callFace(action, data = {}) {
+  if (action === "getCustomerTransferContext" || action === "transferCustomerStore") {
+    return call(config.faceFunction, { ...data, brandView: distributorSession(), action }, "门店变更服务暂不可用");
+  }
   if (distributorSession()) return callDistributor(action, data);
   return call(config.faceFunction, { action, ...data }, "业务服务没有返回有效结果");
 }

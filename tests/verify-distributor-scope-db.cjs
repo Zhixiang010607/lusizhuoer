@@ -332,6 +332,10 @@ async function main(){
   }
   const bothProducts=await portal('queryStoreRetailProductRecords',{status:'APPROVED',exportAll:true});
   for(const code of ['QA-PURCHASE-OWN','QA-PURCHASE-OTHER'])eq(bothProducts.orders.some(r=>r.record_code===code),true);
+  if(process.env.BRAND_BUSINESS_FIXTURE==='1') {
+   return await require('./helpers/brand-business-fixture.cjs')({db,pool,portal,read,brandId:second.staffId,
+    otherBrandId:first.staffId,assignSecond,withActor:(uid,fn)=>identities.run({uid},fn)});
+  }
   await assignSecond(['2'],'restore_one_fixture');
   actorUid=uid;
   eq(authWrites,4);

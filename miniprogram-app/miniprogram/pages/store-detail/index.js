@@ -355,7 +355,7 @@ Page({
     if (this.data.statusLoading || !this.data.storeId || !this.data.store) return;
     const next = this.data.storeHero.archived ? "ACTIVE" : "ARCHIVED";
     const action = next === "ARCHIVED" ? "封存" : "激活";
-    const note = next === "ARCHIVED" ? "门店主账号和全部子账号将一起封存，不能登录，手机号和历史业务保留。" : "只恢复门店主账号，子账号仍须单独激活。";
+    const note = next === "ARCHIVED" ? "门店主账号和全部子账号将一起封存，不能登录。本店客户也将封存，手机号、余次和历史工单保留。" : "只恢复门店主账号，子账号和客户仍须单独恢复。";
     if (!await confirm(`确认${action}门店“${this.data.storeHero.name}”？${note}`, action)) return;
     if (this._unloaded) return;
     const pendingProfileEpoch = bump(this, "_profileRequestEpoch");
@@ -377,7 +377,11 @@ Page({
       if (!current(this, "_statusRequestEpoch", request.epoch) || !current(this, "_profileRequestEpoch", profileEpoch)) return;
       const store = verify.store || {};
       if (archived(store) !== (request.next === "ARCHIVED")) throw new Error("数据库回读状态与本次操作不一致");
-      this.setData({ store, storeHero: hero({ ...(request.account || {}), ...store }), profileFacts: dashboard.storeFacts(store), message: `门店已${request.action}。`, error: false });
+      bump(this, "_activeCustomerRequestEpoch");
+      bump(this, "_archivedCustomerRequestEpoch");
+      const groups = dashboard.storeCustomerGroups(store);
+      this.setData({ activeCustomers: customerView(groups.active), archivedCustomers: customerView(groups.archived),
+        store, storeHero: hero({ ...(request.account || {}), ...store }), profileFacts: dashboard.storeFacts(store), message: `门店已${request.action}。`, error: false });
     } catch (error) {
       if (!current(this, "_statusRequestEpoch", request.epoch) || !current(this, "_profileRequestEpoch", ownedProfileEpoch)) return;
       this.setData({ store: null, storeHero: {}, profileFacts: [], message: error.message || `门店${request.action}失败`, error: true });

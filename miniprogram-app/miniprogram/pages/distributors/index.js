@@ -150,7 +150,7 @@ Page({
  async status(){
   if(this.data.saving||this.data.pending||!this.data.profile)return;
   const status=this.data.profile.status==="ACTIVE"?"ARCHIVED":"ACTIVE";
-  if(!await this.confirm(status==="ARCHIVED"?"将同时封存该品牌商、名下全部门店及所有子账号，均无法登录，手机号仍保留。确认封存？":"只激活品牌商，门店及子账号仍保持封存。确认激活？"))return;
+  if(!await this.confirm(status==="ARCHIVED"?"将同时封存该品牌商、名下全部门店及所有子账号，均无法登录。所属客户也将封存，手机号、余次和历史工单保留。确认封存？":"只激活品牌商，门店、子账号及客户仍保持封存。确认激活？"))return;
   return this.submit("setDistributorStatus",{staffId:this.data.staffId,revision:this.data.revision,status});
  },
  async submit(action,fields){

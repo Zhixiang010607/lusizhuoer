@@ -1,13 +1,18 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
 const root = path.resolve(__dirname, "../miniprogram-app/miniprogram");
-test("all authored templates keep store, project and retail codes out of rendered text", () => {
+test("store codes are limited to order facts, while project and retail codes stay hidden", () => {
   function scan(dir) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const file = path.join(dir, entry.name);
       if (entry.isDirectory() && !["node_modules", "miniprogram_npm"].includes(entry.name)) scan(file);
       else if (entry.isFile() && file.endsWith(".wxml")) {
-        assert.doesNotMatch(fs.readFileSync(file, "utf8"), />[^<]*\{\{[^}]*(?:storeCode|store_code|productCode|product_code|projectCode|project_code|storeHero\.code)/i, path.relative(root, file));
+        let template = fs.readFileSync(file, "utf8");
+        if (path.relative(root, file) === "pages/product-purchase-detail/index.wxml") {
+          assert.match(template, /门店编号 {{order.storeCode}}/);
+          template = template.replace("门店编号 {{order.storeCode}}", "");
+        }
+        assert.doesNotMatch(template, />[^<]*\{\{[^}]*(?:storeCode|store_code|productCode|product_code|projectCode|project_code|storeHero\.code)/i, path.relative(root, file));
       }
     }
   }

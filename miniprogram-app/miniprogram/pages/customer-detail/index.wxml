@@ -27,7 +27,26 @@
         <view class="fact"><text class="label">累计体验</text><text class="value">{{profile.totalExperienceCount}} 次</text></view>
       </view>
 
-      <view class="subsection-title">近期信息</view>
+      <view class="subsection-title transfer-heading">
+        <text>近期信息</text>
+        <button wx:if="{{(transfer.brandId && profile.customerStatus === 'ACTIVE') || transfer.history.length}}" class="small-action transfer-toggle" bindtap="toggleTransfer" disabled="{{transferring || statusUpdating}}">{{transferOpen ? '收起' : (transfer.brandId && profile.customerStatus === 'ACTIVE' ? '变更门店' : '变更记录')}}</button>
+      </view>
+      <view wx:if="{{transferOpen && transfer.brandId && profile.customerStatus === 'ACTIVE'}}" class="transfer-panel">
+        <block wx:if="{{transfer.stores.length}}">
+          <store-search label="转入门店" stores="{{transfer.stores}}" selected-id="{{transferTarget.id || ''}}" disabled="{{transferring}}" bindchange="selectTransferStore"></store-search>
+          <text class="transfer-note">剩余次数随客户转入，已提交的工单仍归原门店。</text>
+          <button class="primary transfer-confirm" bindtap="confirmTransfer" loading="{{transferring}}" disabled="{{transferring || !transferTarget.id}}">确认变更</button>
+        </block>
+        <text wx:else class="transfer-note">同品牌暂无其他活跃门店</text>
+      </view>
+      <view wx:if="{{transferOpen && transfer.history.length}}" class="transfer-log">
+        <view class="subsection-title">门店变更记录</view>
+        <view wx:for="{{transfer.history}}" wx:key="index" class="transfer-entry">
+          <text>{{item.from}} → {{item.to}}</text>
+          <text class="transfer-note">{{item.at}} · {{item.actor}}</text>
+        </view>
+      </view>
+      <view wx:if="{{transferError}}" class="section-message error">{{transferError}}</view>
       <view class="recent-grid">
         <view class="recent-item"><text>最近充值</text><text>{{profile.latestRechargeLabel}}</text></view>
         <view class="recent-item"><text>最近核销</text><text>{{profile.latestVerificationLabel}}</text></view>
@@ -88,7 +107,7 @@
         <view class="record-table {{historyType === 'RECHARGE' || historyType === 'REFUND' || historyType === 'PRODUCT_PURCHASE' ? 'recharge-history' : 'compact-history'}} {{historyType === 'PRODUCT_PURCHASE' ? 'product-history' : ''}}">
           <view class="record-row table-head"><text class="list-row-number">序号</text><text>单号</text><text>{{historyType === 'PRODUCT_PURCHASE' ? '产品' : '项目'}}</text><text>业务老师</text><text>{{historyType === 'PRODUCT_PURCHASE' ? '数量' : '次数'}}</text><text>提交时间</text><text>状态</text></view>
           <view wx:for="{{visibleHistory}}" wx:key="id" class="record-row"><text class="list-row-number">{{index + 1}}</text>
-            <text class="{{historyType === 'PRODUCT_PURCHASE' && session.role !== 'hq' && session.role !== 'distributor' && !lookupMode ? '' : 'record-link'}}" data-id="{{item.id}}" data-code="{{item.recordCode}}" data-original-type="{{item.originalType}}" bindtap="openOrder">{{item.recordCode}}</text>
+            <text class="{{historyType === 'PRODUCT_PURCHASE' && session.role !== 'hq' && session.role !== 'distributor' && !lookupMode && !(session.role === 'store' && item.orderStoreId && item.orderStoreId != session.storeId) ? '' : 'record-link'}}" data-id="{{item.id}}" data-code="{{item.recordCode}}" data-original-type="{{item.originalType}}" bindtap="openOrder">{{item.recordCode}}</text>
             <text>{{item.productName}}</text>
             <text>{{item.teacherLabel}}</text>
             <text>{{item.unitLabel}}</text>

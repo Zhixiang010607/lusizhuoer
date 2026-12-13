@@ -43,3 +43,9 @@ page { min-height: 100%; color: #302a22; background: #f3ede2; }
 .detail-grid .detail-time { grid-column: 1 / -1; }
 .detail-grid .detail-time text:last-child { overflow: visible; text-overflow: clip; white-space: nowrap; }
 .facts text:last-child { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+
+.facts .purchase-store-name { font-size: 24rpx; font-weight: 850; word-break: break-all; }
+.facts .purchase-store-code:last-child { font-weight: 400; color: #7c7062; white-space: normal; word-break: break-all; }
+@media (min-width: 700px) {
+  .facts .purchase-store-name, .facts .purchase-store-code:last-child { font-size: 14px; }
+}

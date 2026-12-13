@@ -4,10 +4,10 @@
     "pages/login/index",
     "pages/password-reset/index",
     "pages/home/index",
-    "pages/store-create/index",
     "pages/teacher-create/index"
   ],
   "subPackages": [
+    { "root": "pages/store-create", "pages": ["index"] },
     { "root": "pages/distributors", "pages": ["index", "overview"] },
     { "root": "pages/project-intro", "pages": ["index"] },
     { "root": "pages/store-detail", "pages": ["index"] },

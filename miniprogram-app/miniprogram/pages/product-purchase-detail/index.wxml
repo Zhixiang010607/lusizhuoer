@@ -10,7 +10,7 @@
     <view class="card facts">
       <view><text>客户</text><text>{{order.customerName}}</text></view>
       <view><text>产品</text><text>{{order.productName}}</text></view>
-      <view><text>门店</text><text>{{order.storeName}}</text></view>
+      <view><text>门店</text><text class="purchase-store-name">{{order.storeName}}</text><text class="purchase-store-code">门店编号 {{order.storeCode}}</text></view>
       <view><text>业务老师</text><text>{{order.teacherName}}</text></view>
     </view>
     <view class="detail-layout">

@@ -228,3 +228,15 @@
   .page .customer-tabs button { height: 44px; font-size: 16px; }
   .customer-communication-grid { height: calc(100vh - 128px - env(safe-area-inset-bottom)); min-height: 400px; }
 }
+
+.transfer-heading { display:flex; align-items:center; justify-content:space-between; }
+.transfer-heading .transfer-toggle { display:flex; align-items:center; justify-content:center; margin:0; width:auto; padding:0 20rpx; height:64rpx; min-height:64rpx; font-size:24rpx; line-height:1; }
+.transfer-panel, .transfer-entry { box-sizing:border-box; min-width:0; margin-bottom:14rpx; padding:18rpx; border:1rpx solid #e7d2b4; border-radius:16rpx; background:#fff8ed; font-size:25rpx; overflow-wrap:anywhere; }
+.transfer-note { display:block; color:#756552; font-size:24rpx; line-height:1.55; margin-top:10rpx; }
+.transfer-panel .transfer-confirm { box-sizing:border-box; width:100%; margin:16rpx 0 0; }
+@media (min-width:700px) {
+  .transfer-heading .transfer-toggle { height:36px; min-height:36px; padding:0 14px; font-size:14px; }
+  .transfer-panel, .transfer-entry { padding:12px; margin-bottom:10px; border-radius:10px; font-size:15px; }
+  .transfer-note { font-size:14px; margin-top:6px; }
+  .transfer-panel .transfer-confirm { width:200px; margin:10px 0 0 auto; }
+}

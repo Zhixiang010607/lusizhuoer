@@ -77,17 +77,17 @@
   {
     "source": "cloudfunctions/faceRecognition/index.js",
     "function": "mapCustomerRecharges",
-    "sha256": "7c5e2a84264c4eaaa733c6ffa07b961c5657b4a0e521cec0521dee9198ed1319"
+    "sha256": "3dbe98ed50a2c541bc8993e70dfde8cd4f164adc8876712483f0235d33da0652"
   },
   {
     "source": "cloudfunctions/faceRecognition/index.js",
     "function": "mapCustomerVerifications",
-    "sha256": "54d66691ec151548f38fb9ad821abb4d31b76fafa0de97a45a09845dc84a2ab8"
+    "sha256": "664798dd3584bdc443e780f6667774659f8d8e8a0d174e5b7ba9254991e11b6d"
   },
   {
     "source": "cloudfunctions/faceRecognition/index.js",
     "function": "mapCustomerProductPurchases",
-    "sha256": "bb93123f04906324b1f2e17e70dd1b5bc2cb89ea49c6018fbdaf18eb109142a3"
+    "sha256": "f4416e1ded1e291c7e39feedbf8767f7882e9a51854706a23e1ac2a0842658d5"
   },
   {
     "source": "cloudfunctions/faceRecognition/index.js",
@@ -167,7 +167,7 @@
   {
     "source": "cloudfunctions/faceRecognition/index.js",
     "function": "getCustomerProfile",
-    "sha256": "303c803e90a294ecb26a018100dcc364f660f69b7e0b4a7bc85f8aaf33b46dda"
+    "sha256": "3e85894bef818a6c2aa0bb1d423a0b45cca95ea80ca55a4c561fd502cf245be8"
   },
   {
     "source": "cloudfunctions/faceRecognition/index.js",

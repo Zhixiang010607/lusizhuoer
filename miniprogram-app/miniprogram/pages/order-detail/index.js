@@ -677,7 +677,7 @@ Page({
       const isSupplement = verification && clean(order.originalType).toUpperCase() === "SUPPLEMENT";
       order.typeLabel = exactKind.typeLabel;
       const facts = [
-        { label: "门店", value: order.storeName },
+        { label: "门店", value: order.storeName, note: "门店编号 " + (order.storeCode || "—") },
         { label: "客户", value: order.customerName, note: order.customerCode || "—" },
         { label: "项目", value: order.productName },
         { label: "业务老师", value: order.teacherName || "未指定" }

@@ -14,6 +14,7 @@ function normalize(row = {}) {
   return {
     id: text(row.id), code: text(field(row, "purchase_code", "purchaseCode")),
     status, statusLabel: ({ PENDING: "待审核", APPROVED: "审核通过", REJECTED: "已驳回" })[status] || "未记录",
+    storeCode: text(field(row, "store_code", "storeCode")) || "—",
     storeName: text(field(row, "store_name", "storeName")) || "—",
     customerName: text(field(row, "customer_name", "customerName")) || "—",
     productName: text(field(row, "product_name_snapshot", "productNameSnapshot")) || "—",

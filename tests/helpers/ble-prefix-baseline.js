@@ -3,6 +3,17 @@
 module.exports = function restorePrefixBaseline(source) {
   // Undo only the independent customer document handler and its two read fields.
   return source
+    .replace("    s.store_code, s.store_name, c.customer_name, t.teacher_name,", "    s.store_name, c.customer_name, t.teacher_name,")
+    .replace("    orderStoreId: String(row.order_store_id || \"\"), orderStoreCode: row.order_store_code || \"\", orderStoreName: row.order_store_name || \"\",\n    id: String(row.id), rechargeCode: row.", "    id: String(row.id), rechargeCode: row.")
+    .replace("    orderStoreId: String(row.order_store_id || \"\"), orderStoreCode: row.order_store_code || \"\", orderStoreName: row.order_store_name || \"\",\n    id: String(row.id), verificationCode: row.", "    id: String(row.id), verificationCode: row.")
+    .replace("    orderStoreId: String(row.order_store_id || \"\"), orderStoreCode: row.order_store_code || \"\", orderStoreName: row.order_store_name || \"\",\n    id: String(row.id), purchaseCode: row.", "    id: String(row.id), purchaseCode: row.")
+    .replace("               r.store_id AS order_store_id, origin.store_code AS order_store_code, origin.store_name AS order_store_name,\n               TO_CHAR(r.submitted_at AT TIME ZONE", "               TO_CHAR(r.submitted_at AT TIME ZONE")
+    .replace("          FROM public.recharge_records r\n     LEFT JOIN public.stores origin ON origin.id = r.store_id\n", "          FROM public.recharge_records r\n")
+    .replace("               v.store_id AS order_store_id, origin.store_code AS order_store_code, origin.store_name AS order_store_name,\n               TO_CHAR(v.submitted_at AT TIME ZONE", "               TO_CHAR(v.submitted_at AT TIME ZONE")
+    .replace("          FROM public.verification_records v\n     LEFT JOIN public.stores origin ON origin.id = v.store_id\n", "          FROM public.verification_records v\n")
+    .replace("               purchase.store_id AS order_store_id, origin.store_code AS order_store_code, origin.store_name AS order_store_name,\n               TO_CHAR(purchase.submitted_at AT TIME ZONE", "               TO_CHAR(purchase.submitted_at AT TIME ZONE")
+    .replace("          FROM public.retail_product_purchase_records purchase\n     LEFT JOIN public.stores origin ON origin.id = purchase.store_id\n", "          FROM public.retail_product_purchase_records purchase\n")
+    .replace("    if (action === \"getCustomerTransferContext\" || action === \"transferCustomerStore\") {\n      return await require(\"./customer-transfer\")(action, event, {\n        uid: app().auth().getUserInfo().uid, executeSql, sqlText, fail, customerStatusCode, positiveDatabaseId,\n        activeCustomerProfileCaller, customerLookupReadScope\n      });\n    }\n", "")
     .replace(/\/\/ Separate action so an older service[^]*?async function updateCustomerDocument\(event\) \{[^]*?\n\}\n\n/, "")
     .replace('    if (action === "updateCustomerDocument") return await updateCustomerDocument(event);\n', "")
     .replace("c.notes, c.care_plan, c.operation_steps,", "c.notes,")
@@ -11,5 +22,5 @@ module.exports = function restorePrefixBaseline(source) {
     .replaceAll('${normalized.slice(0, 2)}-', 'LA-')
     .replaceAll('(?:[A-Z]{2}|NCM)', '(?:LA|NCM)')
     .replaceAll('当前 HC-08 项目须使用两位字母开头的14位设备编号。', '魔法柔肤必须使用 LA 设备，其他项目不能使用 LA 设备。')
-    .replace('PHOTO_ONLY_FUNCTION ? "v14" : "v154"', 'PHOTO_ONLY_FUNCTION ? "v14" : "v152"');
+    .replace('PHOTO_ONLY_FUNCTION ? "v14" : "v155"', 'PHOTO_ONLY_FUNCTION ? "v14" : "v152"');
 };

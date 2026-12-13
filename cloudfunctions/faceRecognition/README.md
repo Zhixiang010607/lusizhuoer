@@ -1,6 +1,12 @@
+# faceRecognition v155 客户变更门店
+
+当前版本：`v155`，交付包 `faceRecognition-v155.zip`。分别完整备份并依次执行 SQL 115、116，每步均核对只读验收文件，再部署本函数，核验 health 与下载字节后更新小程序。其他函数版本见 docs/releases/current-cloud-versions.json。
+
+getCustomerTransferContext 按客户主页权限返回历史。仅当前所属门店的主账号和所属品牌商可选择同品牌的其他活跃门店。transferCustomerStore 在数据库事务中复核身份、门店、版本和在途业务。门店主账号和子账号办理及查询仍固定本店。独立老师沿用原选店规则。
+
 # faceRecognition v154 客户资料五页
 
-当前版本：`v154`，交付包 `faceRecognition-v154.zip`。先经完整备份执行 SQL 112，再核对两列及原备注，部署 faceRecognition v154 和 distributorPortal v2，核对 health 与下载文件后上传小程序 0.3.93。其余函数版本见 docs/releases/current-cloud-versions.json。
+历史版本：`v154`，交付包 `faceRecognition-v154.zip`。先经完整备份执行 SQL 112，再核对两列及原备注，部署 faceRecognition v154 和 distributorPortal v2，核对 health 与下载文件后上传小程序 0.3.93。其余函数版本见 docs/releases/current-cloud-versions.json。
 
 客户主页新增独立的 carePlan 和 operationSteps。品牌商始终限名下门店只读。原备注接口和留言保持兼容。新增 updateCustomerDocument 只接受两个新字段，沿用备注权限并按原值逐项检查并发修改。
 

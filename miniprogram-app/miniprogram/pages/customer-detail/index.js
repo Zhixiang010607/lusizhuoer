@@ -155,6 +155,7 @@ Page({
     messageMessage: "", messageError: false,
     notes: "", originalNotes: "", notesEditing: false, notesChanged: false,
     savingNotes: false, notesMessage: "", notesError: false,
+    transfer: null, transferOpen: false, transferTarget: null, transferring: false, transferError: "",
     statusUpdating: false, statusMessage: "", statusError: false,
     photoUrl: "", photoLoading: false, photoMessage: "", photoError: false,
     loading: false, message: "", error: false
@@ -211,7 +212,7 @@ Page({
   },
   async onPullDownRefresh() {
     try {
-      if (this.data.savingNotes || this.data.messageSubmitting) return;
+      if (this.data.savingNotes || this.data.messageSubmitting || this.data.transferring) return;
       if (this.data.notesChanged && !await this.discardDraft()) return;
       await this.load();
     } finally { wx.stopPullDownRefresh(); }
@@ -226,6 +227,7 @@ Page({
     this._profileEpoch = epoch;
     this._historyState = freshHistoryState();
     this.setData({
+      transfer: null, transferOpen: false, transferTarget: null, transferError: "",
       loading: true, message: "", error: false, canUpdatePhoto: false, canEditNotes: false, canSendMessages: false,
       profile: null, balances: [], retailProductSummary: [], retailSummaryScrollable: false, retailSummaryViewportHeight: 68,
       recharges: [], refunds: [], verifications: [], experiences: [], productPurchases: [],
@@ -270,6 +272,7 @@ Page({
         this.setData({ photoUrl: "", photoLoading: false, photoMessage: "", photoError: false });
       } else { void this.loadPhoto(); }
       this.syncHistory();
+      void this.loadTransfer(epoch);
       void this.loadMessages({ reset: true });
     } catch (error) {
       if (epoch === this._profileEpoch) {
@@ -430,6 +433,15 @@ Page({
     const id = clean(event.currentTarget.dataset.id);
     if (!id) return;
     const code = clean(event.currentTarget.dataset.code);
+    const item = this.data.visibleHistory.find(row => row.id === id && row.recordCode === code);
+    if (this.data.session.role === "store" && item?.orderStoreId && item.orderStoreId !== String(this.data.session.storeId)) {
+      wx.showModal({
+        title: "转店前的工单", showCancel: false,
+        content: [item.recordCode, item.orderStoreName, "门店编号 " + (item.orderStoreCode || "—"),
+          item.productName + " · " + item.unitLabel, item.statusLabel, item.submittedAtLabel].join("\n")
+      });
+      return;
+    }
     const historyType = clean(this.data.historyType || "RECHARGE").toUpperCase();
     if (historyType === "PRODUCT_PURCHASE") {
       if (!["hq", "distributor"].includes(this.data.session.role) && !this._teacherLookup) return;
@@ -529,8 +541,60 @@ Page({
     } finally { this.setData({ messageSubmitting: false }); }
   },
 
+  async loadTransfer(epoch) {
+    try {
+      const transfer = await callFace("getCustomerTransferContext", this.readPayload({ customerCode: this.data.customerCode }));
+      if (epoch !== this._profileEpoch || !this.data.profile) return;
+      if (String(transfer.fromStoreId) !== String(this.data.profile.storeId)) {
+        this.setData({ transferError: "客户所属门店已变化，请下拉刷新" });
+        return;
+      }
+      this.setData({ transfer, transferError: "" });
+    } catch (_) {
+      if (epoch === this._profileEpoch) this.setData({ transferError: "门店变更信息暂不可用，请下拉刷新" });
+    }
+  },
+  toggleTransfer() {
+    if ((!this.data.transfer?.brandId && !this.data.transfer?.history?.length) || this.data.transferring || this.data.statusUpdating) return;
+    this.setData({ transferOpen: !this.data.transferOpen, transferTarget: null, transferError: "" });
+  },
+  selectTransferStore(event) {
+    if (this.data.transferring || !this.data.transferOpen) return;
+    const target = this.data.transfer.stores[Number(event.detail.value) - 1];
+    this.setData({ transferTarget: target || null, transferError: "" });
+  },
+  confirmTransfer() {
+    const { transfer, transferTarget: target, profile, transferring, transferOpen } = this.data;
+    if (!transferOpen || profile?.customerStatus !== "ACTIVE" || !transfer?.brandId || !target || transferring || this.data.statusUpdating) return;
+    const payload = { customerCode: profile.customerCode, fromStoreId: transfer.fromStoreId,
+      toStoreId: target.id, brandId: transfer.brandId, revision: transfer.revision,
+      requestId: "move_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 12) };
+    this.setData({ transferring: true, transferError: "" });
+    wx.showModal({
+      title: "确认变更门店",
+      content: `将${profile.customerName}从「${profile.storeLabel}」转至「${target.name}」？剩余次数随客户转入，已提交的工单仍归原门店。`,
+      confirmText: "确认变更",
+      fail: () => this.setData({ transferring: false }),
+      success: async result => {
+        if (!result.confirm) return this.setData({ transferring: false });
+        try {
+          const saved = await callFace("transferCustomerStore", payload);
+          if (saved.completed !== true) throw new Error("请下拉刷新，核对所属门店");
+          this._profileEpoch++;
+          this._photoEpoch++;
+          this._messageEpoch++;
+          this.setData({ profile: null, transfer: null, transferOpen: false, photoUrl: "", messages: [] });
+          wx.showToast({ title: "门店已变更", icon: "success" });
+          if (this.data.session.role === "store") wx.reLaunch({ url: "/pages/home/index" });
+          else await this.load();
+        } catch (error) {
+          this.setData({ transferError: error.submissionUncertain ? "结果待核对，请下拉刷新查看所属门店" : error.message || "变更失败，请刷新后重试" });
+        } finally { this.setData({ transferring: false }); }
+      }
+    });
+  },
   toggleCustomerStatus() {
-    if (!this.data.canManageStatus || !this.data.profile || this.data.statusUpdating) return;
+    if (!this.data.canManageStatus || !this.data.profile || this.data.statusUpdating || this.data.transferring) return;
     const currentStatus = this.data.profile.customerStatus;
     const restoring = currentStatus === "ARCHIVED";
     const targetStatus = restoring ? "ACTIVE" : "ARCHIVED";
@@ -558,10 +622,12 @@ Page({
           const savedStatus = clean(result.customer?.customerStatus).toUpperCase();
           if (savedStatus !== targetStatus) throw new Error("客户状态更新后回读不一致，请刷新重试");
           this.setData({
+            transfer: null, transferOpen: false, transferTarget: null,
             profile: { ...this.data.profile, customerStatus: savedStatus },
             statusMessage: restoring ? "客户已恢复为活跃" : "客户已封存",
             statusError: false
           });
+          void this.loadTransfer(this._profileEpoch);
         } catch (error) {
           this.setData({ statusMessage: error.message || "客户状态更新失败", statusError: true });
         } finally { this.setData({ statusUpdating: false }); }
