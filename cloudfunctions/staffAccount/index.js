@@ -10,7 +10,7 @@ const crypto = require("node:crypto");
 const ROLES = new Set(["hq", "store", "teacher", "distributor"]);
 // Change this whenever the function contract changes. It is intentionally
 // non-sensitive and lets the CloudBase console confirm the deployed source.
-const FUNCTION_VERSION = "v114";
+const FUNCTION_VERSION = "v115";
 // Keep every synchronous dashboard response well below CloudBase's 6 MB
 // response-body limit.  The overview returns summary metrics and these small
 // chart samples; the ranking endpoint returns one bounded page at a time.
@@ -5576,17 +5576,17 @@ async function main(event = {}, context = {}) {
     };
   }
   const caller = await currentUser(false);
-  if (caller.profile?.role === "distributor" && !["session", "changeOwnPassword"].includes(action)) {
-    fail("经销商只能使用名下门店的只读查询", "FORBIDDEN");
-  }
-  if (["listDistributors", "listDistributorStoreCandidates", "getDistributorAccount", "createDistributorAccount", "saveDistributorProfile", "resetDistributorPassword", "setDistributorStatus", "saveDistributorStores", "recoverDistributorOperation"].includes(action)) {
-    return require("./distributor-accounts").createDistributorAccounts({executeSql,sqlText,numericId,validatePassword,manager}).handle(action,caller,event);
-  }
   if (["getStoreSubaccountAccess", "listStoreSubaccounts", "createStoreSubaccount", "setStoreSubaccountStatus", "recoverStoreSubaccountOperation"].includes(action)) {
     return require("./store-subaccounts").createStoreSubaccounts({ executeSql, sqlText, numericId, validatePassword, manager }).handle(action, caller, event);
   }
   if (["getStoreSubaccountEditableProfile", "saveStoreSubaccountProfile", "recoverStoreSubaccountProfileChange", "resetStoreSubaccountPassword"].includes(action)) {
     return require("./store-subaccount-profile").createStoreSubaccountProfiles({ executeSql, sqlText, numericId, validatePassword, manager }).handle(action, caller, event);
+  }
+  if (caller.profile?.role === "distributor" && !["session", "changeOwnPassword"].includes(action)) {
+    fail("经销商只能使用名下门店的只读查询", "FORBIDDEN");
+  }
+  if (["listDistributors", "listDistributorStoreCandidates", "getDistributorAccount", "createDistributorAccount", "saveDistributorProfile", "resetDistributorPassword", "setDistributorStatus", "saveDistributorStores", "recoverDistributorOperation"].includes(action)) {
+    return require("./distributor-accounts").createDistributorAccounts({executeSql,sqlText,numericId,validatePassword,manager}).handle(action,caller,event);
   }
   if (["getTeacherEditableProfile", "saveTeacherProfile", "recoverTeacherProfileChange"].includes(action)) {
     requireHq(caller);
@@ -6132,10 +6132,11 @@ async function main(event = {}, context = {}) {
     if (!uid) fail("缺少员工 UID");
     const newPassword = validatePassword(event.newPassword);
     const rows = await executeSql(
-      `SELECT id, auth_uid, role_code FROM public.staff_accounts WHERE auth_uid = ${sqlText(uid)} LIMIT 1`
+      `SELECT a.id, a.auth_uid, a.role_code, EXISTS(SELECT 1 FROM public.store_subaccounts b WHERE b.staff_account_id=a.id) AS is_child FROM public.staff_accounts a WHERE a.auth_uid = ${sqlText(uid)} LIMIT 1`
     );
     const target = rows?.[0];
     if (!target) fail("Target staff account was not found", "NOT_FOUND");
+    if (target.role_code === "store" && databaseBoolean(target.is_child)) fail("总部只能查看门店子账号", "FORBIDDEN");
     if (target.role_code === "distributor") fail("请从区域管理修改经销商密码", "DISTRIBUTOR_SERVICE_REQUIRED");
     if (target.role_code === "operation") fail("运营账号已下线，不能修改密码。", "OPERATION_ROLE_RETIRED");
     const credentialResult = await manager().user.modifyUser({ uid, password: newPassword });
@@ -6173,7 +6174,7 @@ async function main(event = {}, context = {}) {
       const value = uid || phone;
       rows = await executeSql(
         `SELECT a.id, a.auth_uid, a.phone, a.role_code, a.account_status,
-                t.id AS teacher_id, t.teacher_status
+                EXISTS(SELECT 1 FROM public.store_subaccounts b WHERE b.staff_account_id=a.id) AS is_child, t.id AS teacher_id, t.teacher_status
            FROM public.staff_accounts a
            LEFT JOIN public.teachers t ON t.staff_account_id = a.id
           WHERE a.${column} = ${sqlText(value)}
@@ -6184,6 +6185,7 @@ async function main(event = {}, context = {}) {
     }
     const staff = rows?.[0];
     if (!staff) fail("未找到该人员账号", "NOT_FOUND");
+    if (staff.role_code === "store" && databaseBoolean(staff.is_child)) fail("总部只能查看门店子账号", "FORBIDDEN");
     if (staff.role_code === "distributor") fail("请从区域管理修改经销商状态", "DISTRIBUTOR_SERVICE_REQUIRED");
     if (staff.role_code === "operation") {
       fail("运营账号已下线，不能恢复、封存或修改。请使用 retireOperationAccounts 完成统一下线。", "OPERATION_ROLE_RETIRED");

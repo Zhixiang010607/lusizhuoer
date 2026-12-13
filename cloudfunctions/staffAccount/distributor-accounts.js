@@ -2,6 +2,9 @@
 const crypto = require("node:crypto");
 const ACTIONS = Object.freeze(["listDistributors", "listDistributorStoreCandidates", "getDistributorAccount", "createDistributorAccount", "saveDistributorProfile", "resetDistributorPassword", "setDistributorStatus", "saveDistributorStores", "recoverDistributorOperation"]);
 const MESSAGES = Object.freeze({
+  DISTRIBUTOR_CONFIRM_TREE: "请更新小程序后重新确认，封存品牌商会同时封存名下全部门店及子账号",
+  DISTRIBUTOR_ARCHIVED: "请先激活品牌商再分配门店",
+  DISTRIBUTOR_CHILD_PENDING: "名下门店或子账号有操作未完成，请先核对原操作",
   DISTRIBUTOR_HQ_ONLY: "仅在职总部可以管理经销商账号", DISTRIBUTOR_INVALID: "请检查经销商资料、手机号或门店选择",
   DISTRIBUTOR_NOT_FOUND: "未找到这个经销商或原操作", DISTRIBUTOR_STALE: "资料已变化，请重新读取后操作",
   DISTRIBUTOR_PENDING: "本次操作尚待确认，请核对原操作结果", DISTRIBUTOR_PHONE_TAKEN: "该手机号或登录名已被占用，请使用其他手机号",
@@ -132,7 +135,7 @@ function createDistributorAccounts({ executeSql, sqlText, numericId, validatePas
         if(!fields.name||fields.name.length>64||!fields.contactName||fields.contactName.length>64||!/^1[3-9]\d{9}$/.test(fields.phone))fail("DISTRIBUTOR_INVALID");
         if(kind==="CREATE") { password=validatePassword(event.initialPassword);fields.uid="lsgdealer_"+crypto.createHash("sha256").update(`${caller.uid}:${id}`).digest("hex").slice(0,40); }
         else {const current=await account(staff,actorId);if(fields.phone!==current.profile.phone&&event.confirmPhoneChange!==true)fail("DISTRIBUTOR_INVALID");}
-      } else if(action==="setDistributorStatus") {kind="STATUS";fields={status:String(event.status||"")};if(!["ACTIVE","ARCHIVED"].includes(fields.status))fail("DISTRIBUTOR_INVALID");}
+      } else if(action==="setDistributorStatus") {kind="STATUS";fields={status:String(event.status||"")};if(fields.status==="ARCHIVED"&&!id.startsWith("archiveTree_"))fail("DISTRIBUTOR_CONFIRM_TREE");if(!["ACTIVE","ARCHIVED"].includes(fields.status))fail("DISTRIBUTOR_INVALID");}
       else if(action==="resetDistributorPassword") {kind="PASSWORD";password=validatePassword(event.newPassword);}
       else if(action==="saveDistributorStores") {
         kind="ASSIGN";if(!Array.isArray(event.storeIds)||event.storeIds.length>10000)fail("DISTRIBUTOR_INVALID");

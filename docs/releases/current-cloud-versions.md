@@ -2,9 +2,9 @@
 
 本文件与current-cloud-versions.json是当前跨函数部署基线；各旧ZIP内README的日期矩阵是该包发布时的历史快照，不为更新矩阵而重新上传未变更函数。
 
-交付目标：staffAccount v114；distributorPortal v2；faceRecognition v154；verificationPhoto v15（共享实现v14）；customerRating v11；teacherCreate v11。
+交付目标：staffAccount v115；distributorPortal v2；faceRecognition v154；verificationPhoto v15（共享实现v14）；customerRating v11；teacherCreate v11。
 
-先完整备份并执行 112-01-customer-documents.sql，独立验证后依次部署 faceRecognition v154、distributorPortal v2。核验 health 与源码回下载后上传小程序 0.3.93。品牌商门店页的子账号只读名单由 distributorPortal v2 提供。其余函数和静态网站保持原版本。
+先完整备份并执行 112-01-customer-documents.sql，独立验证后依次部署 faceRecognition v154、distributorPortal v2。另行完整备份并执行 SQL 113，校验角色范围，部署 staffAccount v115 处理子账号管理。核验 health 与源码回下载后上传小程序 0.3.93。其余函数和静态网站保持原版本。
 
 ## 历史记录
 

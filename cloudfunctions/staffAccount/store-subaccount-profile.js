@@ -1,17 +1,17 @@
 "use strict";
-const MESSAGES={CHILD_EDIT_MANAGER_ONLY:"仅总部或本店主账号可以修改子账号",CHILD_EDIT_NOT_FOUND:"未找到本店的这个子账号",CHILD_EDIT_INVALID:"请填写姓名和有效手机号",CHILD_EDIT_STALE:"资料已变化，请重新读取后修改",CHILD_EDIT_PENDING:"这笔修改尚待确认，请核对原操作结果",CHILD_EDIT_PHONE_TAKEN:"该手机号或登录名已被其他账号占用，本次没有保存",CHILD_EDIT_BINDING:"子账号与认证身份不一致，请先核对",CHILD_EDIT_REQUEST_CONFLICT:"保存编号与原操作不一致",CHILD_EDIT_PHONE_CONFIRMATION:"更换手机号前请确认换号",CHILD_EDIT_AUTH_UNCONFIRMED:"认证信息尚未确认，本次没有保存"};
+const MESSAGES={CHILD_EDIT_MANAGER_ONLY:"仅本店主账号或所属品牌商可以修改子账号",CHILD_EDIT_NOT_FOUND:"未找到本店的这个子账号",CHILD_EDIT_INVALID:"请填写姓名和有效手机号",CHILD_EDIT_STALE:"资料已变化，请重新读取后修改",CHILD_EDIT_PENDING:"这笔修改尚待确认，请核对原操作结果",CHILD_EDIT_PHONE_TAKEN:"该手机号或登录名已被其他账号占用，本次没有保存",CHILD_EDIT_BINDING:"子账号与认证身份不一致，请先核对",CHILD_EDIT_REQUEST_CONFLICT:"保存编号与原操作不一致",CHILD_EDIT_PHONE_CONFIRMATION:"更换手机号前请确认换号",CHILD_EDIT_AUTH_UNCONFIRMED:"认证信息尚未确认，本次没有保存"};
 function createStoreSubaccountProfiles({executeSql,sqlText,numericId,validatePassword,manager}){
  const json=v=>v&&typeof v==='object'?v:JSON.parse(v||'null'),bool=v=>[true,'true','t',1,'1'].includes(v);
  const phone=v=>{const d=String(v||'').replace(/\D/g,'');return d.length===13&&d.startsWith('86')?d.slice(2):d;};
  function fail(code){throw Object.assign(new Error(MESSAGES[code]||'子账号资料暂时无法保存，请核对原操作结果'),{code});}
  async function scope(caller,event){
-  if(!['hq','store'].includes(caller.profile?.role))fail('CHILD_EDIT_MANAGER_ONLY');
+  if(!['distributor','store'].includes(caller.profile?.role))fail('CHILD_EDIT_MANAGER_ONLY');
   const storeId=numericId(event.storeId,'门店编号'),staffId=numericId(event.staffId,'子账号编号');
   const rows=await executeSql(`SELECT public.can_manage_store_subaccounts_v102(${sqlText(caller.uid)},${storeId}) AS allowed,(SELECT id FROM public.staff_accounts WHERE auth_uid=${sqlText(caller.uid)} AND account_status='ACTIVE') AS actor_id`);
-  if(!bool(rows[0]?.allowed)||!rows[0]?.actor_id)fail('CHILD_EDIT_MANAGER_ONLY');return{storeId,staffId,actorId:String(rows[0].actor_id)};
+  if(!bool(rows[0]?.allowed)||!rows[0]?.actor_id)fail('CHILD_EDIT_MANAGER_ONLY');return{storeId,staffId,uid:caller.uid,actorId:String(rows[0].actor_id)};
  }
  async function read(s){const rows=await executeSql(`SELECT public.store_subaccount_profile_snapshot_v112(${s.storeId},${s.staffId}) AS profile,md5(public.store_subaccount_profile_snapshot_v112(${s.storeId},${s.staffId})::text) AS revision,
-  (SELECT jsonb_build_object('requestId',request_id,'kind',kind,'owned',actor_id=${s.actorId}) FROM public.store_subaccount_profile_changes WHERE account_id=${s.staffId} AND state IN ('PREPARED','APPLYING') LIMIT 1) AS pending`);
+  (SELECT jsonb_build_object('requestId',request_id,'kind',kind,'owned',actor_id=${s.actorId}) FROM public.store_subaccount_profile_changes WHERE account_id=${s.staffId} AND state IN ('PREPARED','APPLYING') LIMIT 1) AS pending WHERE public.can_manage_store_subaccounts_v102(${sqlText(s.uid)},${s.storeId})`);
   const r=rows[0],profile=json(r?.profile);if(!profile)fail('CHILD_EDIT_NOT_FOUND');return{profile,revision:r.revision,pending:json(r.pending)};
  }
  async function phase(caller,s,id,step,kind='PROFILE',revision='',fields={},auth=null){const r=await executeSql(`SELECT public.change_store_subaccount_profile_v112(${sqlText(caller.uid)},${s.storeId},${s.staffId},${sqlText(id)},${sqlText(step)},${sqlText(kind)},${sqlText(revision)},${sqlText(JSON.stringify(fields))}::jsonb,${auth?sqlText(JSON.stringify(auth))+'::jsonb':'NULL'}) AS entry`);return json(r[0]?.entry);}

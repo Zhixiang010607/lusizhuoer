@@ -235,6 +235,37 @@ async function main() {
     caller={role:"hq",scopeMode:"STORE",storeId:2,staffId:1};
     const store2query=await face.queryStoreBusinessRecords({recordType:"RECHARGE",page:99,pageSize:10,rechargeType:"NEW",statusCategory:"APPROVED",...range});
     eq(store2query.records.map(row=>row.storeId),["2"],"Stale business page clamps within store scope");
+    // Use the real UID resolver here, independently of the caller stubs used for ledger math.
+    await db.exec(`ALTER TABLE staff_accounts ADD COLUMN staff_name text DEFAULT '示例';
+      INSERT INTO staff_accounts(id,auth_uid,role_code) VALUES(90,'qa-child','store'),(91,'qa-brand','distributor');
+      CREATE VIEW store_account_bindings_v102 AS SELECT id store_id,store_account_id staff_account_id FROM stores UNION ALL SELECT 1,90;`);
+    let queryUid='qa-hq';
+    const resolver=vm.createContext({...face,app:()=>({auth:()=>({getUserInfo:()=>({uid:queryUid})})}),hasStoreSubaccountBindings:true});
+    vm.runInContext(part(faceSource,"async function activeStoreCaller(","async function activeTeacherCaller(")+
+      part(faceSource,"async function activeCustomerStatusCaller(","function scopedStoreClause("),resolver);
+    const originalScope=face.activeScopedQueryCaller;
+    face.activeScopedQueryCaller=resolver.activeScopedQueryCaller;
+    queryUid='qa-child';
+    await rejects(()=>face.queryStoreCustomers({}),/archived/);
+    await db.exec("UPDATE stores SET store_status='ACTIVE' WHERE id=1");
+    for(const [user,stores] of [['qa-hq',['1','2']],['qa-store',['1']],['qa-child',['1']],['qa-store2',['2']]]){
+      queryUid=user;
+      const customers=await face.queryStoreCustomers({exportAll:true});
+      eq([...new Set(customers.customers.map(c=>c.storeId))].sort(),stores,'customer export by UID '+user);
+      for(const recordType of ['RECHARGE','VERIFICATION']){
+        const records=(await face.queryStoreBusinessRecords({recordType,exportAll:true,...range})).records;
+        eq(records.every(r=>stores.includes(r.storeId)),true,'all rows in scope '+user+recordType);
+        if(recordType==='RECHARGE')eq([...new Set(records.map(r=>r.storeId))].sort(),stores,'full store range '+user);
+        if(user!=='qa-hq')for(const storeId of ['ALL',stores[0]==='1'?'2':'1']){
+          await rejects(()=>face.queryStoreBusinessRecords({storeId,recordType,exportAll:true}),/不能查询/);
+          await rejects(()=>face.queryStoreCustomers({storeId}),/不能查询/);
+        }
+      }
+    }
+    queryUid='qa-brand';
+    await rejects(()=>face.queryStoreCustomers({}),/只有总部/);
+    face.activeScopedQueryCaller=originalScope;
+    await db.exec("UPDATE stores SET store_status='ARCHIVED' WHERE id=1;DROP VIEW store_account_bindings_v102;DELETE FROM staff_accounts WHERE id IN (90,91);ALTER TABLE staff_accounts DROP COLUMN staff_name;");
     // More than one page, identical timestamps, and changing names/statuses must
     // not multiply facts. Collect all bounded ranking pages as export does.
     for(let i=1;i<=25;i++){ await recharge(100+i,"NEW",i,"PENDING",{teacher:i,submitter:2}); await review("RECHARGE",100+i); }

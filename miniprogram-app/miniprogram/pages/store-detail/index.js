@@ -355,7 +355,7 @@ Page({
     if (this.data.statusLoading || !this.data.storeId || !this.data.store) return;
     const next = this.data.storeHero.archived ? "ACTIVE" : "ARCHIVED";
     const action = next === "ARCHIVED" ? "封存" : "激活";
-    const note = next === "ARCHIVED" ? "门店账号将停止登录和业务办理，历史业务与统计完整保留。" : "关联门店账号将恢复登录。";
+    const note = next === "ARCHIVED" ? "门店主账号和全部子账号将一起封存，不能登录，手机号和历史业务保留。" : "只恢复门店主账号，子账号仍须单独激活。";
     if (!await confirm(`确认${action}门店“${this.data.storeHero.name}”？${note}`, action)) return;
     if (this._unloaded) return;
     const pendingProfileEpoch = bump(this, "_profileRequestEpoch");

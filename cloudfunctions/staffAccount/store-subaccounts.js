@@ -1,18 +1,27 @@
 "use strict";
 const crypto=require("node:crypto");
-const MESSAGES={SUBACCOUNT_MANAGER_ONLY:"仅总部或本店主账号可以管理子账号",SUBACCOUNT_INVALID:"请检查子账号姓名、手机号或状态",SUBACCOUNT_REQUEST_CONFLICT:"本次操作编号与原提交不一致",SUBACCOUNT_STORE_ARCHIVED:"门店已封存，不能新建或激活子账号",SUBACCOUNT_PHONE_TAKEN:"该手机号已被占用，请使用其他手机号",SUBACCOUNT_NOT_FOUND:"未找到本店的这个子账号或操作",SUBACCOUNT_PENDING:"本次操作尚待核对，请核对原操作结果",SUBACCOUNT_STALE:"账号状态已变化，请重新读取后操作"};
+const MESSAGES={SUBACCOUNT_MANAGER_ONLY:"仅本店主账号或所属品牌商可以管理子账号",SUBACCOUNT_INVALID:"请检查子账号姓名、手机号或状态",SUBACCOUNT_REQUEST_CONFLICT:"本次操作编号与原提交不一致",SUBACCOUNT_STORE_ARCHIVED:"门店已封存，不能新建或激活子账号",SUBACCOUNT_PHONE_TAKEN:"该手机号已被占用，请使用其他手机号",SUBACCOUNT_NOT_FOUND:"未找到本店的这个子账号或操作",SUBACCOUNT_PENDING:"本次操作尚待核对，请核对原操作结果",SUBACCOUNT_STALE:"账号状态已变化，请重新读取后操作"};
 function createStoreSubaccounts({executeSql,sqlText,numericId,validatePassword,manager}){
  const json=v=>v&&typeof v==="object"?v:JSON.parse(v||"null"),bool=v=>[true,'true','t',1,'1'].includes(v);
  const phone=v=>{const d=String(v||"").replace(/\D/g,"");return d.length===13&&d.startsWith('86')?d.slice(2):d;};
  function fail(code){throw Object.assign(new Error(MESSAGES[code]||"子账号服务暂不可用，请稍后核对原操作"),{code});}
  async function scope(caller,event){
-  if(!['hq','store'].includes(caller.profile?.role))fail('SUBACCOUNT_MANAGER_ONLY');
+  if(!['hq','store','distributor'].includes(caller.profile?.role))fail('SUBACCOUNT_MANAGER_ONLY');
   let storeId;
-  if(caller.profile.role==='hq')storeId=numericId(event.storeId,'门店编号');
+  if(caller.profile.role!=='store')storeId=numericId(event.storeId,'门店编号');
   else{
    const rows=await executeSql(`SELECT id FROM public.stores WHERE store_account_id=(SELECT id FROM public.staff_accounts WHERE auth_uid=${sqlText(caller.uid)} AND account_status='ACTIVE' AND role_code='store') AND store_status='ACTIVE'`);
    if(rows.length!==1)fail('SUBACCOUNT_MANAGER_ONLY');storeId=numericId(rows[0].id,'门店编号');
    if(event.storeId && String(event.storeId)!==String(storeId))fail('SUBACCOUNT_MANAGER_ONLY');
+  }
+  if(caller.profile.role!=='store'){
+   const role=caller.profile.role;
+   const rows=await executeSql(`SELECT a.id AS actor_id, s.store_status FROM public.staff_accounts a
+     JOIN public.stores s ON s.id=${storeId}
+     WHERE a.auth_uid=${sqlText(caller.uid)} AND a.role_code=${sqlText(role)} AND a.account_status='ACTIVE'
+       AND (a.role_code='hq' OR public.distributor_can_read_store_v109(a.auth_uid,s.id))`);
+   if(rows.length!==1)fail('SUBACCOUNT_MANAGER_ONLY');
+   return{storeId,actorId:String(rows[0].actor_id),readOnly:role==='hq'||rows[0].store_status!=='ACTIVE'};
   }
   const rows=await executeSql(`SELECT public.can_manage_store_subaccounts_v102(${sqlText(caller.uid)},${storeId}) AS allowed,(SELECT id FROM public.staff_accounts WHERE auth_uid=${sqlText(caller.uid)} AND account_status='ACTIVE') AS actor_id`);
   if(!bool(rows[0]?.allowed))fail('SUBACCOUNT_MANAGER_ONLY');return{storeId,actorId:String(rows[0].actor_id)};
@@ -61,9 +70,14 @@ function createStoreSubaccounts({executeSql,sqlText,numericId,validatePassword,m
   return{ok:true,completed:true};
  }
  async function handle(action,caller,event){try{
-  const {storeId,actorId}=await scope(caller,event);
-  if(action==='getStoreSubaccountAccess')return{ok:true,canManage:true,storeId:String(storeId)};
-  if(action==='listStoreSubaccounts')return await list(storeId,event);
+  const {storeId,actorId,readOnly}=await scope(caller,event);
+  if(action==='getStoreSubaccountAccess')return{ok:true,canView:true,canManage:!readOnly,storeId:String(storeId)};
+  if(action==='listStoreSubaccounts'){
+   const result=await list(storeId,event);
+   if(caller.profile.role==='distributor')await scope(caller,event);
+   return result;
+  }
+  if(readOnly)fail('SUBACCOUNT_MANAGER_ONLY');
   const id=String(event.clientRequestId||'');if(!/^[A-Za-z0-9_-]{8,96}$/.test(id))fail('SUBACCOUNT_INVALID');
   let entry,password='';
   if(action==='createStoreSubaccount'){

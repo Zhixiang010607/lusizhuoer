@@ -150,12 +150,12 @@ Page({
  async status(){
   if(this.data.saving||this.data.pending||!this.data.profile)return;
   const status=this.data.profile.status==="ACTIVE"?"ARCHIVED":"ACTIVE";
-  if(!await this.confirm(status==="ARCHIVED"?"封存后不能查看名下门店，门店账号继续正常使用。确认封存？":"确认激活并恢复原门店查看范围？"))return;
+  if(!await this.confirm(status==="ARCHIVED"?"将同时封存该品牌商、名下全部门店及所有子账号，均无法登录，手机号仍保留。确认封存？":"只激活品牌商，门店及子账号仍保持封存。确认激活？"))return;
   return this.submit("setDistributorStatus",{staffId:this.data.staffId,revision:this.data.revision,status});
  },
  async submit(action,fields){
   if(this.data.saving)return;
-  const clientRequestId="dealer_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,12);
+  const clientRequestId=(action==="setDistributorStatus"&&fields.status==="ARCHIVED"?"archiveTree_":"dealer_")+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,12);
   this.setPending({requestId:clientRequestId,owned:true});this.setData({saving:true,message:"",error:false});
   try{await this.result(await callStaff(action,{...fields,clientRequestId}));}
   catch(error){if(this._alive)this.setData({message:error.message||"结果尚待确认，请核对保存结果",error:true});}

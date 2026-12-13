@@ -26,11 +26,11 @@ async function main(){
    CREATE SEQUENCE staff_accounts_id_seq;ALTER TABLE staff_accounts ALTER COLUMN id SET DEFAULT nextval('staff_accounts_id_seq');SELECT setval('staff_accounts_id_seq',1000);
    UPDATE staff_accounts SET phone='139000000'||lpad(id::text,2,'0');
    CREATE TABLE credential_events(id bigserial PRIMARY KEY,target_staff_account_id bigint,actor_staff_account_id bigint,event_type text);
-   CREATE TABLE store_profile_changes(after_profile jsonb,state text);
+   ALTER TABLE stores ADD COLUMN updated_at timestamptz;CREATE TABLE store_profile_changes(store_id bigint,after_profile jsonb,state text);
    CREATE TABLE teacher_profile_changes(after_profile jsonb,state text);
    CREATE TABLE store_subaccounts(store_id bigint,staff_account_id bigint PRIMARY KEY);
-   CREATE TABLE store_subaccount_operations(kind text,fields jsonb,state text);
-   CREATE TABLE store_subaccount_profile_changes(kind text,after_profile jsonb,state text);
+   CREATE TABLE store_subaccount_operations(store_id bigint,actor_id bigint,kind text,fields jsonb,state text);
+   CREATE TABLE store_subaccount_profile_changes(store_id bigint,actor_id bigint,kind text,after_profile jsonb,state text);
   `);
   const legacyRegistry=process.env.LEGACY_ACCESS_ROLES==='1';
   await db.query(read('tests/fixtures/distributor-staff-code.sql'));
@@ -82,7 +82,13 @@ async function main(){
   const assigned=await call("saveDistributorStores",{clientRequestId:"assign_fixture_one",staffId:first.staffId,revision:current.revision,storeIds:["1"]});eq(assigned.completed,true);
   await assert.rejects(call("saveDistributorStores",{clientRequestId:"assign_fixture_two",staffId:second.staffId,revision:second.revision,storeIds:["1"]}),/其他经销商/);checks++;
   eq((await call("saveDistributorStores",{clientRequestId:"assign_fixture_other",staffId:second.staffId,revision:second.revision,storeIds:["2"]})).completed,true);
+  await db.query(read("database/cloudbase-console/113-01-brand-store-subaccounts.sql"));
   const uid=first.profile.authUid,scope=column=>`public.distributor_can_read_store_v109(${sqlText(uid)},${column}::bigint)`;
+  eq((await db.query("SELECT can_manage_store_subaccounts_v102($1,1) own,can_manage_store_subaccounts_v102($1,2) other,can_manage_store_subaccounts_v102('qa-hq',1) hq",[uid])).rows[0],{own:true,other:false,hq:false});
+  await db.query("INSERT INTO store_subaccount_operations(actor_id,store_id,state) VALUES($1,1,'PREPARED')",[first.staffId]);
+  current=await call('getDistributorAccount',{staffId:first.staffId});
+  await assert.rejects(call('saveDistributorStores',{staffId:first.staffId,revision:current.revision,storeIds:[],clientRequestId:'while_editing_child'}),/未完成/);checks++;
+  await db.query("DELETE FROM store_subaccount_operations");
   eq((await db.query(`SELECT id FROM stores WHERE ${scope('id')} ORDER BY id`)).rows,[{id:'1'}]);
   eq((await db.query(`SELECT distributor_can_read_store_v109($1,2) AS allowed`,[uid])).rows[0].allowed,false);
   const model=require("../cloudfunctions/distributorPortal/read-model").createReadModel({executeSql:async sql=>{try{return(await pool.query(sql)).rows;}catch(e){e.message+='\n'+sql;throw e;}},sqlText,fail,caller:{uid,role:"distributor",staffId:first.staffId},storeScope:scope});
@@ -293,18 +299,52 @@ async function main(){
   eq((await model.queryStoreCustomers({exportAll:true})).customers,[]);
   await assert.rejects(model.getStoreDashboard({storeId:1}),/不在当前经销商名下/);checks++;
   eq((await portal('getHqDashboard',{mode:'product-summary',allTime:true})).productSummary.rows,[]);
+  for(const [action,options,key] of [['queryStoreCustomers',{},'customers'],['queryStoreBusinessRecords',{recordType:'RECHARGE'},'records'],['queryStoreBusinessRecords',{recordType:'VERIFICATION'},'records'],['queryStoreRetailProductRecords',{},'orders']]){
+   eq((await portal(action,{...options,exportAll:true}))[key],[]);
+   const outside=await portal(action,{...options,storeId:2});
+   if(key==='orders'){eq(outside.orders,[]);eq(outside.total,0);}
+   else eq(outside.code,'FORBIDDEN');
+  }
+  // A two-store brand sees the union, and the empty third store remains out of scope.
+  async function assignSecond(storeIds,clientRequestId){
+   const profile=await call('getDistributorAccount',{staffId:second.staffId});
+   eq((await call('saveDistributorStores',{staffId:second.staffId,revision:profile.revision,storeIds,clientRequestId})).completed,true);
+  }
+  await assignSecond(['1','2'],'two_stores_fixture');
+  actorUid=second.profile.authUid;
+  eq((await portal('listStores')).stores.map(r=>String(r.id)).sort(),['1','2']);
+  eq((await portal('queryStoreCustomers',{exportAll:true})).customers.map(r=>String(r.storeId)).filter((v,i,a)=>a.indexOf(v)===i).sort(),['1','2']);
+  for(const recordType of ['RECHARGE','VERIFICATION']){
+   const records=(await portal('queryStoreBusinessRecords',{recordType,exportAll:true})).records;
+   eq([...new Set(records.map(r=>String(r.storeId)))].sort(),['1','2']);
+   eq((await portal('queryStoreBusinessRecords',{recordType,storeId:3})).code,'FORBIDDEN');
+  }
+  const bothProducts=await portal('queryStoreRetailProductRecords',{status:'APPROVED',exportAll:true});
+  for(const code of ['QA-PURCHASE-OWN','QA-PURCHASE-OTHER'])eq(bothProducts.orders.some(r=>r.record_code===code),true);
+  await assignSecond(['2'],'restore_one_fixture');
+  actorUid=uid;
   eq(authWrites,4);
   // Pending archival revokes reads even while external Auth acknowledgement is uncertain.
   current=await call('getDistributorAccount',{staffId:second.staffId});const archiveWrites=authWrites;
-  authMode='before';const archive=await call('setDistributorStatus',{staffId:second.staffId,revision:current.revision,status:'ARCHIVED',clientRequestId:'archive_uncertain_fixture'});authMode='';
+  const archiveFields={staffId:second.staffId,revision:current.revision,status:'ARCHIVED'};
+  await assert.rejects(call('setDistributorStatus',{...archiveFields,clientRequestId:'dealer_legacy_archive'}),/更新小程序/);checks++;
+  await db.query("INSERT INTO store_subaccount_profile_changes(store_id,actor_id,state) VALUES(2,3,'APPLYING')");
+  await assert.rejects(call('setDistributorStatus',{...archiveFields,clientRequestId:'archiveTree_busy'}),/未完成/);checks++;
+  await db.query("DELETE FROM store_subaccount_profile_changes");eq(authWrites,archiveWrites);
+  authMode='before';const archive=await call('setDistributorStatus',{staffId:second.staffId,revision:current.revision,status:'ARCHIVED',clientRequestId:'archiveTree_uncertain_fixture'});authMode='';
+  await assert.rejects(db.query("INSERT INTO store_subaccount_operations(store_id,state) VALUES(2,'PREPARED')"),/正在封存/);checks++;
   eq(archive.pendingResult,true);actorUid=second.profile.authUid;eq((await portal('listStores')).code,'FORBIDDEN');
-  eq((await call('recoverDistributorOperation',{clientRequestId:'archive_uncertain_fixture'})).pendingResult,true);eq(authWrites,archiveWrites+1);
-  users.get(second.profile.authUid).UserStatus='BLOCKED';eq((await call('recoverDistributorOperation',{clientRequestId:'archive_uncertain_fixture'})).completed,true);eq(authWrites,archiveWrites+1);
+  eq((await call('recoverDistributorOperation',{clientRequestId:'archiveTree_uncertain_fixture'})).pendingResult,true);eq(authWrites,archiveWrites+1);
+  users.get(second.profile.authUid).UserStatus='BLOCKED';eq((await call('recoverDistributorOperation',{clientRequestId:'archiveTree_uncertain_fixture'})).completed,true);eq(authWrites,archiveWrites+1);
+  await assert.rejects(db.query("UPDATE stores SET store_status='ACTIVE' WHERE id=2"),/品牌商/);checks++;
+  eq((await db.query("SELECT s.store_status,a.account_status FROM stores s JOIN staff_accounts a ON a.id=s.store_account_id WHERE s.id IN (1,2) ORDER BY s.id")).rows,[{store_status:'ACTIVE',account_status:'ACTIVE'},{store_status:'ARCHIVED',account_status:'ARCHIVED'}]);
   eq((await portal('getVerificationPhotos',{recordId:200})).code,'FORBIDDEN');
   actorUid='qa-hq';eq((await portal('listStores',{distributorId:second.staffId})).stores.map(r=>String(r.id)),['2']);
   current=await call('getDistributorAccount',{staffId:second.staffId});eq((await call('setDistributorStatus',{staffId:second.staffId,revision:current.revision,status:'ACTIVE',clientRequestId:'activate_fixture'})).completed,true);
   actorUid=second.profile.authUid;eq((await portal('listStores')).stores.map(r=>String(r.id)),['2']);
   eq(authWrites,archiveWrites+2);
+  eq((await db.query("SELECT store_status FROM stores WHERE id=2")).rows[0].store_status,'ARCHIVED');
+  await db.query("UPDATE stores SET store_status='ACTIVE' WHERE id=2;UPDATE staff_accounts SET account_status='ACTIVE' WHERE id=3");
   await db.query(`INSERT INTO customers(id,customer_code,customer_name,birth_date,created_store_id,created_by_account_id)
     SELECT 1000+n,'QA-LARGE-'||n,'大数据示例'||n,'2000-01-01',2,3 FROM generate_series(1,1001)n;
    INSERT INTO verification_records(id,verification_code,verification_type,store_id,customer_id,product_id,unit_count,record_status,submitted_by_account_id,submitted_at)

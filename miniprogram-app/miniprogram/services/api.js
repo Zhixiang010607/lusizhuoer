@@ -69,8 +69,17 @@ function callPhoto(action, data = {}) {
   return call(config.photoFunction, { action, ...data }, "核销照片服务没有返回有效结果");
 }
 
+const brandStaffActions = new Set([
+  "session", "changeOwnPassword", "getStoreSubaccountAccess", "listStoreSubaccounts",
+  "createStoreSubaccount", "setStoreSubaccountStatus", "recoverStoreSubaccountOperation",
+  "getStoreSubaccountEditableProfile", "saveStoreSubaccountProfile",
+  "recoverStoreSubaccountProfileChange", "resetStoreSubaccountPassword"
+]);
 function callStaff(action, data = {}) {
-  if (!["session", "changeOwnPassword"].includes(action) && distributorSession()) return callDistributor(action, data);
+  if (distributorSession()) {
+    if (!brandStaffActions.has(action)) return callDistributor(action, data);
+    return call(config.staffFunction, { ...data, action }, "员工账号服务没有返回有效结果");
+  }
   return call(config.staffFunction, { action, ...data }, "员工账号服务没有返回有效结果");
 }
 

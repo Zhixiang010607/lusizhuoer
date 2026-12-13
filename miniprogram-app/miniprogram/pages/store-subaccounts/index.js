@@ -11,54 +11,41 @@ Page({
   creating:false,name:'',phone:'',password:'',confirmation:'',passwordVisible:false,pending:false,statusPending:false,needsPassword:false,message:'',error:false},
  async onLoad(options){const session=requireSession(["hq", "store", "distributor"]);if(!session)return;this._uid=session.uid;this._role=session.role;this._unloaded=false;this._loadEpoch=0;this._opEpoch=0;
   const storeId=String(session.role!=='store'?options.storeId||'':session.storeId||'');if(!/^\d+$/.test(storeId)){this.setData({loading:false,message:'未找到门店，请返回后重新进入',error:true});return;}
-  if(session.role==='distributor'){
-   this.setData({storeId,readOnly:true,allowed:true});
-   return this.load();
+  this.setData({storeId,allowed:false,loading:true,readOnly:true,message:'',error:false});
+  try{
+   const result=await callStaff('getStoreSubaccountAccess',{storeId});
+   if(!this.active())return;
+   if(String(result.storeId)!==storeId||(!result.canManage&&!result.canView))throw Error('当前账号无权查看该店子账号');
+   const readOnly=session.role==='hq'||result.canManage!==true;
+   this._key=`store-sub-operation:${session.uid}:${storeId}`;
+   this._requestId=readOnly?'':String(wx.getStorageSync(this._key)||'');
+   this.setData({readOnly,allowed:true,pending:!!this._requestId,statusPending:this._requestId.startsWith('sub_status_')});
+   await this.refreshLists();
   }
-  this._key=`store-sub-operation:${session.uid}:${storeId}`;this._requestId=String(wx.getStorageSync(this._key)||'');this.setData({storeId, pending: !!this._requestId, statusPending: this._requestId.startsWith('sub_status_')});
-  try{const result=await callStaff('getStoreSubaccountAccess',{storeId});if(!this.active())return;if(!result.canManage||String(result.storeId)!==storeId)throw Error('当前账号无权管理该店子账号');this.setData({allowed:true});await this.refreshLists();}
   catch(e){if(this.active())this.setData({loading:false,message:e.message||'子账号管理暂不可用',error:true});}
  },
  active(){const session=requireSession(["hq", "store", "distributor"]);return !this._unloaded&&session?.uid===this._uid&&session?.role===this._role;},
  onHide(){
-  if(this.data.readOnly){
+  if(this._role==='distributor'){
    this._loadEpoch++;
    this.setData({loading:false,groups:this.data.groups.map(g=>({...g,rows:[],total:null}))});
   }
   this.setData({password:'',confirmation:'',passwordVisible:false});},
  onUnload(){this._unloaded=true;this._loadEpoch++;this._opEpoch++;this.setData({password:'',confirmation:'',passwordVisible:false});},
- async loadRoster(targetStatus,targetPage) {
-  const epoch=++this._loadEpoch;
-  const {storeId,groups}=this.data;
-  const requested=group=>group.status===targetStatus&&targetPage?targetPage:group.page;
-  this.setData({loading:true,message:'',error:false,groups:groups.map(g=>({...g,rows:[],total:null,failed:false}))});
-  try {
-   const result=await callStaff('getStoreSubaccountRoster',{storeId,activePage:requested(groups[0]),archivedPage:requested(groups[1])});
-   if(!this.active()||epoch!==this._loadEpoch)return;
-   if(!result.readOnly||result.storeId!==storeId||!Array.isArray(result.groups))throw Error('门店范围未确认');
-   const next=groups.map(g=>{
-    const group=result.groups.find(item=>item.status===g.status);
-    if(!Array.isArray(group?.rows)||group.rows.some(row=>row.status!==g.status))throw Error('子账号名单读取不完整');
-    return {...g,...group,pageInput:String(group.page),failed:false};
-   });
-   this.setData({groups:next,loading:false});
-  } catch(e) {
-   if(this.active()&&epoch===this._loadEpoch)this.setData({loading:false,message:e.message||'子账号名单读取失败',error:true,allowed:false});
-  }
- },
  async load(targetStatus, targetPage, retry = true) {
   if (!this.data.allowed || !this.active()) return;
-  if (this.data.readOnly) return this.loadRoster(targetStatus,targetPage);
+  const brand = this._role === 'distributor';
   const epoch = ++this._loadEpoch;
   const {storeId, groups} = this.data;
   this.setData({loading: true});
+  if (brand) this.setData({groups:groups.map(g=>({...g,rows:[],total:null,failed:false}))});
   const updated = await Promise.all(groups.map(async group => {
-   if (targetStatus && group.status !== targetStatus) return group;
-   const page = targetPage || group.page;
+   if (!brand && targetStatus && group.status !== targetStatus) return group;
+   const page = group.status === targetStatus && targetPage ? targetPage : group.page;
    try {
     const result = await callStaff('listStoreSubaccounts', {storeId, status: group.status, page});
     const {rows, total, totalPages} = result;
-    if (!Array.isArray(rows) || rows.some(row => row.status !== group.status)) {
+    if ((brand && result.storeId !== storeId) || !Array.isArray(rows) || rows.some(row => row.status !== group.status)) {
      throw Error('子账号状态已变化');
     }
     return {...group, rows, total, totalPages, page: result.page, pageInput: String(result.page), failed: false};
@@ -67,6 +54,10 @@ Page({
    }
   }));
   if (!this.active() || epoch !== this._loadEpoch) return;
+  if (brand && updated.some(group=>group.failed)) {
+   this.setData({loading:false,allowed:false,error:true,message:'无法确认当前门店的子账号权限，请重新读取'});
+   return;
+  }
   // A concurrent archive can move a row between the two reads.
   const ids = updated.flatMap(group => group.rows.map(row => String(row.id)));
   if (new Set(ids).size !== ids.length) {
@@ -89,10 +80,10 @@ Page({
   return this.load();
  },
  onShow() {
-  if (this.data.allowed && !this.data.busy && (!this.data.readOnly || !this.data.loading)) return this.refreshLists();
+  if (this.data.allowed && !this.data.busy && !this.data.loading) return this.refreshLists();
  },
- edit(e){if(this.data.readOnly||this.data.busy||this.data.loading||this.data.pending)return;const row=this.findRow(e);if(!row)return;wx.navigateTo({url:`/pages/store-subaccount-edit/index?storeId=${encodeURIComponent(this.data.storeId)}&staffId=${encodeURIComponent(row.id)}`});},
- create(){if(this.data.readOnly||this.data.busy||this.data.pending)return;this.setData({creating:!this.data.creating,name:'',phone:'',password:'',confirmation:'',passwordVisible:false,message:'',error:false});},
+ edit(e){if(!this.data.allowed||this.data.readOnly||this.data.busy||this.data.loading||this.data.pending)return;const row=this.findRow(e);if(!row)return;wx.navigateTo({url:`/pages/store-subaccount-edit/index?storeId=${encodeURIComponent(this.data.storeId)}&staffId=${encodeURIComponent(row.id)}`});},
+ create(){if(!this.data.allowed||this.data.readOnly||this.data.busy||this.data.pending)return;this.setData({creating:!this.data.creating,name:'',phone:'',password:'',confirmation:'',passwordVisible:false,message:'',error:false});},
  input(e){if(this.data.busy)return;const field=e.currentTarget.dataset.field;if(!['name','phone','password','confirmation'].includes(field))return;if(this.data.pending&&!['password','confirmation'].includes(field))return;this.setData({[field]:String(e.detail.value||'')});},
  togglePassword(){if(!this.data.busy)this.setData({passwordVisible:!this.data.passwordVisible});},
  beginRequest(statusPending = false) {
@@ -110,7 +101,7 @@ Page({
   else if(r.failed||r.notFound){this.clearRequest();this.setData({message:'本次操作未完成，请检查后重新操作',error:true});}
   else this.setData({pending:true,needsPassword:!!r.needsPassword,message:r.message||'结果尚待确认，请核对原操作结果',error:true});
  },
- async submit(){if(this.data.readOnly||this.data.busy||this.data.loading||this.data.pending||!this.data.allowed)return;const name=this.data.name.trim(),phone=this.data.phone.trim(),password=this.data.password;
+ async submit(){if(!this.data.allowed||this.data.readOnly||this.data.busy||this.data.loading||this.data.pending||!this.data.allowed)return;const name=this.data.name.trim(),phone=this.data.phone.trim(),password=this.data.password;
   if(!name||name.length>64||!/^1[3-9]\d{9}$/.test(phone)){this.setData({message:'请填写姓名和11位中国大陆手机号',error:true});return;}
   if(!validPassword(password)){this.setData({message:'初始密码须为8–32位、字母或数字开头，并包含至少三类字符',error:true});return;}
   if(password!==this.data.confirmation){this.setData({message:'两次输入的密码不一致',error:true});return;}
@@ -174,7 +165,7 @@ Page({
   }
   if (!result?.completed) await this.load();
  },
- async recover(){if(this.data.readOnly||this.data.busy||!this._requestId||!this.data.allowed||!this.active())return;
+ async recover(){if(!this.data.allowed||this.data.readOnly||this.data.busy||!this._requestId||!this.data.allowed||!this.active())return;
   if (this.data.statusPending) {
    const epoch = ++this._opEpoch;
    this.setData({busy: true, message: '', error: false});

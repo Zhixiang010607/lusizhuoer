@@ -13,7 +13,7 @@ function fixture(spec,mode){
  const own={Uid:uid,Phone:next,Name:'staff_'+next,UserStatus:'ACTIVE'};
  const executeSql=async sql=>{
   if(sql.includes("'COMPLETE'")){completes++;entry.state='COMPLETED';return[{entry:{...entry}}];}
-  if(sql.includes('can_manage_store_subaccounts'))return[{allowed:true,actor_id:'1'}];
+  if(sql.startsWith('SELECT public.can_manage_store_subaccounts'))return[{allowed:true,actor_id:'1'}];
   if(sql.includes('snapshot_'))return[{profile:after,revision:'a'.repeat(32),pending:entry.state==='COMPLETED'?null:{requestId:'synthetic_recovery'}}];
   if(sql.includes('to_jsonb('))return[{entry:{...entry}}];
   if(sql.startsWith('SELECT id FROM public.staff_accounts'))return[{id:'1'}];
@@ -25,7 +25,7 @@ function fixture(spec,mode){
   return{Data:{UserList:[own,...orphan?[foreign]:[]].filter(u=>filter.uidList?filter.uidList.includes(u.Uid):filter.phone?u.Phone.replace(/^\+86/,'')===filter.phone.replace(/^\+86/,''):u.Name===filter.name)}};
  },async modifyUser(){writes++;throw Error('Recovery must not repeat Auth writes');},async deleteUser(){throw Error('Never delete an unrelated identity');}}});
  const service=require('../cloudfunctions/staffAccount/'+spec[0])[spec[1]]({executeSql,sqlText:v=>"'"+String(v).replace(/'/g,"''")+"'",numericId:v=>v,validatePassword:v=>v,manager});
- return{recover:()=>service.handle(spec[2],{uid:'synthetic-hq',profile:{role:'hq'}},{...spec[3],clientRequestId:'synthetic_recovery'}),clear(){orphan=false;lookupFailed=false;},counts:()=>({writes,completes}),own};
+ return{recover:()=>service.handle(spec[2],spec[0]==='store-subaccount-profile'?{uid:'synthetic-owner',profile:{role:'store'}}:{uid:'synthetic-hq',profile:{role:'hq'}},{...spec[3],clientRequestId:'synthetic_recovery'}),clear(){orphan=false;lookupFailed=false;},counts:()=>({writes,completes}),own};
 }
 for(const spec of cases)for(const mode of ['phone','name','lookup'])test(spec[0]+': old '+mode+' cannot be reported released; recovery never writes credentials again',async()=>{
  const f=fixture(spec,mode),pending=await f.recover();assert.equal(pending.pendingResult,true);assert.match(pending.message,/原手机号释放尚待确认/);assert.deepEqual(f.counts(),{writes:0,completes:0});
@@ -35,8 +35,8 @@ for(const spec of cases)for(const mode of ['phone','name','lookup'])test(spec[0]
 test('subaccount password responses without Data.Success true remain pending and are never replayed',async()=>{
  const before={authUid:'child-fixture',phone:'13900002000'},entry={state:'PREPARED',kind:'PASSWORD',before_profile:before,after_profile:before,auth_before:{name:'staff_13900002000',status:'ACTIVE'}};let writes=0,completes=0;
  const service=require('../cloudfunctions/staffAccount/store-subaccount-profile').createStoreSubaccountProfiles({sqlText:v=>"'"+v+"'",numericId:v=>v,validatePassword:v=>v,
- executeSql:async sql=>{if(sql.includes('can_manage_store_subaccounts'))return[{allowed:true,actor_id:'1'}];if(sql.includes('snapshot_'))return[{profile:before,revision:'a'.repeat(32)}];if(sql.includes("'CLAIM'")){entry.state='APPLYING';return[{entry:{...entry,claimed:true}}];}if(sql.includes("'PREPARE'"))return[{entry:{...entry}}];if(sql.includes("'COMPLETE'")){completes++;return[{entry}];}if(sql.includes('to_jsonb'))return[{entry:{...entry}}];throw Error(sql);},
+ executeSql:async sql=>{if(sql.startsWith('SELECT public.can_manage_store_subaccounts'))return[{allowed:true,actor_id:'1'}];if(sql.includes('snapshot_'))return[{profile:before,revision:'a'.repeat(32)}];if(sql.includes("'CLAIM'")){entry.state='APPLYING';return[{entry:{...entry,claimed:true}}];}if(sql.includes("'PREPARE'"))return[{entry:{...entry}}];if(sql.includes("'COMPLETE'")){completes++;return[{entry}];}if(sql.includes('to_jsonb'))return[{entry:{...entry}}];throw Error(sql);},
  manager:()=>({user:{describeUserList:async()=>({Data:{UserList:[{Uid:'child-fixture',Phone:before.phone,Name:'staff_'+before.phone,UserStatus:'ACTIVE'}]}}),modifyUser:async()=>{writes++;return{RequestId:'synthetic-missing-success'};}}})});
- const caller={uid:'hq-fixture',profile:{role:'hq'}},event={storeId:'1',staffId:'2',clientRequestId:'password_fixture',revision:'a'.repeat(32),newPassword:'Aa1!synthetic'};
+ const caller={uid:'owner-fixture',profile:{role:'store'}},event={storeId:'1',staffId:'2',clientRequestId:'password_fixture',revision:'a'.repeat(32),newPassword:'Aa1!synthetic'};
  assert.equal((await service.handle('resetStoreSubaccountPassword',caller,event)).passwordPending,true);assert.equal((await service.handle('recoverStoreSubaccountProfileChange',caller,event)).passwordPending,true);assert.equal(writes,1);assert.equal(completes,0);
 });

@@ -9,7 +9,8 @@ function setup(role='store'){
 }
 test('child editing supplies the store and child IDs; server still decides manager access',async()=>{
  const blocked=setup('teacher');await blocked.p.onLoad({storeId:'10',staffId:'100'});assert.equal(blocked.calls.length,0);
- for(const role of ['hq','store']){const h=setup(role);await h.p.onLoad({storeId:'10',staffId:'100'});assert.equal(h.calls[0].storeId,'10');assert.equal(h.calls[0].staffId,'100');h.p.data.form.phone='13900001001';h.reply(async(a,p)=>{assert.equal(a,'saveStoreSubaccountProfile');assert.equal(p.uid,undefined);assert.equal(p.storeId,'10');return{...h.read(),completed:true,profile:{...h.read().profile,phone:p.phone}};});await h.p.save();assert.equal(h.parent._needsProfileRefresh,true);assert.match(h.p.data.message,/1001/);assert.equal(h.storage.size,0);}
+ const hq=setup('hq');await hq.p.onLoad({storeId:'10',staffId:'100'});assert.equal(hq.calls.length,0);
+ for(const role of ['distributor','store']){const h=setup(role);await h.p.onLoad({storeId:'10',staffId:'100'});assert.equal(h.calls[0].storeId,'10');assert.equal(h.calls[0].staffId,'100');h.p.data.form.phone='13900001001';h.reply(async(a,p)=>{assert.equal(a,'saveStoreSubaccountProfile');assert.equal(p.uid,undefined);assert.equal(p.storeId,'10');return{...h.read(),completed:true,profile:{...h.read().profile,phone:p.phone}};});await h.p.save();assert.equal(h.parent._needsProfileRefresh,true);assert.match(h.p.data.message,/1001/);assert.equal(h.storage.size,0);}
 });
 test('an occupied phone never displays success or silently repeats the save',async()=>{
  const h=setup();await h.p.onLoad({storeId:'10',staffId:'100'});h.p.data.form.phone='13900001999';h.reply(async()=>{throw Object.assign(new Error('该手机号已被占用，本次没有保存'),{code:'CHILD_EDIT_PHONE_TAKEN'});});await h.p.save();assert.equal(h.p.data.error,true);assert.match(h.p.data.message,/没有保存/);const count=h.calls.length;await h.p.save();assert.equal(h.calls.length,count);
@@ -19,4 +20,19 @@ test('password reset uses the scoped child endpoint and never persists or replay
  const h=setup();await h.p.onLoad({storeId:'10',staffId:'100'});h.p.editPassword();h.p.data.newPassword='Aa1!fixture';h.p.data.passwordConfirmation='Aa1!fixture';
  h.reply(async(a,p)=>{if(a==='getStoreSubaccountEditableProfile')return h.read();assert.equal(a,'resetStoreSubaccountPassword');assert.equal(p.uid,undefined);assert.equal(p.storeId,'10');assert.equal(p.staffId,'100');assert.equal(p.newPassword,'Aa1!fixture');assert.equal(h.p.data.newPassword,'');assert.ok(!JSON.stringify([...h.storage.values()]).includes('Aa1!fixture'));return{...h.read(),completed:true,operationKind:'PASSWORD'};});
  await h.p.savePassword();assert.equal(h.p.data.pending,false);assert.equal(h.p.data.passwordEditing,false);assert.match(h.p.data.message,/密码已修改/);assert.equal(h.storage.size,0);
+});
+
+test('returning after store reassignment drops brand edit fields and requires a fresh authorized profile',async()=>{
+ const h=setup('distributor'),p=h.p;
+ await p.onLoad({storeId:'10',staffId:'100'});
+ assert.ok(p.data.revision);
+ p.onHide();
+ assert.equal(p.data.form.phone,'');
+ h.reply(async()=>{throw Error('已解除分配');});
+ await p.onShow();
+ assert.equal(p.data.revision,'');
+ assert.equal(p.data.accountReady,false);
+ assert.equal(p.data.error,true);
+ await p.save();
+ assert.equal(h.calls.length,2);
 });

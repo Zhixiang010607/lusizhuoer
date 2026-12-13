@@ -6,8 +6,8 @@ Page({
     passwordEditing:false,newPassword:"",passwordConfirmation:"",passwordVisible:false,passwordMessage:"",passwordError:false,accountReady:false,
     originalPhone:"",form:{name:"",phone:""}},
   async onLoad(options) {
-    const session=requireSession(["hq", "store"]); if(!session) return;
-    this._uid=session.uid; this._unloaded=false; this._epoch=0;
+    const session=requireSession(["store", "distributor"]); if(!session) return;
+    this._uid=session.uid; this._brand=session.role==="distributor"; this._unloaded=false; this._epoch=0;
     const staffId=String(options.staffId || ""),storeId=String(options.storeId || "");
     if(!/^\d+$/.test(staffId) || !/^\d+$/.test(storeId)) {this.setData({loading:false,message:"未找到子账号，请返回后重新进入",error:true});return;}
     this._key=`store-child-profile-save:${this._uid}:${storeId}:${staffId}`;
@@ -15,9 +15,19 @@ Page({
     this.setData({storeId,staffId,pending:!!this._requestId});
     await this.load();
   },
-  onHide(){this.setData({newPassword:"",passwordConfirmation:"",passwordVisible:false});},
+  onShow(){
+    if(this._recheck){this._recheck=false;return this.load();}
+  },
+  onHide(){
+    if(this._brand && this.data.storeId){
+      this._recheck=true;
+      this._epoch++;
+      this._authUid="";
+      this.setData({form:{name:"",phone:""},revision:"",originalPhone:"",accountReady:false,busy:false,passwordEditing:false});
+    }
+    this.setData({newPassword:"",passwordConfirmation:"",passwordVisible:false});},
   onUnload(){this._unloaded=true;this._epoch++;this.setData({newPassword:"",passwordConfirmation:"",passwordVisible:false});},
-  valid(epoch){const s=requireSession(["hq", "store"]);return !this._unloaded && epoch===this._epoch && s && s.uid===this._uid;},
+  valid(epoch){const s=requireSession(["store", "distributor"]);return !this._unloaded && epoch===this._epoch && s && s.uid===this._uid;},
   applyProfile(result) {
     const p=result.profile;
     if(!p || String(p.staffId)!==this.data.staffId || String(p.storeId)!==this.data.storeId || !result.revision) throw new Error("尚未确认子账号资料，请重新读取");

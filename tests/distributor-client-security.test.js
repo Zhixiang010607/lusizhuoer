@@ -107,7 +107,7 @@ for(const action of ['resetPassword','changeOwnPassword'])test(action+' requires
  for(const result of [{},{Data:{}},{Data:{Success:false}},{Data:{Success:true}}]){
   let main,writes=0,audits=0;vm.runInNewContext(source.slice(start,end)+'\nexpose(main);',{
    expose:fn=>main=fn,handleTrustedTeacherExperienceResetTimer:async()=>null,currentUser:async()=>({uid:'hq-fixture',profile:{role:'hq',staffId:'1'}}),requireHq:()=>{},validatePassword:v=>v,sqlText:v=>"'"+v+"'",
-   executeSql:async()=>[{id:'2',auth_uid:'target-fixture',role_code:'store'}],manager:()=>({user:{modifyUser:async()=>{writes++;return result;}}}),writeCredentialEvent:async()=>{audits++;},fail:(message,code)=>{throw Object.assign(new Error(message),{code});}
+   databaseBoolean:v=>!!v,executeSql:async()=>[{id:'2',auth_uid:'target-fixture',role_code:'store'}],manager:()=>({user:{modifyUser:async()=>{writes++;return result;}}}),writeCredentialEvent:async()=>{audits++;},fail:(message,code)=>{throw Object.assign(new Error(message),{code});}
   });
   if(result.Data?.Success===true){assert.equal((await main({action,uid:'target-fixture',newPassword:'Aa1!fixture'})).ok,true);assert.equal(audits,1);}
   else{await assert.rejects(main({action,uid:'target-fixture',newPassword:'Aa1!fixture'}),e=>e.code==='AUTH_PASSWORD_UNCONFIRMED');assert.equal(audits,0);}
@@ -238,4 +238,28 @@ test("read-only customer profiles cannot edit the documents and a mismatched rec
   await p.saveNotes();assert.equal(calls.length,role==="hq"?1:0);assert.equal(p.data.profile.carePlan,"原");
   assert.equal(p.data.notesEditing,role==="hq");if(role==="hq"){assert.equal(p.data.notesError,true);assert.equal(p.data.notes,"新");}
  }
+});
+
+test('brand child operations use staffAccount while all business queries stay in the assigned-store portal',async()=>{
+ const {api,calls}=apiFixture('distributor');
+ for(const action of ['getStoreSubaccountAccess','listStoreSubaccounts','createStoreSubaccount','setStoreSubaccountStatus','recoverStoreSubaccountOperation','getStoreSubaccountEditableProfile','saveStoreSubaccountProfile','recoverStoreSubaccountProfileChange','resetStoreSubaccountPassword']){
+  await api.callStaff(action,{storeId:'7'});
+  assert.equal(calls.at(-1).name,config.staffFunction);
+  assert.equal(calls.at(-1).data.action,action);
+ }
+ for(const action of ['queryStoreCustomers','queryStoreBusinessRecords','queryStoreRetailProductRecords','getHqDashboard','setMasterStatus','setStaffStatus']){
+  await api.callStaff(action);
+  assert.equal(calls.at(-1).name,config.distributorFunction);
+ }
+});
+
+test('brand archive requires explicit notice of the whole tree before sending to the server',async()=>{
+ const {page:p}=pageFixture('pages/distributors/index.js','hq');
+ p.setData({profile:{status:'ACTIVE'},staffId:'7',revision:'example'});
+ let submitted;
+ p.submit=async(action,fields)=>{submitted={action,fields};};
+ p.confirm=async message=>{assert.match(message,/名下全部门店及所有子账号/);return false;};
+ await p.status();assert.equal(submitted,undefined);
+ p.confirm=async()=>true;await p.status();
+ assert.equal(submitted.action,'setDistributorStatus');assert.equal(submitted.fields.status,'ARCHIVED');
 });

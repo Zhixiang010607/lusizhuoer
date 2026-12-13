@@ -36,7 +36,7 @@ const ROLE_MATRIX = Object.freeze({
   "pages/store-edit/index": ["hq"],
   "pages/teacher-edit/index": ["hq"],
   "pages/store-subaccounts/index": ["hq", "store", "distributor"],
-  "pages/store-subaccount-edit/index": ["hq", "store"],
+  "pages/store-subaccount-edit/index": ["store", "distributor"],
   "pages/teacher-create/index": ["hq"],
   "pages/teacher-detail/index": ["hq"],
   "pages/teacher-face/index": ["teacher"],
