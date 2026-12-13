@@ -1,0 +1,99 @@
+{
+  "version": "0.3.92",
+  "sourceCommit": "8b00129319d897b4c94b9343049572842fb54627",
+  "runtimeFilesChanged": [
+    "miniprogram/pages/store-subaccounts/index.js",
+    "miniprogram/pages/store-subaccounts/index.wxml",
+    "miniprogram/pages/store-subaccounts/index.wxss"
+  ],
+  "trackedClientFilesVerified": 301,
+  "officialFinalSuccess": true,
+  "exitCode": 0,
+  "backendSuccess": true,
+  "completedAtSydney": "2026-12-13T23:06:19.221000+11:00",
+  "officialReceipt": "WeChat DevTools uploadFile backend",
+  "backendEvents": [
+    {
+      "timestamp": "2026-12-13T19:41:19.589+08:00",
+      "event": "init"
+    },
+    {
+      "timestamp": "2026-12-13T19:41:19.589+08:00",
+      "event": "sendVSCodeCommand"
+    },
+    {
+      "timestamp": "2026-12-13T19:41:19.589+08:00",
+      "event": "progressStart"
+    },
+    {
+      "timestamp": "2026-12-13T19:41:26.222+08:00",
+      "event": "compile"
+    },
+    {
+      "timestamp": "2026-12-13T19:41:26.222+08:00",
+      "event": "filterMaps"
+    },
+    {
+      "timestamp": "2026-12-13T19:41:26.222+08:00",
+      "event": "uglifyFileName"
+    },
+    {
+      "timestamp": "2026-12-13T19:41:26.225+08:00",
+      "event": "pluginBuild"
+    },
+    {
+      "timestamp": "2026-12-13T19:41:27.677+08:00",
+      "event": "codeChecker"
+    },
+    {
+      "timestamp": "2026-12-13T19:41:27.678+08:00",
+      "event": "getDestFilesByResult"
+    },
+    {
+      "timestamp": "2026-12-13T19:41:27.707+08:00",
+      "event": "packCodes"
+    },
+    {
+      "timestamp": "2026-12-13T19:41:27.707+08:00",
+      "event": "checkIfNeedUploadPkg"
+    },
+    {
+      "timestamp": "2026-12-13T19:41:27.707+08:00",
+      "event": "doUpload"
+    },
+    {
+      "timestamp": "2026-12-13T20:06:19.220+08:00",
+      "event": "doUpload"
+    },
+    {
+      "timestamp": "2026-12-13T20:06:19.220+08:00",
+      "event": "parseError"
+    },
+    {
+      "timestamp": "2026-12-13T20:06:19.221+08:00",
+      "event": "progressSuccess"
+    },
+    {
+      "timestamp": "2026-12-13T20:06:19.221+08:00",
+      "event": "reportNewRemoteDebug"
+    }
+  ],
+  "cliError": "Timeout (code 10)",
+  "cliSuccessLineReceived": false,
+  "cliPackageReceiptGenerated": false,
+  "temporaryUploadFileBytes": 2993121,
+  "mainPackageBytes": null,
+  "totalPackageBytes": null,
+  "subpackageCount": 41,
+  "stagedFilesVerified": 327,
+  "postUploadBytesEqual": true,
+  "tests": {
+    "passed": 1131,
+    "failed": 0,
+    "skipped": 0
+  },
+  "physicalDeviceTested": false,
+  "experienceVersionConfirmed": false,
+  "reviewSubmitted": false,
+  "formalRelease": false
+}
