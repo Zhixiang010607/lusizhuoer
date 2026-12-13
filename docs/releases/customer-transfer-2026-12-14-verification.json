@@ -1,0 +1,50 @@
+{
+  "sourceCommit": "50016df30aa8f61501e86dd23a71c880de81d7a2",
+  "cloudFunctions": [
+    {
+      "name": "faceRecognition",
+      "version": "v155",
+      "status": "Active",
+      "configurationUnchanged": true,
+      "healthOK": true,
+      "zipSha256": "499d9ca6671d03dd00ea78be4439d62c5abdfdd482766afe4c2d89b23b95abb0",
+      "downloadedMatchingFiles": 10
+    }
+  ],
+  "sql": [
+    {
+      "file": "115-01-customer-store-transfers.sql",
+      "executed": true,
+      "verifiedBackup": true,
+      "tableCount": 57,
+      "mismatchedTables": 0,
+      "sequenceCount": 50,
+      "mismatchedSequences": 0,
+      "verificationFile": "115-readonly-verify.sql",
+      "postCheck": {
+        "order_guards": "4",
+        "history_rls": "true",
+        "client_execute": "false",
+        "transfer_count": "0"
+      }
+    },
+    {
+      "file": "116-01-store-archive-customers.sql",
+      "executed": true,
+      "verifiedBackup": true,
+      "tableCount": 58,
+      "mismatchedTables": 0,
+      "sequenceCount": 51,
+      "mismatchedSequences": 0,
+      "verificationFile": "116-readonly-verify.sql",
+      "postCheck": {
+        "customer_guards": "3",
+        "preexisting_active_customers_in_archived_stores": "0"
+      }
+    }
+  ],
+  "postChecksPassed": true,
+  "customerStoreAndOrderCountsUnchanged": true,
+  "webChanged": false,
+  "physicalDeviceTested": false
+}
