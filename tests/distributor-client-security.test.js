@@ -66,7 +66,7 @@ test("directory opens account first and its dashboard uses native back",()=>{
  const r=pageFixture("pages/distributors/index.js","hq");r.page.onLoad({view:"directory"});
  r.page.openAccount({currentTarget:{dataset:{id:"8"}}});
  assert.match(r.navigations[0],/index\?view=detail&staffId=8/);
- assert.doesNotMatch(read("pages/distributors/overview.wxml"),/返回区域管理|账号资料/);
+ assert.doesNotMatch(read("pages/distributors/overview.wxml"),/返回区域管理|返回品牌商管理|账号资料/);
  const layout=read("pages/distributors/index.wxml");
  assert.match(layout,/bindtap="overview">业务汇总<\/button>/);
  assert.match(layout,/search-actions"><button class="secondary" data-view="edit"[^>]*>修改资料/);
@@ -174,10 +174,13 @@ test("brand portal needs its own authenticated invocation rule even when staff c
  assert.throws(inspect,/默认拒绝/);
 });
 
-test("region management presents brand labels without rewriting saved account names",async()=>{
+test("brand management presents brand labels without rewriting saved account names",async()=>{
  const file="pages/distributors/index.js";
  const {page}=pageFixture(file,"hq");
  page.onLoad({view:"directory"});await page.read();
+ assert.equal(page.data.title,"品牌商管理");
+ assert.match(read("pages/home/index.wxml"),/data-type="region" bindtap="openManagement"[^>]*>品牌商管理<\/view>/);
+ for(const name of [file,"pages/home/index.wxml","pages/distributors/overview.js"])assert.doesNotMatch(read(name),/区域管理/);
  assert.deepEqual(clone(page.data.groups.map(g=>g.label)),["活跃品牌商","封存品牌商"]);
  const detail=pageFixture(file,"hq").page;
  detail.onLoad({view:"detail",staffId:"8"});await detail.read();
@@ -202,6 +205,8 @@ test("brand service error labels change only for brand requests, preserving erro
   await assert.rejects(query,{code:"FORBIDDEN",message:"品牌商账号尚未确认"});
  }
  await assert.rejects(api.callStaff("session"),{code:"FORBIDDEN",message:"经销商账号尚未确认"});
+ cloud.callFunction=async()=>({result:{ok:false,code:"DISTRIBUTOR_SERVICE_REQUIRED",message:"请从区域管理修改经销商密码"}});
+ await assert.rejects(api.callStaff("resetPassword"),{code:"DISTRIBUTOR_SERVICE_REQUIRED",message:"请从品牌商管理修改品牌商密码"});
 });
 test("HQ edits a password inside profile and reloads the revision without dropping unsaved data",async()=>{
  const {page,navigations}=pageFixture("pages/distributors/index.js","hq");

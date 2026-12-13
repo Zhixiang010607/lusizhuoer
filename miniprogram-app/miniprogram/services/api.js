@@ -41,8 +41,8 @@ async function call(name, data, fallback) {
   const payload = resultData(raw);
   if (!payload.ok) {
     const error = businessError(payload, fallback);
-    if (name === config.distributorFunction || (name === config.staffFunction && /Distributor/.test(data.action))) {
-      error.message = error.message.replace(/经销商/g, "品牌商");
+    if (name === config.distributorFunction || (name === config.staffFunction && (/Distributor/.test(data.action) || error.code === "DISTRIBUTOR_SERVICE_REQUIRED"))) {
+      error.message = error.message.replace(/经销商/g, "品牌商").replace(/区域管理/g, "品牌商管理");
     }
     throw error;
   }

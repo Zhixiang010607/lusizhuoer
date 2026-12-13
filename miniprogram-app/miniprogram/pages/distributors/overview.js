@@ -189,7 +189,7 @@ Page({
   onLoad(options={}) {
     const session=requireSession(["hq"]),id=String(options.distributorId||"");
     if(!session)return;
-    if(!/^[1-9]\d{0,17}$/.test(id)){this.setData({loading:false,message:"请从区域管理进入品牌商汇总",error:true});return;}
+    if(!/^[1-9]\d{0,17}$/.test(id)){this.setData({loading:false,message:"请从品牌商管理进入品牌商汇总",error:true});return;}
     this.setData({session,distributorViewId:id,reportReader:true,roleTitle:"品牌商数据看板",loading:false});
     wx.setNavigationBarTitle({title:"露思卓儿"});
     callStaff("getDistributorAccount",{staffId:id}).then(value=>{if(!this._unloaded)this.setData({roleTitle:value.profile.name});},error=>{if(!this._unloaded)this.setData({message:error.message,error:true});});

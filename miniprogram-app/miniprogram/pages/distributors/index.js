@@ -15,15 +15,15 @@ function rowsView(rows,page=1){
 }
 function storeRow(row){return{id:clean(row.id),name:clean(row.store_name),status:clean(row.store_status),contact:clean(row.contact_name),phone:clean(row.contact_phone),owner:clean(row.distributor_id),address:[row.province,row.city,row.district,row.address_detail].filter(Boolean).join(" ")};}
 Page({
- data:{session:{},view:"directory",title:"区域管理",staffId:"",loading:true,saving:false,message:"",error:false,
+ data:{session:{},view:"directory",title:"品牌商管理",staffId:"",loading:true,saving:false,message:"",error:false,
   directoryTab:"all",nameQuery:"",phoneQuery:"",searched:false,accounts:[],stores:[],groups:[],profile:null,revision:"",
   name:"",contactName:"",phone:"",password:"",passwordAgain:"",showPassword:false,
   candidateId:"",candidate:null,storeOptions:[],chooserVisible:true,pending:null},
  onLoad(options={}){
   const view=VIEWS.has(options.view)?options.view:"directory";
   const session=requireSession(view==="stores"?["distributor"]:["hq"]);if(!session)return;
-  const staffId=clean(options.staffId),titles={directory:"区域管理",create:"新建品牌商账号",detail:"品牌商账号",edit:"修改品牌商资料",password:"修改品牌商密码",assign:"分配门店",stores:"名下门店"};
-  if(["detail","edit","password","assign"].includes(view)&&!/^\d+$/.test(staffId)){this.setData({loading:false,message:"请从区域管理进入",error:true});return;}
+  const staffId=clean(options.staffId),titles={directory:"品牌商管理",create:"新建品牌商账号",detail:"品牌商账号",edit:"修改品牌商资料",password:"修改品牌商密码",assign:"分配门店",stores:"名下门店"};
+  if(["detail","edit","password","assign"].includes(view)&&!/^\d+$/.test(staffId)){this.setData({loading:false,message:"请从品牌商管理进入",error:true});return;}
   this.setData({session,view,staffId,title:titles[view]});this._alive=true;this._pages={};this.read();
   wx.setNavigationBarTitle({title:"露思卓儿"});
  },
