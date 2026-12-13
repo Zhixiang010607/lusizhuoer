@@ -52,11 +52,16 @@ async function main(){const {PGlite}=require(path.resolve(process.argv[2]));cons
  }
  assert.equal(await one('SELECT count(*) FROM store_account_bindings_v102 WHERE staff_account_id=$1 AND store_id=10 AND NOT is_primary',[childOne]),1);checks++;
  const lookups=[];
+ let persistStoreStatus, findStaffProfile;
  for(const [functionName,method] of [['staffAccount','findStaffProfile'],['faceRecognition','activeStoreCaller'],['customerRating','currentStaff']]){
   const source=r('cloudfunctions/'+functionName+'/index.js'),extract=name=>{const start=source.indexOf('async function '+name+'(');assert.ok(start>=0);return source.slice(start,source.indexOf('\n}',start)+2);};
   let actor='';const context={ROLES:new Set(['hq','store','teacher']),storeBindingLayout:null,hasStoreSubaccountBindings:false,databaseBoolean:v=>[true,'true','t',1,'1'].includes(v),sqlText:v=>"'"+String(v).replace(/'/g,"''")+"'",executeSql:async sql=>(await db.query(sql)).rows,fail:(message,code)=>{throw Object.assign(Error(message),{code});},asDatabaseError:error=>{throw error;},app:()=>({auth:()=>({getUserInfo:()=>({uid:actor})})}),getAuth:()=>({getUserInfo:()=>({uid:actor})})};
   vm.createContext(context);vm.runInContext(extract('getStoreBindingLayout')+'\n'+extract(method)+`\nglobalThis.lookup=${method};`,context);
   const lookup=async uid=>{actor=uid;return context.lookup(uid);};lookups.push(lookup);
+  if (functionName === 'staffAccount') {
+   findStaffProfile = lookup;
+   persistStoreStatus = vm.runInContext(extract('persistStoreStatusById') + '\npersistStoreStatusById', context);
+  }
   for(const [uid,primary] of [['main-fixture',true],['child-placeholder',false]]){
    const actualUid=uid==='child-placeholder'?await one('SELECT auth_uid FROM staff_accounts WHERE id=$1',[childOne]):uid;
    const profile=await lookup(actualUid);assert.equal(String(profile.storeId||profile.store_id),'10');assert.equal(String(profile.staffId||profile.staff_id||profile.id),String(primary?2:childOne));
@@ -77,6 +82,74 @@ async function main(){const {PGlite}=require(path.resolve(process.argv[2]));cons
 
  assert.equal((await call('recoverStoreSubaccountOperation',{clientRequestId:'archive_sub_fixture'})).completed,true);assert.equal(authWrites,6);checks++;
  assert.equal((await call('listStoreSubaccounts',{status:'ARCHIVED'})).counts.archived,1);checks++;
+ // Exercise the Mini Program's session service against the real store binding query.
+ // Model successful SDK authentication even while the parent store is archived.
+ const sessionSource = r('miniprogram-app/miniprogram/services/session.js');
+ function storeDevice(account) {
+  const storage = new Map();
+  const app = {globalData: {session: null}};
+  const authenticate = async () => ({data: {user: {uid: account.auth_uid}}});
+  const auth = {signInWithPassword: authenticate, signInWithPhoneAuth: authenticate, async signOut() {}};
+  const sandbox = {
+   module: {exports: {}}, setTimeout, getApp: () => app,
+   wx: {
+    getStorageSync: key => storage.get(key),
+    setStorageSync: (key, value) => storage.set(key, value),
+    removeStorageSync: key => storage.delete(key)
+   },
+   require(name) {
+    if (name === './cloudbase') return {getAuth: () => auth};
+    if (name === './api') return {async callStaff(action) {
+     assert.equal(action, 'session');
+     return {uid: account.auth_uid, profile: await findStaffProfile(account.auth_uid)};
+    }};
+    throw Error(name);
+   }
+  };
+  vm.runInNewContext(sessionSource, sandbox);
+  const api = sandbox.module.exports;
+  return {
+   password: () => api.passwordLogin(account.phone, 'Aa1!fixture'),
+   phone: () => api.wechatPhoneLogin('fixture-code'),
+   restore: api.restoreAndValidateSession,
+   assertSignedOut() {
+    assert.equal(app.globalData.session, null);
+    assert.equal(api.readSession(), null);
+   }
+  };
+ }
+ const accounts = (await db.query(`SELECT a.id,a.auth_uid,a.phone,b.is_primary
+  FROM store_account_bindings_v102 b JOIN staff_accounts a ON a.id=b.staff_account_id
+  WHERE b.store_id=10 AND a.account_status='ACTIVE'`)).rows;
+ assert.equal(accounts.filter(a => a.is_primary).length, 1);
+ assert.equal(accounts.filter(a => !a.is_primary).length, 4);
+ const devices = accounts.map(storeDevice);
+ for (const device of devices) assert.equal((await device.password()).storeId, '10');
+ await persistStoreStatus(10, 'ARCHIVED');
+ for (const [index, device] of devices.entries()) {
+  const account = accounts[index];
+  const code = account.is_primary ? 'ARCHIVED_ACCOUNT' : 'ARCHIVED_STORE';
+  for (const login of [device.restore, device.password, device.phone]) {
+   await assert.rejects(login(), {code});
+   device.assertSignedOut();
+   checks++;
+  }
+  await db.exec(`SET fixture.staff='${account.id}'`);
+  assert.equal(await one('SELECT coalesce(has_store_scope(10),false)'), false);
+  for (const lookup of lookups) await assert.rejects(lookup(account.auth_uid), {code: /ARCHIVED/});
+  checks++;
+ }
+ assert.equal((await findStaffProfile('other-main')).storeId, '20');checks++;
+ await assert.rejects(call('setStoreSubaccountStatus', {
+  staffId:id, status:'ACTIVE', clientRequestId:'activate_child_during_store_archive'
+ }, hq), /门店已封存/);checks++;
+ await persistStoreStatus(10, 'ACTIVE');
+ for (const device of devices) {
+  assert.equal((await device.phone()).storeId, '10');
+  checks++;
+ }
+ await assert.rejects(findStaffProfile(uid), {code:'ARCHIVED_ACCOUNT'});
+ assert.equal(users.get(uid).UserStatus,'BLOCKED');checks++;
  assert.equal((await call('setStoreSubaccountStatus',{staffId:id,status:'ACTIVE',clientRequestId:'activate_sub_fixture'},hq)).completed,true);assert.equal(users.get(uid).UserStatus,'ACTIVE');assert.equal(users.get(uid).Password,'Aa1!fixture');checks++;
  await assert.rejects(call('setStoreSubaccountStatus',{staffId:'2',status:'ARCHIVED',clientRequestId:'archive_primary_fixture'}),/未找到/);checks++;
  const otherId=await one("INSERT INTO staff_accounts(auth_uid,phone,staff_name,role_code,account_status) VALUES('other-child','13900001998','其他子账号','store','ACTIVE') RETURNING id");
