@@ -23,6 +23,9 @@ async function main(){const {PGlite}=require(path.resolve(process.argv[2]));cons
  }
  await db.exec(`CREATE TRIGGER fixture_recharge_scope BEFORE INSERT ON recharge_records FOR EACH ROW EXECUTE FUNCTION enforce_business_teacher_matrix_v65();CREATE TRIGGER fixture_verification_scope BEFORE INSERT ON verification_records FOR EACH ROW EXECUTE FUNCTION enforce_verification_teacher_matrix_v79();`);
  await db.exec(r('database/migrations/101_store_profile_edit.sql'));assert.equal(r('database/migrations/102_store_subaccounts.sql'),r('database/cloudbase-console/102-01-store-subaccounts.sql'));await db.exec(r('database/migrations/102_store_subaccounts.sql'));checks++;assert.equal(r('database/migrations/103_teacher_profile_edit.sql'),r('database/cloudbase-console/103-01-teacher-profile-edit.sql'));await db.exec(r('database/migrations/103_teacher_profile_edit.sql'));checks++;assert.equal(r('database/migrations/104_store_subaccount_profile_edit.sql'),r('database/cloudbase-console/104-01-store-subaccount-profile-edit.sql'));await db.exec(r('database/migrations/104_store_subaccount_profile_edit.sql'));checks++;
+ const archiveSql=r('database/migrations/111_store_archive_subaccounts.sql');
+ assert.equal(archiveSql,r('database/cloudbase-console/111-01-store-archive-subaccounts.sql'));
+ await db.exec(archiveSql);
  const one=async(sql,args=[])=>Object.values((await db.query(sql,args)).rows[0])[0],before=await one('SELECT jsonb_agg(to_jsonb(t)) FROM fixture_business t');
  const users=new Map();const service=require('../cloudfunctions/staffAccount/store-subaccounts').createStoreSubaccounts({executeSql:async sql=>(await db.query(sql)).rows,sqlText:v=>"'"+String(v).replace(/'/g,"''")+"'",numericId:v=>{assert.match(String(v),/^[1-9]\d*$/);return Number(v);},validatePassword:v=>{assert.match(v,/^[A-Za-z0-9]/);return v;},manager:()=>({user:{
   async describeUserList({phone,name,uidList}){return{Data:{UserList:[...users.values()].filter(u=>uidList?uidList.includes(u.Uid):phone?u.Phone===phone.replace(/^\+86/,''):u.Name===name)}};},
@@ -125,7 +128,21 @@ async function main(){const {PGlite}=require(path.resolve(process.argv[2]));cons
  assert.equal(accounts.filter(a => !a.is_primary).length, 4);
  const devices = accounts.map(storeDevice);
  for (const device of devices) assert.equal((await device.password()).storeId, '10');
+ const historicalRecords=await one('SELECT jsonb_agg(to_jsonb(v) ORDER BY id) FROM verification_records v');
+ const staffSnapshot=()=>one("SELECT jsonb_agg(jsonb_build_array(a.id,a.auth_uid,a.phone,a.staff_name,b.store_id) ORDER BY a.id) FROM staff_accounts a JOIN store_account_bindings_v102 b ON b.staff_account_id=a.id");
+ const initialStaff=await staffSnapshot();
  await persistStoreStatus(10, 'ARCHIVED');
+ assert.deepEqual((await call('listStoreSubaccounts',{status:'ARCHIVED'},hq)).counts,{active:0,archived:5});
+ assert.equal(await one('SELECT count(*) FROM store_child_archive_events_v111'),4);
+ await persistStoreStatus(10,'ARCHIVED');
+ assert.equal(await one('SELECT count(*) FROM store_child_archive_events_v111'),4);
+ assert.deepEqual(await staffSnapshot(),initialStaff);
+ assert.deepEqual(await one('SELECT jsonb_agg(to_jsonb(v) ORDER BY id) FROM verification_records v'),historicalRecords);
+ assert.equal(await one("SELECT has_table_privilege('authenticated','store_child_archive_events_v111','INSERT,UPDATE,DELETE,SELECT')"),false);
+ await assert.rejects(call('createStoreSubaccount',{
+  storeId:20,name:'原主账号',phone:accounts.find(a=>a.is_primary).phone,
+  initialPassword:'Aa1!fixture',clientRequestId:'main_phone_still_bound'
+ }, hq),/占用/);checks+=7;
  // Disabling store access by itself does not detach a phone.
  await assert.rejects(call('createStoreSubaccount',{
   storeId:20, name:'原店员工', phone:accounts.find(a=>!a.is_primary).phone,
@@ -133,7 +150,7 @@ async function main(){const {PGlite}=require(path.resolve(process.argv[2]));cons
  }, hq),/占用/);checks++;
  for (const [index, device] of devices.entries()) {
   const account = accounts[index];
-  const code = account.is_primary ? 'ARCHIVED_ACCOUNT' : 'ARCHIVED_STORE';
+  const code = 'ARCHIVED_ACCOUNT';
   for (const login of [device.restore, device.password, device.phone]) {
    await assert.rejects(login(), {code});
    device.assertSignedOut();
@@ -149,10 +166,12 @@ async function main(){const {PGlite}=require(path.resolve(process.argv[2]));cons
   staffId:id, status:'ACTIVE', clientRequestId:'activate_child_during_store_archive'
  }, hq), /门店已封存/);checks++;
  await persistStoreStatus(10, 'ACTIVE');
- for (const device of devices) {
-  assert.equal((await device.phone()).storeId, '10');
+ for (const [index,device] of devices.entries()) {
+  if(accounts[index].is_primary) assert.equal((await device.phone()).storeId, '10');
+  else await assert.rejects(device.phone(),{code:'ARCHIVED_ACCOUNT'});
   checks++;
  }
+ assert.deepEqual((await call('listStoreSubaccounts')).counts,{active:0,archived:5});checks++;
  await assert.rejects(findStaffProfile(uid), {code:'ARCHIVED_ACCOUNT'});
  assert.equal(users.get(uid).UserStatus,'BLOCKED');checks++;
  assert.equal((await call('setStoreSubaccountStatus',{staffId:id,status:'ACTIVE',clientRequestId:'activate_sub_fixture'},hq)).completed,true);assert.equal(users.get(uid).UserStatus,'ACTIVE');assert.equal(users.get(uid).Password,'Aa1!fixture');checks++;
@@ -168,6 +187,13 @@ async function main(){const {PGlite}=require(path.resolve(process.argv[2]));cons
  await assert.rejects(db.query("UPDATE staff_accounts SET account_status='ARCHIVED' WHERE id=$1",[id]),/SUBACCOUNT_PENDING/);checks++;
  await assert.rejects(db.query("UPDATE staff_accounts SET staff_name='错误覆盖' WHERE id=$1",[id]),/SUBACCOUNT_BINDING_IMMUTABLE/);checks++;
 const written=authWrites;pending=await call('recoverStoreSubaccountOperation',{clientRequestId:'create_sub_fixture_6'});assert.equal(pending.pendingResult,true);assert.equal(authWrites,written);checks++;
+ await assert.rejects(persistStoreStatus(10,'ARCHIVED'),/未封存/);
+ assert.equal(await one('SELECT store_status FROM stores WHERE id=10'),'ACTIVE');
+ assert.equal(await one('SELECT account_status FROM staff_accounts WHERE id=2'),'ACTIVE');
+ assert.equal(await one('SELECT account_status FROM staff_accounts WHERE id=$1',[id]),'ACTIVE');checks+=4;
+ // Simulate a late provider acknowledgement and reconcile the original creation.
+ users.set(pendingUid,{Uid:pendingUid,Phone:'13900001006',Name:'staff_13900001006',UserStatus:'ACTIVE',Description:'LSG_STORE_SUB:create_sub_fixture_6:10:2'});
+ assert.equal((await call('recoverStoreSubaccountOperation',{clientRequestId:'create_sub_fixture_6'})).completed,true);checks++;
  mode='after';assert.equal((await create(7)).completed,true);mode='';checks++;
  await assert.rejects(db.query('UPDATE store_subaccounts SET store_id=20 WHERE staff_account_id=$1',[id]),/SUBACCOUNT_BINDING_IMMUTABLE/);checks++;
  await assert.rejects(db.query('UPDATE stores SET store_account_id=$1 WHERE id=20',[id]),/SUBACCOUNT_PRIMARY_CONFLICT/);checks++;
@@ -205,6 +231,7 @@ const written=authWrites;pending=await call('recoverStoreSubaccountOperation',{c
  assert.equal(await one("SELECT has_table_privilege('authenticated','teacher_profile_changes','SELECT,INSERT,UPDATE,DELETE')"),false);assert.equal(await one("SELECT has_function_privilege('authenticated','change_teacher_profile_v111(text,bigint,text,text,text,jsonb,jsonb)','EXECUTE')"),false);checks++;
 
  await db.exec("UPDATE stores SET store_status='ACTIVE' WHERE id=10");
+ assert.equal((await call('setStoreSubaccountStatus',{staffId:id,status:'ACTIVE',clientRequestId:'restore_for_edit'},hq)).completed,true);checks++;
  const childProfiles=require('../cloudfunctions/staffAccount/store-subaccount-profile').createStoreSubaccountProfiles({executeSql:async sql=>(await db.query(sql)).rows,sqlText:v=>"'"+String(v).replace(/'/g,"''")+"'",numericId:v=>Number(v),validatePassword:v=>v,manager:()=>({user:{
   async describeUserList({phone,name,uidList}){return{Data:{UserList:[...users.values()].filter(u=>uidList?uidList.includes(u.Uid):name?u.Name===name:u.Phone===phone.replace(/^\+86/,''))}};},
   async modifyUser(v){authWrites++;const u=users.get(v.uid);if(mode==='before')throw Error('synthetic request failure');if(v.phone){assert.deepEqual(Object.keys(v).sort(),['name','phone','uid']);u.Phone=v.phone;u.Name=v.name;}else{assert.deepEqual(Object.keys(v).sort(),['password','uid']);u.Password=v.password;}if(mode==='after')throw Error('synthetic lost reply');return{Data:{Success:true}};}
@@ -243,18 +270,21 @@ const written=authWrites;pending=await call('recoverStoreSubaccountOperation',{c
  assert.equal(await one("SELECT count(*)::int FROM verification_records v JOIN staff_accounts a ON a.id=v.submitted_by_account_id WHERE v.id=$1 AND v.store_id=10 AND a.id=$2 AND a.auth_uid=$3",[oldOrder,cs,cu]),1);checks++;
  await assert.rejects(openAtB('released_phone_already_used'), /占用/);checks++;
  await persistStoreStatus(10, 'ARCHIVED');
- await assert.rejects(findStaffProfile(cu), {code:'ARCHIVED_STORE'});
+ await assert.rejects(findStaffProfile(cu), {code:'ARCHIVED_ACCOUNT'});
  const deviceB = storeDevice({auth_uid:newUid,phone:originalChild.phone});
  assert.equal((await deviceB.phone()).storeId,'20');checks++;
  await persistStoreStatus(10, 'ACTIVE');
  assert.equal((await deviceB.restore()).storeId,'20');
  assert.equal(await one('SELECT auth_uid FROM staff_accounts WHERE phone=$1',[originalChild.phone]),newUid);checks++;
+ assert.equal((await call('setStoreSubaccountStatus',{staffId:cs,status:'ACTIVE',clientRequestId:'restore_after_transfer'},hq)).completed,true);checks++;
  const onceChild=authWrites;assert.equal((await cc('recoverStoreSubaccountProfileChange',{clientRequestId:'child_phone_fixture'})).completed,true);assert.equal(authWrites,onceChild);checks++;
  cp=await cc('getStoreSubaccountEditableProfile');mode='before';cr=await cc('saveStoreSubaccountProfile',{...childInput(cp,'13900003902'),clientRequestId:'child_pending_fixture'});mode='';assert.equal(cr.pendingResult,true);const pendingChildWrites=authWrites;
  assert.equal((await cc('recoverStoreSubaccountProfileChange',{clientRequestId:'child_pending_fixture'})).pendingResult,true);assert.equal(authWrites,pendingChildWrites);checks++;
  await assert.rejects(db.query("UPDATE staff_accounts SET account_status='ARCHIVED' WHERE id=$1",[cs]),/CHILD_EDIT_PENDING/);checks++;
  await assert.rejects(call('setStoreSubaccountStatus',{staffId:cs,status:'ARCHIVED',clientRequestId:'child_edit_status_fixture'}),/尚待核对|CHILD_EDIT_PENDING/);checks++;
  await assert.rejects(db.exec("INSERT INTO store_contacts VALUES(8,20,'占用', '13900003902','ACTIVE',false,now())"),/CHILD_EDIT_PENDING/);checks++;
+ await assert.rejects(persistStoreStatus(10,'ARCHIVED'),/未封存/);
+ assert.equal(await one('SELECT store_status FROM stores WHERE id=10'),'ACTIVE');checks+=2;
  const tr=await one('SELECT md5(teacher_profile_snapshot_v111(40)::text)'),tf=await one('SELECT teacher_profile_snapshot_v111(40)');
  await assert.rejects(one("SELECT change_teacher_profile_v111('hq-fixture',40,'child_reserved_teacher','PREPARE',$1,$2::jsonb)",[tr,JSON.stringify({teacherName:tf.teacherName,phone:'13900003902'})]),/CHILD_EDIT_PENDING/);checks++;
  users.get(cu).Phone='13900003902';users.get(cu).Name='staff_13900003902';assert.equal((await cc('recoverStoreSubaccountProfileChange',{clientRequestId:'child_pending_fixture'})).completed,true);assert.equal(authWrites,pendingChildWrites);checks++;
