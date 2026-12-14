@@ -1,0 +1,66 @@
+{
+  "sourceCommit": "92175bf33d964c7a722f0a3809c8feb7f3277441",
+  "cloudFunctions": [
+    {
+      "name": "faceRecognition",
+      "version": "v156",
+      "status": "Active",
+      "configurationUnchanged": true,
+      "healthOK": true,
+      "zipSha256": "a248176da1072b07f3d129656c8dcd9a3662eb530984ea3bdac9e9ee772eccdc",
+      "downloadedMatchingFiles": 10
+    },
+    {
+      "name": "distributorPortal",
+      "version": "v3",
+      "status": "Active",
+      "configurationUnchanged": true,
+      "healthOK": true,
+      "zipSha256": "214bee1c0ef18f6844b098052f87ad7923ac00c309a93e20346f51cec2d6cf37",
+      "downloadedMatchingFiles": 5
+    }
+  ],
+  "sql": [
+    {
+      "file": "117-01-pending-refund-freeze.sql",
+      "sha256": "ece52918bcddb4518cce5a08c1dedd0ad86955a17bd155d458f6715131d8322b",
+      "executed": true,
+      "completedAt": "2026-12-14T02:40:18.922Z",
+      "verifiedBackup": true,
+      "tableCount": 58,
+      "mismatchedTables": 0,
+      "sequenceCount": 51,
+      "mismatchedSequences": 0,
+      "previewFile": "117-preview.sql",
+      "preflight": {
+        "pendingRefunds": 0,
+        "inFlightNormalVerifications": 0,
+        "prerequisitesPresent": true
+      },
+      "verificationFile": "117-readonly-verify.sql",
+      "postCheck": {
+        "enabledGuards": 4,
+        "holdIndex": true,
+        "invalidHolds": 0,
+        "existingPublicFunctionDefinitionsUnchanged": true,
+        "customerVerificationRechargeRowCountsUnchanged": true,
+        "triggersOnExpectedTables": 4,
+        "indexReadyAndValid": true
+      }
+    }
+  ],
+  "postChecksPassed": true,
+  "isolatedPostgres": {
+    "runs": 2,
+    "checksPerRun": 491,
+    "productionWrites": 0
+  },
+  "verificationScope": {
+    "clientVerificationAndBluetoothFilesUnchanged": true,
+    "serverAvailableBalanceExcludesPendingRefunds": true,
+    "existingAuthorizationAndFinalizationCodeUnchanged": true
+  },
+  "miniProgramDevelopmentReceipt": "miniprogram-app/releases/0.3.96-verification.json",
+  "webChanged": false,
+  "physicalDeviceTested": false
+}

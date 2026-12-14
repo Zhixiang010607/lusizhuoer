@@ -1,0 +1,46 @@
+{
+  "version": "0.3.96",
+  "sourceCommit": "92175bf33d964c7a722f0a3809c8feb7f3277441",
+  "runtimeFilesChanged": [
+    "miniprogram/pages/customer-detail/index.js",
+    "miniprogram/pages/customer-detail/index.wxml",
+    "miniprogram/pages/customer-detail/index.wxss",
+    "miniprogram/pages/recharge/index.js",
+    "miniprogram/pages/recharge/index.wxml"
+  ],
+  "trackedClientFilesVerified": 301,
+  "officialFinalSuccess": true,
+  "exitCode": 0,
+  "backendSuccess": true,
+  "completedAtSydney": "2026-12-14T13:46:35.636000+11:00",
+  "officialReceipt": "WeChat DevTools CLI",
+  "cliSuccessLineReceived": true,
+  "backendEvents": [
+    {
+      "timestamp": "2026-12-14T10:43:10.928+08:00",
+      "event": "progressStart"
+    },
+    {
+      "timestamp": "2026-12-14T10:46:35.636+08:00",
+      "event": "progressSuccess"
+    },
+    {
+      "timestamp": "2026-12-14T10:46:35.636+08:00",
+      "event": "reportNewRemoteDebug"
+    }
+  ],
+  "mainPackageBytes": 1795107,
+  "totalPackageBytes": 3861911,
+  "subpackageCount": 42,
+  "stagedFilesVerified": 327,
+  "postUploadBytesEqual": true,
+  "tests": {
+    "passed": 1152,
+    "failed": 0,
+    "skipped": 0
+  },
+  "physicalDeviceTested": false,
+  "experienceVersionConfirmed": false,
+  "reviewSubmitted": false,
+  "formalRelease": false
+}
