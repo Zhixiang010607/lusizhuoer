@@ -35,7 +35,7 @@ includes(business, "count > Number(project.purchased || 0)", "frontend prevents 
 
 includes(face, 'if (!["NEW", "REFUND"].includes(applicationType))', "cloud function allowlist includes refund");
 includes(face, "balance_before_count", "cloud function stores submission snapshot");
-includes(face, 'refund ? "退费次数超过该项目尚未退费的总购买次数', "cloud function rejects invalid refund");
+includes(face, 'refund ? "退费次数超过该项目当前剩余次数', "cloud function rejects invalid refund");
 includes(staff, "r.recharge_type IN ('NEW', 'REFUND')", "review queue contains recharge and refund only");
 includes(review, 'isRefund ? "退费申请"', "review labels refund orders");
 includes(detail, '[["退费次数", rechargeCountLabel], ["提交时间", submittedAt], ["审核时间", reviewedAt]]', "customer refund detail keeps only count and timestamps");

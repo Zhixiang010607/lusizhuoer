@@ -1694,6 +1694,9 @@ async function getCustomerProfile(event) {
               COALESCE(history.total_refund_count, 0)::bigint AS total_refund_count,
               COALESCE(verification_history.total_verification_count, 0)::bigint AS total_verification_count,
               COALESCE(balance.remaining_count, 0)::bigint AS remaining_count,
+              (SELECT COALESCE(SUM(hold.unit_count),0) FROM public.recharge_records hold
+                WHERE hold.customer_id=balance.customer_id AND hold.product_id=ids.product_id
+                  AND hold.recharge_type='REFUND' AND hold.record_status='PENDING' AND ${storeScope('hold.store_id')}) AS frozen_count,
               balance.updated_at
          FROM product_ids ids
          JOIN public.products p ON p.id = ids.product_id
@@ -1769,6 +1772,8 @@ async function getCustomerProfile(event) {
       totalRechargeCount: Number(row.total_recharge_count || 0),
       totalRefundCount: Number(row.total_refund_count || 0),
       totalVerificationCount: Number(row.total_verification_count || 0),
+      frozenCount: Number(row.frozen_count || 0),
+      usableCount: Math.max(0, Number(row.remaining_count || 0) - Number(row.frozen_count || 0)),
       remainingCount: Number(row.remaining_count || 0), updatedAt: row.updated_at
     })),
     retailProductSummary: retailProductRows.map((row) => ({

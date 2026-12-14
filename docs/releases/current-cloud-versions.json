@@ -1,9 +1,9 @@
 {
   "staffAccount": "v115",
-  "faceRecognition": "v155",
+  "faceRecognition": "v156",
   "verificationPhoto": "v15",
   "verificationPhotoShared": "v14",
   "customerRating": "v11",
   "teacherCreate": "v11",
-  "distributorPortal": "v2"
+  "distributorPortal": "v3"
 }

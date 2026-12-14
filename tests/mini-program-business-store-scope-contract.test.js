@@ -50,7 +50,7 @@ function responseFor(action) {
   throw new Error(`unexpected face action ${action}`);
 }
 
-function loadPage(relativeFile, session = teacherSession, submissionOverrides = {}) {
+function loadPage(relativeFile, session = teacherSession, submissionOverrides = {}, respond = responseFor) {
   const source = fs.readFileSync(path.join(mini, relativeFile), "utf8");
   const calls = [];
   const persistedStores = [];
@@ -68,7 +68,7 @@ function loadPage(relativeFile, session = teacherSession, submissionOverrides = 
         return {
           async callFace(action, payload) {
             calls.push({ action, payload });
-            return responseFor(action);
+            return respond(action);
           }
         };
       }
@@ -350,3 +350,24 @@ test("teacher home business entries navigate directly and never require a homepa
   assert.doesNotMatch(source, /pages\/(?:customer-create|recharge|product-purchase|verification)\/index[^`"']*storeId=/,
     "the homepage must not preselect or pass a store before the business page opens");
 });
+
+for (const frozenCount of [0, 8, 10]) {
+  test(`refund form respects ${frozenCount} frozen units without subtracting twice`, async () => {
+    const usableCount = 10 - frozenCount;
+    const {page} = loadPage("pages/recharge/index.js", {role:"store"}, {}, action =>
+      action === "getCustomerProductBalances"
+        ? {balances:[{productId:"6",productName:"示例",purchasedCount:25,bookRemainingCount:10,remainingCount:usableCount,usableCount,frozenCount}]}
+        : responseFor(action));
+    page.onLoad({mode:"REFUND"});
+    await settlePageTasks();
+    await page.customerConfirmed({detail:{customer:{customerCode:"C1",customerName:"示例"}}});
+    page.selectProduct({detail:{value:0}});
+    assert.equal(page.data.selectedProduct.remainingCount,10);
+    assert.equal(page.data.selectedProduct.frozenCount,frozenCount);
+    assert.equal(page.data.selectedProduct.usableCount,usableCount);
+    for (const count of [0,1,2,3,10,11,25]) {
+      page.inputCount({detail:{value:String(count)}});
+      assert.equal(page.data.ready,count>0 && count<=usableCount);
+    }
+  });
+}

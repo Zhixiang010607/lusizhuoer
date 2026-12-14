@@ -110,6 +110,8 @@ function mapBalances(rows) {
     totalRechargeCount: Number(row.totalRechargeCount || 0),
     totalRefundCount: Number(row.totalRefundCount || 0),
     totalVerificationCount: Number(row.totalVerificationCount || 0),
+    frozenCount: Number(row.frozenCount || 0),
+    usableCount: Math.max(0, Number(row.remainingCount || 0) - Number(row.frozenCount || 0)),
     remainingCount: Number(row.remainingCount || 0)
   }));
 }

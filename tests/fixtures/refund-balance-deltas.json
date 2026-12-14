@@ -1,0 +1,42 @@
+[
+  [
+    "              (SELECT COALESCE(SUM(hold.unit_count),0) FROM public.recharge_records hold\n                WHERE hold.customer_id=balance.customer_id AND hold.product_id=ids.product_id\n                  AND hold.recharge_type='REFUND' AND hold.record_status='PENDING') AS frozen_count,\n",
+    ""
+  ],
+  [
+    "      frozenCount: Number(row.frozen_count || 0),\n      usableCount: Math.max(0, Number(row.remaining_count || 0) - Number(row.frozen_count || 0)),\n      remainingCount: Number(row.remaining_count || 0), updatedAt: row.updated_at\n",
+    "      remainingCount: Number(row.remaining_count || 0), updatedAt: row.updated_at\n"
+  ],
+  [
+    "     (SELECT COUNT(*)=4 FROM pg_catalog.pg_trigger\n       WHERE tgenabled='O' AND NOT tgisinternal\n         AND tgfoid=to_regprocedure('public.guard_frozen_units_v117()')\n         AND tgname IN ('refund_create_v117','refund_approve_v117','paid_units_v117','reserved_units_v117')\n     ) AS has_freeze_guards,\n",
+    ""
+  ],
+  [
+    "  }\n  if (refund && !databaseBoolean(rows?.[0]?.has_freeze_guards)) {\n    fail(\"退费冻结服务尚未就绪，请联系总部。\", \"DATABASE_SCHEMA_MISSING\");\n",
+    ""
+  ],
+  [
+    "           OR COALESCE((SELECT remaining_count FROM current_balance), 0) >= ${unitCount}\n",
+    "           OR COALESCE((SELECT total_recharge_count FROM current_balance), 0) >= ${unitCount}\n"
+  ],
+  [
+    "  ).catch((error) => {\n    if (refund && /REFUND_AVAILABLE_UNITS_EXCEEDED/.test(String(error?.message || error))) {\n      fail(\"可退次数不足，请核对待审退费和正在办理的核销后重试。\", \"REFUND_AVAILABLE_UNITS_EXCEEDED\");\n    }\n    throw error;\n  });\n  // ON CONFLICT can wait for another transaction whose row is invisible\n  // to the original statement snapshot. Re-read only the same actor's request.\n  let record = rows[0];\n  if (!record && refund) {\n    const recovered = await executeSql(\n      `SELECT id, recharge_code, recharge_type, store_id, teacher_id, customer_id,\n              product_id, unit_count, record_status, submitted_by_account_id,\n              submitted_at, message, idempotency_key, balance_before_count, balance_after_count,\n              FALSE AS created_now\n         FROM public.recharge_records\n        WHERE idempotency_key = ${sqlText(idempotencyKey)}\n          AND submitted_by_account_id = ${caller.staffId}\n          AND store_id = ${caller.storeId}\n          AND customer_id = ${sqlText(customer.id)}::bigint\n        LIMIT 1`\n    );\n    record = recovered[0];\n  }\n  if (!record) fail(refund ? \"退费次数超过该项目当前剩余次数，请重新选择项目。\" : \"充值申请未能写入数据库，请稍后重试。\", refund ? \"REFUND_COUNT_EXCEEDS_PURCHASED\" : \"RECHARGE_CREATE_FAILED\");\n",
+    "  );\n  const record = rows[0];\n  if (!record) fail(refund ? \"退费次数超过该项目尚未退费的总购买次数，请重新填写。\" : \"充值申请未能写入数据库，请稍后重试。\", refund ? \"REFUND_COUNT_EXCEEDS_PURCHASED\" : \"RECHARGE_CREATE_FAILED\");\n"
+  ],
+  [
+    "      `SELECT remaining_count - (SELECT COALESCE(SUM(h.unit_count),0) FROM public.recharge_records h\n              WHERE h.customer_id=b.customer_id AND h.product_id=b.product_id\n                AND h.recharge_type='REFUND' AND h.record_status='PENDING') AS remaining_count\n         FROM public.customer_product_balances b\n",
+    "      `SELECT remaining_count\n         FROM public.customer_product_balances\n"
+  ],
+  [
+    "            COALESCE(balance.remaining_count, 0) - (SELECT COALESCE(SUM(h.unit_count),0)\n              FROM public.recharge_records h WHERE h.customer_id=balance.customer_id AND h.product_id=p.id\n                AND h.recharge_type='REFUND' AND h.record_status='PENDING') AS remaining_count\n",
+    "            COALESCE(balance.remaining_count, 0) AS remaining_count\n"
+  ],
+  [
+    "            (SELECT COALESCE(SUM(h.unit_count),0) FROM public.recharge_records h\n              WHERE h.customer_id=b.customer_id AND h.product_id=b.product_id\n                AND h.recharge_type='REFUND' AND h.record_status='PENDING') AS frozen_count,\n",
+    ""
+  ],
+  [
+    "      frozenCount: Number(row.frozen_count || 0),\n      usableCount: Math.max(0, Number(row.remaining_count || 0) - Number(row.frozen_count || 0)),\n      // Existing verification clients consume remainingCount directly as their limit.\n      remainingCount: Math.max(0, Number(row.remaining_count || 0) - Number(row.frozen_count || 0)),\n      bookRemainingCount: Number(row.remaining_count || 0),\n",
+    "      remainingCount: Number(row.remaining_count || 0),\n"
+  ]
+]

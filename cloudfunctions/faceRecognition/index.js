@@ -7,7 +7,7 @@ const https = require("https");
 const { parseTeacherLookup, lookupCustomerCondition } = require("./teacher-customer-lookup");
 
 const PHOTO_ONLY_FUNCTION = String(process.env.VERIFICATION_PHOTO_ONLY_FUNCTION || "").trim() === "1";
-const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v155";
+const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v156";
 const OPERATIONAL_EXPORT_MAX_ROWS = 1000;
 const CLEANUP_TIMER_TRIGGER_NAME = PHOTO_ONLY_FUNCTION
   ? "cleanup-verification-photo-uploads-hourly"
@@ -2117,6 +2117,9 @@ async function getCustomerProfile(event) {
               COALESCE(history.total_refund_count, 0)::bigint AS total_refund_count,
               COALESCE(balance.total_verification_count, 0)::bigint AS total_verification_count,
               COALESCE(balance.remaining_count, 0)::bigint AS remaining_count,
+              (SELECT COALESCE(SUM(hold.unit_count),0) FROM public.recharge_records hold
+                WHERE hold.customer_id=balance.customer_id AND hold.product_id=ids.product_id
+                  AND hold.recharge_type='REFUND' AND hold.record_status='PENDING') AS frozen_count,
               balance.updated_at
          FROM product_ids ids
          JOIN public.products p ON p.id = ids.product_id
@@ -2191,6 +2194,8 @@ async function getCustomerProfile(event) {
       totalRechargeCount: Number(row.total_recharge_count || 0),
       totalRefundCount: Number(row.total_refund_count || 0),
       totalVerificationCount: Number(row.total_verification_count || 0),
+      frozenCount: Number(row.frozen_count || 0),
+      usableCount: Math.max(0, Number(row.remaining_count || 0) - Number(row.frozen_count || 0)),
       remainingCount: Number(row.remaining_count || 0), updatedAt: row.updated_at
     })),
     retailProductSummary: retailProductRows.map((row) => ({
@@ -4191,6 +4196,11 @@ async function requireRechargeSubmissionSchema({ refund = false, giftRequired = 
           AND table_name = 'recharge_records'
           AND column_name = 'balance_after_count'
      ) AS has_refund_snapshots,
+     (SELECT COUNT(*)=4 FROM pg_catalog.pg_trigger
+       WHERE tgenabled='O' AND NOT tgisinternal
+         AND tgfoid=to_regprocedure('public.guard_frozen_units_v117()')
+         AND tgname IN ('refund_create_v117','refund_approve_v117','paid_units_v117','reserved_units_v117')
+     ) AS has_freeze_guards,
      TO_REGCLASS('public.recharge_product_gifts') IS NOT NULL AS has_gift_table,
      COALESCE(POSITION(
        'STORE_BUSINESS_TEACHER_OPTIONAL_V65' IN PG_GET_FUNCTIONDEF(
@@ -4209,6 +4219,9 @@ async function requireRechargeSubmissionSchema({ refund = false, giftRequired = 
   }
   if (refund && !databaseBoolean(rows?.[0]?.has_refund_snapshots)) {
     fail("退费单数据库结构尚未启用，请先执行迁移 044。", "DATABASE_SCHEMA_MISSING");
+  }
+  if (refund && !databaseBoolean(rows?.[0]?.has_freeze_guards)) {
+    fail("退费冻结服务尚未就绪，请联系总部。", "DATABASE_SCHEMA_MISSING");
   }
   if (giftRequired && !databaseBoolean(rows?.[0]?.has_gift_table)) {
     fail("充值产品赠予尚未启用，请先执行迁移 061。", "DATABASE_SCHEMA_MISSING");
@@ -4337,7 +4350,7 @@ async function createRechargeApplication(event) {
                    THEN COALESCE((SELECT remaining_count FROM current_balance), 0)
                    ELSE NULL END
         WHERE ${sqlText(applicationType)} = 'NEW'
-           OR COALESCE((SELECT total_recharge_count FROM current_balance), 0) >= ${unitCount}
+           OR COALESCE((SELECT remaining_count FROM current_balance), 0) >= ${unitCount}
        ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
        RETURNING id, recharge_code, recharge_type, store_id, teacher_id, customer_id,
                  product_id, unit_count, record_status, submitted_by_account_id,
@@ -4354,9 +4367,31 @@ async function createRechargeApplication(event) {
       WHERE r.idempotency_key = ${sqlText(idempotencyKey)}
         AND NOT EXISTS (SELECT 1 FROM inserted)
      LIMIT 1`
-  );
-  const record = rows[0];
-  if (!record) fail(refund ? "退费次数超过该项目尚未退费的总购买次数，请重新填写。" : "充值申请未能写入数据库，请稍后重试。", refund ? "REFUND_COUNT_EXCEEDS_PURCHASED" : "RECHARGE_CREATE_FAILED");
+  ).catch((error) => {
+    if (refund && /REFUND_AVAILABLE_UNITS_EXCEEDED/.test(String(error?.message || error))) {
+      fail("可退次数不足，请核对待审退费和正在办理的核销后重试。", "REFUND_AVAILABLE_UNITS_EXCEEDED");
+    }
+    throw error;
+  });
+  // ON CONFLICT can wait for another transaction whose row is invisible
+  // to the original statement snapshot. Re-read only the same actor's request.
+  let record = rows[0];
+  if (!record && refund) {
+    const recovered = await executeSql(
+      `SELECT id, recharge_code, recharge_type, store_id, teacher_id, customer_id,
+              product_id, unit_count, record_status, submitted_by_account_id,
+              submitted_at, message, idempotency_key, balance_before_count, balance_after_count,
+              FALSE AS created_now
+         FROM public.recharge_records
+        WHERE idempotency_key = ${sqlText(idempotencyKey)}
+          AND submitted_by_account_id = ${caller.staffId}
+          AND store_id = ${caller.storeId}
+          AND customer_id = ${sqlText(customer.id)}::bigint
+        LIMIT 1`
+    );
+    record = recovered[0];
+  }
+  if (!record) fail(refund ? "退费次数超过该项目当前剩余次数，请重新选择项目。" : "充值申请未能写入数据库，请稍后重试。", refund ? "REFUND_COUNT_EXCEEDS_PURCHASED" : "RECHARGE_CREATE_FAILED");
 
   const storedProductGifts = await readRechargeProductGifts(record.id, hasGiftSchema);
   const sameGiftRequest = storedProductGifts.length === productGifts.length
@@ -4706,8 +4741,10 @@ async function createVerificationBleQualification(event) {
     }
   } else {
     const balanceRows = await executeSql(
-      `SELECT remaining_count
-         FROM public.customer_product_balances
+      `SELECT remaining_count - (SELECT COALESCE(SUM(h.unit_count),0) FROM public.recharge_records h
+              WHERE h.customer_id=b.customer_id AND h.product_id=b.product_id
+                AND h.recharge_type='REFUND' AND h.record_status='PENDING') AS remaining_count
+         FROM public.customer_product_balances b
         WHERE customer_id = ${sqlText(customer.id)}::bigint
           AND product_id = ${sqlText(productId)}::bigint
         LIMIT 1`
@@ -5496,7 +5533,9 @@ async function createSupplementVerificationApplication(event) {
 
   const products = await executeSql(
     `SELECT p.id, p.product_code, p.product_name,
-            COALESCE(balance.remaining_count, 0) AS remaining_count
+            COALESCE(balance.remaining_count, 0) - (SELECT COALESCE(SUM(h.unit_count),0)
+              FROM public.recharge_records h WHERE h.customer_id=balance.customer_id AND h.product_id=p.id
+                AND h.recharge_type='REFUND' AND h.record_status='PENDING') AS remaining_count
        FROM public.products p
   LEFT JOIN public.customer_product_balances balance
          ON balance.customer_id = ${sqlText(customer.id)}::bigint
@@ -5768,6 +5807,9 @@ async function getCustomerProductBalances(event) {
   const rows = await executeSql(
     `SELECT p.id AS product_id, p.product_code, p.product_name,
             b.total_recharge_count, b.total_verification_count, b.remaining_count,
+            (SELECT COALESCE(SUM(h.unit_count),0) FROM public.recharge_records h
+              WHERE h.customer_id=b.customer_id AND h.product_id=b.product_id
+                AND h.recharge_type='REFUND' AND h.record_status='PENDING') AS frozen_count,
             b.updated_at
        FROM public.customer_product_balances b
        JOIN public.products p ON p.id = b.product_id
@@ -5785,7 +5827,11 @@ async function getCustomerProductBalances(event) {
       productName: row.product_name,
       purchasedCount: Number(row.total_recharge_count || 0),
       effectiveVerificationCount: Number(row.total_verification_count || 0),
-      remainingCount: Number(row.remaining_count || 0),
+      frozenCount: Number(row.frozen_count || 0),
+      usableCount: Math.max(0, Number(row.remaining_count || 0) - Number(row.frozen_count || 0)),
+      // Existing verification clients consume remainingCount directly as their limit.
+      remainingCount: Math.max(0, Number(row.remaining_count || 0) - Number(row.frozen_count || 0)),
+      bookRemainingCount: Number(row.remaining_count || 0),
       updatedAt: row.updated_at
     }))
   };

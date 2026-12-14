@@ -1,6 +1,14 @@
+# faceRecognition v156 退费冻结
+
+当前版本：`v156`，交付包 `faceRecognition-v156.zip`。先备份并执行 SQL 117，独立验收后部署 faceRecognition v156 和 distributorPortal v3，核对运行版本和下载字节，再上传小程序。其余函数见 docs/releases/current-cloud-versions.json。
+
+项目剩余为已审核账面余额。frozenCount 为该客户该项目待审退费次数，usableCount 为扣除冻结后的可用次数。仅返回现有权限内的客户资料。数据库按工单状态冻结与释放，并在交易中保护已预留的正常核销。
+
+## 历史版本
+
 # faceRecognition v155 客户变更门店
 
-当前版本：`v155`，交付包 `faceRecognition-v155.zip`。分别完整备份并依次执行 SQL 115、116，每步均核对只读验收文件，再部署本函数，核验 health 与下载字节后更新小程序。其他函数版本见 docs/releases/current-cloud-versions.json。
+历史版本：`v155`，交付包 `faceRecognition-v155.zip`。分别完整备份并依次执行 SQL 115、116，每步均核对只读验收文件，再部署本函数，核验 health 与下载字节后更新小程序。其他函数版本见 docs/releases/current-cloud-versions.json。
 
 getCustomerTransferContext 按客户主页权限返回历史。仅当前所属门店的主账号和所属品牌商可选择同品牌的其他活跃门店。transferCustomerStore 在数据库事务中复核身份、门店、版本和在途业务。门店主账号和子账号办理及查询仍固定本店。独立老师沿用原选店规则。
 

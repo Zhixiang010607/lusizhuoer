@@ -79,6 +79,12 @@
         </view>
       </scroll-view>
       <view wx:else class="empty">暂无已充值项目</view>
+      <block wx:for="{{balances}}" wx:key="productId">
+        <view wx:if="{{item.frozenCount > 0}}" class="refund-hold">
+          <text>{{item.productName}}</text>
+          <view>剩余 {{item.remainingCount}} 次　退费冻结 {{item.frozenCount}} 次　可用 {{item.usableCount}} 次</view>
+        </view>
+      </block>
     </view>
 
     <view class="card balance-card">

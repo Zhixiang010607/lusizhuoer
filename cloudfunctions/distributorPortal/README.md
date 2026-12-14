@@ -1,6 +1,14 @@
+# distributorPortal v3 退费冻结
+
+当前版本：`v3`，交付包 `distributorPortal-v3.zip`。先备份并执行 SQL 117，独立验收后部署 faceRecognition v156 和 distributorPortal v3，核对运行版本和下载字节，再上传小程序。其余函数见 docs/releases/current-cloud-versions.json。
+
+项目剩余为已审核账面余额。frozenCount 为该客户该项目待审退费次数，usableCount 为扣除冻结后的可用次数。仅返回现有权限内的客户资料。数据库按工单状态冻结与释放，并在交易中保护已预留的正常核销。
+
+## 历史版本
+
 # distributorPortal v2 客户资料五页
 
-当前版本：`v2`，交付包 `distributorPortal-v2.zip`。先经完整备份执行 SQL 112，再核对两列及原备注，部署 faceRecognition v154 和 distributorPortal v2，核对 health 与下载文件后上传小程序 0.3.93。其余函数版本见 docs/releases/current-cloud-versions.json。
+历史版本：`v2`，交付包 `distributorPortal-v2.zip`。先经完整备份执行 SQL 112，再核对两列及原备注，部署 faceRecognition v154 和 distributorPortal v2，核对 health 与下载文件后上传小程序 0.3.93。其余函数版本见 docs/releases/current-cloud-versions.json。
 
 客户主页新增独立的 carePlan 和 operationSteps。品牌商始终限名下门店只读。原备注接口和留言保持兼容。
 

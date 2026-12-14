@@ -5,7 +5,9 @@ const submission = require("../../services/submission");
 function product(value) {
   return {
     productId: String(value.productId || ""), productCode: String(value.productCode || ""), productName: String(value.productName || ""),
-    purchasedCount: Number(value.purchasedCount || 0), remainingCount: Number(value.remainingCount || 0)
+    frozenCount: Number(value.frozenCount || 0),
+    usableCount: Number(value.usableCount ?? value.remainingCount ?? 0),
+    purchasedCount: Number(value.purchasedCount || 0), remainingCount: Number(value.bookRemainingCount ?? value.remainingCount ?? 0)
   };
 }
 function retailProduct(value) {
@@ -221,7 +223,7 @@ Page({
         .filter((item) => item.productId && (!refund || item.purchasedCount > 0));
       this.setData({
         products: values,
-        productLabels: values.map((item) => refund ? `${item.productName}（剩余 ${item.remainingCount}，可退 ${item.purchasedCount}）` : item.productName || "未命名产品")
+        productLabels: values.map((item) => refund ? `${item.productName}（剩余 ${item.remainingCount}，可退 ${item.usableCount}）` : item.productName || "未命名产品")
       });
     } catch (error) {
       if (requestEpoch === this._productRequestEpoch && (!refund || String(this.data.customer?.customerCode || "") === customerCode)) {
@@ -308,7 +310,7 @@ Page({
   syncReady() {
     const count = Number(this.data.unitCount);
     const validCount = Number.isInteger(count) && count >= 1 && count <= 999;
-    const refundAllowed = !this.data.refund || !this.data.selectedProduct || count <= this.data.selectedProduct.purchasedCount;
+    const refundAllowed = !this.data.refund || !this.data.selectedProduct || count <= this.data.selectedProduct.usableCount;
     const teacherReady = this.data.session.role === "store"
       ? this.data.teacherOptionsReady
       : Boolean(this.data.selectedTeacher?.teacherId);

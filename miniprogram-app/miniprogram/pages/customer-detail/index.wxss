@@ -240,3 +240,9 @@
   .transfer-note { font-size:14px; margin-top:6px; }
   .transfer-panel .transfer-confirm { width:200px; margin:10px 0 0 auto; }
 }
+
+.refund-hold { margin-top: 14rpx; padding: 14rpx 18rpx; background: #f5e8d2; border-radius: 12rpx; color: #76592f; font-size: 24rpx; line-height: 1.6; overflow-wrap: anywhere; }
+.refund-hold text { font-weight: 700; }
+@media (min-width: 700px) {
+  .refund-hold { margin-top: 8px; padding: 8px 12px; border-radius: 6px; font-size: 14px; }
+}

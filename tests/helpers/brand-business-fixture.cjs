@@ -23,7 +23,7 @@ module.exports = async function run({db,pool,portal,read,brandId,otherBrandId,as
   ["065_store_optional_business_teacher.sql","enforce_business_teacher_matrix_v65"],
   ["079_supplement_verification_review.sql","enforce_verification_teacher_matrix_v79"],
   ["065_store_optional_business_teacher.sql","validate_retail_product_purchase_insert"],
-  ["044_refund_application_workflow.sql","refresh_customer_balance"],
+  ["092_historical_customer_business_stage.sql","refresh_customer_balance"],
   ["021_customer_product_effective_balances.sql","refresh_customer_balance_after_order"],
   ["058_order_integrity_and_submission_recovery.sql","enforce_current_recharge_integrity"],
   ["079_supplement_verification_review.sql","enforce_current_verification_integrity"],
@@ -73,6 +73,23 @@ module.exports = async function run({db,pool,portal,read,brandId,otherBrandId,as
  await db.query(archiveCustomers);
  check('archive triggers enabled',await query(read('database/cloudbase-console/116-readonly-verify.sql')),
    [{customer_guards:'3',preexisting_active_customers_in_archived_stores:'0'}]);
+ await db.query(`ALTER TABLE verification_ble_qualifications
+ ADD COLUMN product_id bigint, ADD COLUMN teacher_id bigint, ADD COLUMN unit_count integer,
+ ADD COLUMN verification_type text, ADD COLUMN units_reserved_at timestamptz,
+ ADD COLUMN updated_at timestamptz, ADD COLUMN idempotency_key text UNIQUE;`);
+ const reserveSql=read('database/migrations/072_ble_authorization_unit_reservation.sql');
+ await db.query(slice(reserveSql,'CREATE OR REPLACE FUNCTION public.reserve_verification_ble_units','$$;')+'$$;');
+ const freeze=read('database/migrations/117_pending_refund_freeze.sql');
+ check('SQL117 identical',freeze,read('database/cloudbase-console/117-01-pending-refund-freeze.sql'));
+ // An old pending refund must block installation, even with a positive balance.
+ await db.query('BEGIN');
+ try {
+  await db.query("INSERT INTO recharge_records(id,recharge_code,recharge_type,store_id,customer_id,product_id,unit_count,record_status,submitted_by_account_id,submitted_at,idempotency_key) VALUES(111702,'LEGACY','REFUND',1,1,1,1,'PENDING',2,now(),'legacy-pending')");
+  await denied('legacy pending blocks rollout',db.query(freeze.slice(freeze.indexOf('SET LOCAL'),freeze.indexOf('CREATE INDEX pending_refunds'))),/Review existing pending refunds/);
+ } finally {await db.query('ROLLBACK');}
+ await db.query(freeze);
+ check('freeze triggers enabled',await query(read('database/cloudbase-console/117-readonly-verify.sql')),
+   [{enabled_guards:'4',hold_index:true,invalid_holds:'0'}]);
  const faceSource=read('cloudfunctions/faceRecognition/index.js');
  const faceFor=uid=>{
   const env={exports:{},process:{env:{}},console,Buffer,URL,require(id){
@@ -118,6 +135,7 @@ module.exports = async function run({db,pool,portal,read,brandId,otherBrandId,as
   brand:counts((await portal('getHqDashboard',{mode:'overview',...range})).totals),
   hq:counts((await stats.getHqDashboardOverview(range)).totals)
  });
+ await require('./refund-freeze-db.cjs')({query,one,check,denied,main,child,ownerB,hq,portal,brandId,pool,teacher});
  const baseline=await summary();
  // Exercise competing writes through independent PostgreSQL connections.
  await query("INSERT INTO customers(id,customer_code,customer_name,birth_date,created_store_id,created_by_account_id) VALUES(499,'BRAND-499','并发测试','1990-01-01',2,3)");
@@ -133,7 +151,8 @@ module.exports = async function run({db,pool,portal,read,brandId,otherBrandId,as
    check('rejected concurrent submission leaves no row',await one("SELECT count(*) FROM recharge_records WHERE customer_id=499"),'0');
    await forUpdate.query('BEGIN');
    await forUpdate.query("UPDATE stores SET store_status='ARCHIVED' WHERE id=2");
-   const rollbackMove=one("SELECT transfer_customer_store_v115('qa-store','BRAND-499',1,2,$1,1,'parallel_rollback_customer')",[brandId]);
+   const movedRevision=await one('SELECT max(id) FROM customer_store_transfers WHERE customer_id=499');
+   const rollbackMove=one("SELECT transfer_customer_store_v115('qa-store','BRAND-499',1,2,$1,$2,'parallel_rollback_customer')",[brandId,movedRevision]);
    await forUpdate.query('ROLLBACK');
    check('transfer after concurrent archive rollback',await rollbackMove,'COMPLETED');
  }finally{forUpdate.release()}
