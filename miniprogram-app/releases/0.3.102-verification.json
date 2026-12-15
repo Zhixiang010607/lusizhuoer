@@ -1,0 +1,200 @@
+{
+  "version": "0.3.102",
+  "previousVersion": "0.3.101",
+  "sourceCommit": "d46a7cbb586986f917761cabb41106a518fe2c27",
+  "trackedClientFiles": 307,
+  "stagedFiles": 333,
+  "runtimeFilesChanged": [
+    "miniprogram/pages/customer-face/index.js",
+    "miniprogram/pages/distributors/index.js",
+    "miniprogram/pages/store-edit/index.js",
+    "miniprogram/pages/store-subaccount-edit/index.js",
+    "miniprogram/pages/store-subaccounts/index.js",
+    "miniprogram/pages/teacher-detail/index.js",
+    "miniprogram/pages/teacher-edit/index.js",
+    "miniprogram/pages/teacher-face/index.js",
+    "miniprogram/services/save-result.js"
+  ],
+  "protectedFilesByteIdentical": [
+    "miniprogram/services/submission.js",
+    "miniprogram/services/verification-capture-photo.js",
+    "miniprogram/services/ble-verification.js",
+    "miniprogram/services/order-receipt.js",
+    "miniprogram/services/verification-photo-upload-queue.js",
+    "miniprogram/pages/attendance/index.wxml",
+    "miniprogram/pages/attendance/index.js",
+    "miniprogram/pages/attendance/index.wxss",
+    "miniprogram/pages/attendance/index.json",
+    "miniprogram/pages/verification/index.wxml",
+    "miniprogram/pages/verification/index.js",
+    "miniprogram/pages/verification/index.wxss",
+    "miniprogram/pages/verification/index.json",
+    "miniprogram/pages/recharge/index.wxml",
+    "miniprogram/pages/recharge/index.js",
+    "miniprogram/pages/recharge/index.wxss",
+    "miniprogram/pages/recharge/index.json",
+    "miniprogram/pages/product-purchase/index.wxml",
+    "miniprogram/pages/product-purchase/index.js",
+    "miniprogram/pages/product-purchase/index.wxss",
+    "miniprogram/pages/product-purchase/index.json",
+    "miniprogram/components/verification-camera-capture/index.wxml",
+    "miniprogram/components/verification-camera-capture/index.js",
+    "miniprogram/components/verification-camera-capture/index.wxss",
+    "miniprogram/components/verification-camera-capture/index.json"
+  ],
+  "requiredCloudVersions": {
+    "staffAccount": "v117",
+    "faceRecognition": "v160"
+  },
+  "databaseChanged": false,
+  "backendMainIndexesOnlyVersionChanged": true,
+  "officialFinalSuccess": true,
+  "officialReceipt": "WeChat DevTools CLI",
+  "cliSuccessLineReceived": true,
+  "exitCode": 0,
+  "completedAtSydney": "2026-12-16T10:27:09.592000+11:00",
+  "mainPackageBytes": 1833205,
+  "totalPackageBytes": 3944971,
+  "subpackageCount": 42,
+  "subpackageBytes": {
+    "/packages/report-font/": 764275,
+    "/pages/attendance-tracking/": 25266,
+    "/pages/attendance/": 46896,
+    "/pages/customer-create/": 9773,
+    "/pages/customer-detail/": 66562,
+    "/pages/customer-face/": 11849,
+    "/pages/customers/": 23294,
+    "/pages/daily-report-tracking/": 21994,
+    "/pages/daily-report/": 17973,
+    "/pages/distributors/": 82914,
+    "/pages/hq-directory/": 31345,
+    "/pages/hq-sms-settings/": 7087,
+    "/pages/inactive-customers/": 31219,
+    "/pages/low-balance-customers/": 33592,
+    "/pages/order-detail/": 89218,
+    "/pages/product-create/": 6301,
+    "/pages/product-detail/": 40012,
+    "/pages/product-management/": 7152,
+    "/pages/product-purchase-detail/": 9361,
+    "/pages/product-purchase/": 16046,
+    "/pages/project-intro/": 213131,
+    "/pages/rating-analysis/": 43233,
+    "/pages/recharge/": 29405,
+    "/pages/records/": 28950,
+    "/pages/retail-product-create/": 5647,
+    "/pages/retail-product-management/": 9991,
+    "/pages/reviews/": 33949,
+    "/pages/store-create/": 6346,
+    "/pages/store-detail/": 34315,
+    "/pages/store-edit/": 19078,
+    "/pages/store-subaccount-edit/": 19205,
+    "/pages/store-subaccounts/": 24639,
+    "/pages/teacher-customer-query/": 13950,
+    "/pages/teacher-customers/": 11831,
+    "/pages/teacher-detail/": 94927,
+    "/pages/teacher-edit/": 17859,
+    "/pages/teacher-face/": 11837,
+    "/pages/team-dashboard/": 27181,
+    "/pages/team-operations/": 10998,
+    "/pages/training-materials/": 36748,
+    "/pages/verification/": 55044,
+    "/pages/work-calendar/": 21373
+  },
+  "stagingManifestSHA256": "800aea0e7bc668920d735e7877ebd918b49855b33bbd579223e5d285d8f4b9a3",
+  "postUploadBytesEqual": true,
+  "redemptionPackagesByteSizesEqualPrevious": true,
+  "tests": {
+    "passed": 1201,
+    "failed": 0,
+    "isolatedSQLFixtures": 11,
+    "realPostgresConcurrencyCases": 28,
+    "maxConcurrentRequests": 32,
+    "photoConcurrencyRounds": 12,
+    "simultaneousPhotoSaves": 24,
+    "photoConcurrencyChecks": 60,
+    "brandIsolationChecks": [
+      623,
+      623
+    ],
+    "nativeUIStates": [
+      "normal-store-save",
+      "normal-teacher-save",
+      "normal-subaccount-save",
+      "brand-save-success",
+      "brand-save-failure",
+      "competing-operator-name",
+      "archived-customer",
+      "changed-identity"
+    ],
+    "physicalDeviceTested": false,
+    "skipped": 0,
+    "distinctPhotoRequestRounds": 8,
+    "duplicatePhotoRequestRounds": 4,
+    "additionalPostArchiveContractTests": 22
+  },
+  "cloudFunctionsDeployed": [
+    {
+      "name": "staffAccount",
+      "version": "v117",
+      "status": "Active",
+      "configurationUnchanged": true,
+      "healthOK": true,
+      "zipSha256": "2b5c78f58fe46107f9e0773e0dc4e711d0d5a4bf3f902555fdf3c8a8345d923d",
+      "downloadedMatchingFiles": 14
+    },
+    {
+      "name": "faceRecognition",
+      "version": "v160",
+      "status": "Active",
+      "configurationUnchanged": true,
+      "healthOK": true,
+      "zipSha256": "673ed60f47bb51cbceda92d1dfd356de7429ff3d27dbb3929eabde5dfb597d92",
+      "downloadedMatchingFiles": 10
+    }
+  ],
+  "sqlExecuted": false,
+  "productionBusinessDataWritten": false,
+  "webPublished": false,
+  "experienceVersionConfirmed": false,
+  "reviewSubmitted": false,
+  "formalRelease": false,
+  "backendEvents": [
+    {
+      "timestamp": "2026-12-16T07:26:35.533+08:00",
+      "event": "progressStart"
+    },
+    {
+      "timestamp": "2026-12-16T07:27:09.592+08:00",
+      "event": "progressSuccess"
+    },
+    {
+      "timestamp": "2026-12-16T07:27:09.592+08:00",
+      "event": "reportNewRemoteDebug"
+    }
+  ],
+  "cloudSourceCommit": "27e587756e1707c2376d4cee6c7bce42bc7fb281",
+  "backendSourcePreservation": {
+    "faceRecognition": {
+      "onlyRuntimeStampChanged": true,
+      "baseline": "52a7d066c320ee7dc1bf18188e891dbc34f807d4",
+      "sourceSHA256": "a37f37f716aa73704b03c693299475400b6be94decff2772d9ef6d68c030c152"
+    },
+    "staffAccount": {
+      "onlyRuntimeStampChanged": true,
+      "baseline": "52a7d066c320ee7dc1bf18188e891dbc34f807d4",
+      "sourceSHA256": "ad5181afd6afd6647fabbf2aa57f2500eb623fe8fb8c68efbc92ebd0b7abe30d"
+    }
+  },
+  "attempts": [
+    {
+      "stage": "compile_start",
+      "result": "timed out before code packing or remote upload; no final receipt",
+      "correction": "Waited for fresh project compiler and simulator readiness, then uploaded using the existing loaded IDE project"
+    },
+    {
+      "result": "official final upload receipt verified",
+      "version": "0.3.102"
+    }
+  ],
+  "sourcePushedAndVerified": true
+}
