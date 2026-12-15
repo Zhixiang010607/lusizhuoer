@@ -33,5 +33,5 @@ module.exports = function restorePrefixBaseline(source) {
     .replaceAll('${normalized.slice(0, 2)}-', 'LA-')
     .replaceAll('(?:[A-Z]{2}|NCM)', '(?:LA|NCM)')
     .replaceAll('当前 HC-08 项目须使用两位字母开头的14位设备编号。', '魔法柔肤必须使用 LA 设备，其他项目不能使用 LA 设备。')
-    .replace('PHOTO_ONLY_FUNCTION ? "v14" : "v157"', 'PHOTO_ONLY_FUNCTION ? "v14" : "v152"');
+    .replace('PHOTO_ONLY_FUNCTION ? "v14" : "v158"', 'PHOTO_ONLY_FUNCTION ? "v14" : "v152"');
 };

@@ -18,11 +18,13 @@ test("uncertain submission stays locked with only its request id persisted",asyn
 test("hidden page removes its private image and rejects a late read",async()=>{const h=fixture();await h.p.onLoad();let resolve;h.respond(()=>new Promise(r=>resolve=r));const loading=h.p.load();h.p.onHide();resolve({ok:true,enrolled:true,photoUrl:"expired-on-hidden-page"});await loading;assert.equal(h.p.data.photoUrl,"");});
 
 test("reopening checks the teacher receipt automatically before showing the current profile",async()=>{
- const h=fixture();await h.p.onLoad();h.p._requestId="prior_request";h.storage.set(h.p._key,"prior_request");h.p.data.pending=true;
+ const h=fixture();await h.p.onLoad();h.p.setData({editing:false});h.p._requestId="prior_request";h.storage.set(h.p._key,"prior_request");h.p.data.pending=true;
  h.respond(async()=>({ok:true,enrolled:true,photoUrl:"current-photo",updatedAt:"current-time",requestCompleted:false}));
- await h.p.load();assert.equal(h.calls.at(-1).action,"getTeacherFaceProfile");assert.equal(h.p.data.pending,false);assert.equal(h.p.data.editing,false);assert.equal(h.p.data.consent,false);assert.equal(h.storage.size,0);
- assert.equal(h.p.data.photoUrl,"current-photo");assert.equal(h.p.data.error,true);
- h.p.edit();assert.equal(h.p.data.editing,true);
+ await h.p.load();assert.equal(h.calls.at(-1).action,"getTeacherFaceProfile");assert.equal(h.p.data.pending,true);assert.equal(h.p.data.editing,false);assert.equal(h.storage.size,1);
+ assert.equal(h.p.data.photoUrl,"");assert.equal(h.p.data.error,true);
+ h.p.edit();assert.equal(h.p.data.editing,false);
+ h.respond(async()=>({ok:true,enrolled:true,photoUrl:"current-photo",requestCompleted:true}));
+ await h.p.load();assert.equal(h.p.data.pending,false);assert.equal(h.storage.size,0);
 });
 
 test("a teacher save with a late receipt reads the original ID and never resends a photo",async()=>{

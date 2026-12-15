@@ -1,6 +1,14 @@
+# faceRecognition v158 客户照片保存兼容修复
+
+当前版本：`v158`，交付包 `faceRecognition-v158.zip`。沿用现有客户表与 SQL 117，本轮无需执行 SQL。部署本函数，核验 health 与下载源码后上传小程序照片保存修复版。其余函数沿用 docs/releases/current-cloud-versions.json。
+
+现场拍照与相册选择均使用 saveCustomerFacePhoto。修复客户照片更新时引用客户表中不存在的 photo_captured_at、face_consent_at 两列导致整笔写入失败。授权仍须显式确认，质量与静态活体检查、档案版本校验、单事务更新照片及人脸、不可变完成凭证均保留。保存时间由完成凭证 created_at 记录。核销、充值、退费、蓝牙与历史工单处理保持原实现。
+
+## 历史版本
+
 # faceRecognition v157 客户信息修正
 
-当前版本：`v157`，交付包 `faceRecognition-v157.zip`。沿用 SQL 117 和 distributorPortal v3。本轮无需执行 SQL。依次部署 staffAccount v116 和本函数并核对运行版本与下载源码，再更新小程序。其他函数见 docs/releases/current-cloud-versions.json。
+历史版本：`v157`，交付包 `faceRecognition-v157.zip`。沿用 SQL 117 和 distributorPortal v3。本轮无需执行 SQL。依次部署 staffAccount v116 和本函数并核对运行版本与下载源码，再更新小程序。其他函数见 docs/releases/current-cloud-versions.json。
 
 correctCustomerInfo 仅按原客户编号修正活跃客户的姓名和生日，复核原所属门店、原姓名、原生日与档案编辑权限。工单关联和归属保持原样，姓名筛选使用当前姓名。旧客户端无需更新即可继续查询。非活跃客户仍可查看。禁止修改资料、照片、备注、调理方案、操作流程或发送新留言。
 

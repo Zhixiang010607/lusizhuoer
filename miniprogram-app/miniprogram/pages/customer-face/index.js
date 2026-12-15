@@ -1,10 +1,6 @@
 const { readSaveResult } = require("../../services/save-result");
 const { callFace } = require("../../services/api");
 const { requireSession } = require("../../services/session");
-// A definite rejection before enrollment leaves no write to reconcile.
-const REJECTED_PHOTOS = new Set(["FACE_NOT_FOUND", "MULTIPLE_FACES", "FACE_TOO_SMALL", "FACE_QUALITY_LOW",
-  "FACE_MASKED", "EYES_CLOSED", "FACE_POSE_INVALID", "LIVENESS_FAILED", "FACE_ENROLLMENT_INCOMPLETE",
-  "CUSTOMER_INACTIVE", "CUSTOMER_NOT_FOUND", "CONSENT_REQUIRED"]);
 Page({
   data: { loading: true, profileLoaded: false, busy: false, customerCode: "", customerName: "", hasProfilePhoto: false,
     picking: false, captureReady: false, consent: false, pending: false, message: "", error: false },
@@ -19,9 +15,10 @@ Page({
     await this.load();
   },
   onShow() {
+    this._pollAttempts = 0;
     if (this._requestId && !this._loading && !this.data.busy) return this.load();
   },
-  onUnload() { this._unloaded = true; },
+  onUnload() { this._unloaded = true; if (this._pollTimer) clearTimeout(this._pollTimer); },
   sameOwner() {
     const s = requireSession(["hq", "store", "teacher"]);
     return Boolean(s && (s.uid || s.authUid || s.id) === this._owner);
@@ -38,10 +35,17 @@ Page({
         if (profile?.customerCode !== this.data.customerCode || !profile.faceVersion) throw new Error("客户档案读取失败");
         return profile;
       };
-      const result = clientRequestId ? await readSaveResult(read, current, r => r.requestCompleted === true) : await read();
+      const result = clientRequestId ? await readSaveResult(read, current, r => r.requestCompleted === true, false) : await read();
       if (this._unloaded || !this.sameOwner()) return;
-      if (!result) throw new Error("暂时无法获取保存结果，再次进入时会自动更新");
+      if (!current()) return;
+      if (!result) {
+        this.setData({ message: "保存结果暂未确认，正在自动查询，请勿重复提交", error: false });
+        this.scheduleRead();
+        return;
+      }
       if (clientRequestId) {
+        if (this._pollTimer) clearTimeout(this._pollTimer);
+        this._pollAttempts = 0;
         wx.removeStorageSync(this._storageKey); this._requestId = "";
         this.resetDraft();
         this.markProfileRefresh();
@@ -50,10 +54,20 @@ Page({
       this._faceVersion = result.faceVersion;
       this.setData({ profileLoaded: true, customerName: result.customerName, hasProfilePhoto: result.hasProfilePhoto === true,
         pending: Boolean(this._requestId),
-        message: result.requestCompleted ? "照片已保存" : clientRequestId ? "暂未查到本次保存记录，已刷新档案" : "",
-        error: Boolean(clientRequestId && !result.requestCompleted) });
+        message: result.requestCompleted ? "照片已保存" : "", error: false });
     } catch (error) { if (!this._unloaded) this.setData({ message: error.message || "客户照片档案读取失败", error: true }); }
     finally { this._loading = false; if (!this._unloaded) this.setData({ loading: false }); }
+  },
+  scheduleRead() {
+    if (this._pollTimer) clearTimeout(this._pollTimer);
+    const delays = [3000, 8000, 15000, 30000];
+    const delay = delays[this._pollAttempts || 0];
+    if (!delay || this._unloaded || !this._requestId || !this.sameOwner()) return;
+    this._pollAttempts = (this._pollAttempts || 0) + 1;
+    this._pollTimer = setTimeout(() => {
+      this._pollTimer = null;
+      if (!this._unloaded && this._requestId && this.sameOwner()) this.load();
+    }, delay);
   },
   resetDraft() {
     this.selectComponent("#customerFaceCamera")?.reset();
@@ -78,6 +92,7 @@ Page({
     if (!capture?.imageBase64) return this.setData({ message: "请先拍摄或选择这位客户的正脸照片", error: true });
     this.setData({ busy: true, message: "正在处理并保存照片…", error: false });
     try {
+      this._pollAttempts = 0;
       const clientRequestId = `customer_face_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
       wx.setStorageSync(this._storageKey, clientRequestId);
       this._requestId = clientRequestId;
@@ -107,7 +122,9 @@ Page({
         if (!this._unloaded && this.sameOwner() && this.data.profileLoaded) this.setData({ message: "保存失败，客户照片已变更，请重新选图", error: true });
         return;
       }
-      if (!this._requestId || (!error.submissionUncertain && !error.transportUncertain && REJECTED_PHOTOS.has(error.code))) {
+      const definite = error.code && !error.submissionUncertain && !error.transportUncertain &&
+        !/UNCERTAIN|TIMEOUT|FUNCTION_INVOCATION_FAILED|BUSINESS_REQUEST_FAILED/.test(error.code);
+      if (!this._requestId || definite) {
         if (this._requestId) wx.removeStorageSync(this._storageKey);
         this._requestId = "";
         if (["CUSTOMER_INACTIVE", "CUSTOMER_NOT_FOUND"].includes(error.code)) {
@@ -115,7 +132,7 @@ Page({
           this._faceVersion = "";
           this.setData({ profileLoaded: false });
         }
-        this.setData({ pending: false, message: REJECTED_PHOTOS.has(error.code) ? error.message : "照片保存失败", error: true });
+        this.setData({ pending: false, message: definite ? (error.message || "照片保存失败") : "照片保存失败", error: true });
         return;
       }
     } finally {

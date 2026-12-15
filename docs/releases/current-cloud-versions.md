@@ -2,9 +2,11 @@
 
 本文件与current-cloud-versions.json是当前跨函数部署基线；各旧ZIP内README的日期矩阵是该包发布时的历史快照，不为更新矩阵而重新上传未变更函数。
 
-交付目标：staffAccount v116；distributorPortal v3；faceRecognition v157；verificationPhoto v15（共享实现v14）；customerRating v11；teacherCreate v11。
+交付目标：staffAccount v116；distributorPortal v3；faceRecognition v158；verificationPhoto v15（共享实现v14）；customerRating v11；teacherCreate v11。
 
-客户信息修正沿用 SQL 117 和 distributorPortal v3，无新增 SQL。依次部署 staffAccount v116 和 faceRecognition v157，核验 health 与下载源码后上传小程序。未更新的客户端仍可查询。
+客户照片保存兼容修复沿用现有客户表与 SQL 117，无需执行 SQL。仅部署 faceRecognition v158，核验 health 与下载源码，再上传小程序。照片更新移除两个不存在的时间字段，保存时间使用不可变完成凭证，核销链路保持原实现。
+
+上一轮客户信息修正沿用 SQL 117 和 distributorPortal v3，无新增 SQL。依次部署 staffAccount v116 和 faceRecognition v157，核验 health 与下载源码后上传小程序。未更新的客户端仍可查询。
 
 上一轮在 SQL 116 基础上按 database/cloudbase-console/117-README.md 先预览、备份、执行并验证 SQL 117，再依次部署 faceRecognition v156、distributorPortal v3，分别核对 health 和下载源码后上传小程序。未变更函数无需重传。
 

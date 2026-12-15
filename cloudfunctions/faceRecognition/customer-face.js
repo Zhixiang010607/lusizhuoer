@@ -70,8 +70,7 @@ module.exports = function customerFaceService(d) {
       writeAttempted = true;
       await d.executeSql(`WITH changed AS (
         UPDATE public.customers AS c SET face_person_id = ${q(personId)},
-          profile_photo_file_id = ${q(photo.reference)}, photo_captured_at = CLOCK_TIMESTAMP(),
-          face_consent_at = CLOCK_TIMESTAMP(), updated_at = CLOCK_TIMESTAMP()
+          profile_photo_file_id = ${q(photo.reference)}, updated_at = CLOCK_TIMESTAMP()
         WHERE c.id = ${q(row.id)}::bigint ${d.scope(fresh.caller, "c")}
           AND c.customer_status = 'ACTIVE' AND c.created_store_id = ${q(row.created_store_id)}::bigint
           AND COALESCE(c.face_person_id, '') = ${q(row.face_person_id || "")}

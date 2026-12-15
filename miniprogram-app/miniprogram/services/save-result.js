@@ -1,5 +1,5 @@
 // Read only the original receipt. A first miss can race the original submission.
-async function readSaveResult(read, current, done = r => r.completed === true || r.failed === true || r.needsPassword === true) {
+async function readSaveResult(read, current, done = r => r.completed === true || r.failed === true || r.needsPassword === true, acceptMissing = true) {
   let misses = 0;
   for (const delay of [0, 800, 2200]) {
     if (delay) await new Promise(resolve => setTimeout(resolve, delay));
@@ -9,7 +9,7 @@ async function readSaveResult(read, current, done = r => r.completed === true ||
     if (!current()) return null;
     if (!result) continue;
     if (done(result)) return result;
-    if (result.notFound === true || result.requestCompleted === false) {
+    if (acceptMissing && (result.notFound === true || result.requestCompleted === false)) {
       if (++misses === 3) return result;
     } else misses = 0;
   }

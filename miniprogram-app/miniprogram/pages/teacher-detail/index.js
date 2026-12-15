@@ -284,7 +284,7 @@ Page({
         if (text(value?.teacherId) !== text(teacherId) || typeof value.enrolled !== "boolean") throw new Error("人脸档案读取失败");
         return value;
       };
-      const value = clientRequestId ? await readSaveResult(read, live, r => r.requestCompleted === true) : await read();
+      const value = clientRequestId ? await readSaveResult(read, live, r => r.requestCompleted === true, false) : await read();
       if (!live()) return;
       if (!value) {
         this.setData({ message: "暂时无法获取保存结果，再次进入时会自动更新", error: true });

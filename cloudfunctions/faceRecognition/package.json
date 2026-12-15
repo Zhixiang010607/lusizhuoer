@@ -1,9 +1,11 @@
 {
   "name": "lusizhuoer-face-recognition",
-  "version": "157.0.0",
+  "version": "158.0.0",
   "private": true,
   "main": "index.js",
-  "engines": { "node": ">=20.19.0" },
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "dependencies": {
     "@img/sharp-linux-x64": "0.34.5",
     "@img/sharp-libvips-linux-x64": "1.2.4",

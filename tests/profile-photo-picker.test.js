@@ -133,7 +133,7 @@ function editor(page) {
     }
   };
   vm.runInNewContext(read("pages/" + page + "/index.js"), {
-    Page: d => { definition = d; }, getCurrentPages: () => [previous, {}],
+    Page: d => { definition = d; }, setTimeout: () => 1, clearTimeout() {}, getCurrentPages: () => [previous, {}],
     wx: { getStorageSync: key => storage.get(key), setStorageSync: (key, value) => storage.set(key, value),
       removeStorageSync: key => storage.delete(key),
       showModal(opts) { beforeConfirm?.(); opts.success({ confirm: true }); } },
@@ -369,4 +369,42 @@ test("concurrent photo change reloads the current version and discards the stale
   h.respond(null);
   await h.p.save();
   assert.equal(h.requests[1].expectedFaceVersion, "v2");
+});
+
+test("missing customer receipts preserve the photo and request until completion without another write", async () => {
+  const h = editor("customer-face");
+  await h.p.onLoad({ customerCode: "fixture-customer" });
+  await h.select(); h.consent();
+  const photo = h.c.getCapture();
+  h.respond(() => { throw Object.assign(new Error("timeout"), { submissionUncertain: true }); });
+  h.read(e => ({ customerCode:e.customerCode, faceVersion:"v1", hasProfilePhoto:false, requestCompleted:false }));
+  await h.p.save();
+  assert.equal(h.p.data.pending,true);
+  assert.equal(h.c.getCapture(),photo);
+  assert.equal(h.p.data.captureReady,true);
+  assert.equal(h.p.data.error,false);
+  assert.equal(h.storage.size,1);
+  await h.p.save(); assert.equal(h.requests.length,1);
+  h.read(e => ({ customerCode:e.customerCode, faceVersion:"v2", hasProfilePhoto:true, requestCompleted:true }));
+  await h.p.onShow();
+  assert.equal(h.p.data.message,"照片已保存");
+  assert.equal(h.storage.size,0);
+  assert.equal(h.requests.length,1);
+});
+
+test("a definite upstream photo error remains visible with its draft and permits an explicit retry", async () => {
+  for(const code of ["InvalidParameterValue.ImageFormatError","FailedOperation.ImageDecodeFailed","RequestLimitExceeded","FUNCTION_ERROR"]){
+    const h = editor("customer-face");
+    await h.p.onLoad({ customerCode: "fixture-customer" });
+    await h.select(); h.consent();
+    const photo = h.c.getCapture();
+    h.respond(() => { throw Object.assign(new Error("照片服务暂不可用"), { code }); });
+    h.read(() => { throw new Error("must not hide the failure by checking receipts"); });
+    await h.p.save();
+    assert.equal(h.p.data.message,"照片服务暂不可用");
+    assert.equal(h.p.data.error,true);assert.equal(h.p.data.pending,false);
+    assert.equal(h.c.getCapture(),photo);assert.equal(h.storage.size,0);
+    h.read(null); h.respond(null);await h.p.save();
+    assert.equal(h.p.data.message,"照片已保存");assert.equal(h.requests.length,2);
+  }
 });
