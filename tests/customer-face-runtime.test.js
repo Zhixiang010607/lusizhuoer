@@ -52,3 +52,11 @@ test('a malformed database acknowledgement keeps resources until an authoritativ
  await assert.rejects(f.service.save(f.event()),{code:'FACE_SAVE_RESULT_UNCERTAIN'});
  assert.equal(f.current().face_person_id,'OLD');assert.deepEqual(f.deleted,[]);
 });
+
+test('identical in-flight requests return one committed result and retain only the winning resources',async()=>{
+ const f=fixture(),base=f.d.executeSql;let writes=0;
+ f.d.executeSql=async sql=>sql.includes('WITH changed AS')&&++writes===2?[]:base(sql);
+ const e=f.event(),results=await Promise.all([f.service.save(e),f.service.save(e)]);
+ assert(results.every(r=>r.completed===true));assert.equal(results.filter(r=>r.idempotentReplay===true).length,1);
+ assert.equal(f.deleted.length,2);assert.equal((await f.service.get(e)).requestCompleted,true);
+});

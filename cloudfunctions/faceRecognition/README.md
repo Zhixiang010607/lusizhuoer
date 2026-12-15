@@ -1,6 +1,14 @@
+# faceRecognition v160 照片并发与请求重放
+
+当前版本：`v160`，交付包 `faceRecognition-v160.zip`。沿用现有表结构与 SQL 117，无需执行 SQL。与 staffAccount v117 共同支持小程序 0.3.102，先核对 health、配置及下载源码。其余函数沿用 docs/releases/current-cloud-versions.json。
+
+包含 v159 的明确并发冲突处理。同一请求在处理中重复到达、另一个尝试已提交时，零行写入后按原请求凭证返回同一成功结果，清理当前未入库尝试的资源并保留赢家。不同请求冲突返回稍后重试，传输未知继续回读凭证。照片质量、活体、权限和核销链路保持原实现。
+
+## 历史版本
+
 # faceRecognition v159 照片并发边界
 
-当前版本：`v159`，交付包 `faceRecognition-v159.zip`。沿用现有表结构与 SQL 117，无需执行 SQL。依次部署 staffAccount v117 与本函数，核对运行版本、配置和下载源码，再上传小程序 0.3.102。其余函数沿用 docs/releases/current-cloud-versions.json。
+历史版本：`v159`，交付包 `faceRecognition-v159.zip`。沿用现有表结构与 SQL 117，无需执行 SQL。依次部署 staffAccount v117 与本函数，核对运行版本、配置和下载源码，再上传小程序 0.3.102。其余函数沿用 docs/releases/current-cloud-versions.json。
 
 客户照片的原子写入通过 RETURNING 返回完成凭证。零行明确表示当前尝试未写入，返回照片冲突并清理本次资源，保留赢家档案。传输结果未知时继续按原凭证回读，保留资源。冲突提示的姓名仅来自当前有权查看的客户现用照片凭证。正常核销、体验核销、扣次、退款、蓝牙和工单处理保持原实现。
 

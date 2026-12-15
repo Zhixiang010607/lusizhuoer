@@ -90,6 +90,16 @@ module.exports = function customerFaceService(d) {
       // RETURNING belongs to the atomic write. Zero rows proves this attempt wrote nothing.
       if (!Array.isArray(written)) throw new Error("Invalid photo write response");
       if (written.length === 0) {
+        // A duplicate in-flight request can lose the row race after its twin committed.
+        const committed = await receipt(row, key);
+        if (committed) {
+          const replay = check(row, caller, committed, digest);
+          if (committed.new_face_person_id !== personId) {
+            if (photo) await d.deletePhoto(photo).catch(() => {});
+            if (attempted) await d.deletePerson(api, "", personId).catch(() => {});
+          }
+          return replay;
+        }
         writeAttempted = false;
         let name = "";
         try {
