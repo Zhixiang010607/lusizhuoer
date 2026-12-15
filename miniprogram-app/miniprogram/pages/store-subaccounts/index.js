@@ -82,7 +82,7 @@ Page({
  onShow() {
   if (this.data.allowed && !this.data.busy && !this.data.loading) return this.refreshLists();
  },
- edit(e){if(!this.data.allowed||this.data.readOnly||this.data.busy||this.data.loading||this.data.pending)return;const row=this.findRow(e);if(!row)return;wx.navigateTo({url:`/pages/store-subaccount-edit/index?storeId=${encodeURIComponent(this.data.storeId)}&staffId=${encodeURIComponent(row.id)}`});},
+ edit(e){if(!this.data.allowed||this.data.readOnly||this.data.busy||this.data.loading||this.data.pending)return;const row=this.findRow(e);if(!row)return;if (row.status !== "ACTIVE") return wx.showToast({title:"非活跃状态，无法修改",icon:"none"});wx.navigateTo({url:`/pages/store-subaccount-edit/index?storeId=${encodeURIComponent(this.data.storeId)}&staffId=${encodeURIComponent(row.id)}`});},
  create(){if(!this.data.allowed||this.data.readOnly||this.data.busy||this.data.pending)return;this.setData({creating:!this.data.creating,name:'',phone:'',password:'',confirmation:'',passwordVisible:false,message:'',error:false});},
  input(e){if(this.data.busy)return;const field=e.currentTarget.dataset.field;if(!['name','phone','password','confirmation'].includes(field))return;if(this.data.pending&&!['password','confirmation'].includes(field))return;this.setData({[field]:String(e.detail.value||'')});},
  togglePassword(){if(!this.data.busy)this.setData({passwordVisible:!this.data.passwordVisible});},

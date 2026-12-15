@@ -51,6 +51,10 @@ Page({
     if(!this._alive||epoch!==this._epoch)return;
     for(const r of results)if(r.status==="rejected")throw r.reason;
     const account=results[0].value,profile=account.profile,stores=(results[1].value.rows||[]).map(storeRow);
+    if (["edit","password","assign"].includes(view) && profile.status !== "ACTIVE") {
+      this.setData({profile:null, revision:"", message:"非活跃状态，无法修改",error:true});
+      return;
+    }
     this.setData({profile,revision:account.revision,name:profile.name,contactName:profile.contactName,phone:profile.phone,stores,candidateId:"",candidate:null});
     if(account.pending){this.setData({pending:{...account.pending,owned:account.pending.owned===true}});}
     else this.setPending(null);
@@ -111,6 +115,7 @@ Page({
  navigate(event){
   const view=event.currentTarget.dataset.view;
   if(!VIEWS.has(view)||this.data.session.role!=="hq")return;
+  if (["edit","password","assign"].includes(view) && this.data.profile?.status !== "ACTIVE") return wx.showToast({title:"非活跃状态，无法修改",icon:"none"});
   if(view==="password"){
    const {profile,loading,saving,pending}=this.data;
    if(this.data.view!=="edit"||!profile||loading||saving||pending)return;
@@ -131,7 +136,9 @@ Page({
    if(this.data.view==="edit"&&this.data.pending.owned)return this.recover();
    return;
   }
-  if(this.data.view==="edit"&&!this.data.profile)return;
+  if(["edit","password"].includes(this.data.view) && this.data.profile?.status!=="ACTIVE"){
+   this.setData({message:"非活跃状态，无法修改",error:true});return;
+  }
   let action,fields={staffId:this.data.staffId,revision:this.data.revision};
   const {view}=this.data;
   if(view==="create"||view==="edit"){

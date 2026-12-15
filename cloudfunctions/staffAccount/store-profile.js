@@ -4,6 +4,7 @@
 // unblock accounts or trust a phone supplied by a client as authentication.
 const FIELDS = Object.freeze({storeName:100,province:32,city:32,district:32,addressDetail:255,contactName:64,contactPhone:11});
 const MESSAGES = {
+  STORE_EDIT_INACTIVE:"非活跃状态，无法修改",
   STORE_EDIT_HQ_ONLY:"仅在职总部可以修改门店资料",
   STORE_EDIT_INVALID:"请完整填写门店名称、地区、地址、联系人和有效手机号",
   STORE_EDIT_BINDING:"门店与登录联系人资料不一致，请先由总部核对",
@@ -41,12 +42,14 @@ function createStoreProfiles({executeSql,sqlText,numericId,manager}) {
   }
   async function profile(storeId,actorId) {
     const rows=await executeSql(`SELECT public.store_profile_snapshot_v110(${storeId}) AS profile,
+      EXISTS(SELECT 1 FROM public.stores shop JOIN public.staff_accounts a ON a.id=shop.store_account_id
+        WHERE shop.id=${storeId} AND shop.store_status='ACTIVE' AND a.account_status='ACTIVE') AS active,
       md5(public.store_profile_snapshot_v110(${storeId})::text) AS revision,
       (SELECT jsonb_build_object('requestId',request_id,'owned',actor_id=${actorId})
        FROM public.store_profile_changes WHERE store_id=${storeId} AND state IN ('PREPARED','APPLYING') LIMIT 1) AS pending`);
     const row=rows[0], value=json(row?.profile);
     if(!value) fail("STORE_EDIT_BINDING");
-    return {profile:value,revision:row.revision,pending:json(row.pending)};
+    return {active:row.active===true || row.active==="t" || row.active==="true" || row.active===1,profile:value,revision:row.revision,pending:json(row.pending)};
   }
   async function receipt(storeId,id,actorId) {
     const rows=await executeSql(`SELECT to_jsonb(c) AS entry FROM public.store_profile_changes c
@@ -78,6 +81,13 @@ function createStoreProfiles({executeSql,sqlText,numericId,manager}) {
     if(!entry) return {ok:true,notFound:true,...await profile(storeId,actorId)};
     if(entry.state==="FAILED") return {ok:true,failed:true,...await profile(storeId,actorId)};
     if(entry.state==="COMPLETED") return {ok:true,completed:true,...await profile(storeId,actorId)};
+    if(entry.state==="PREPARED") {
+      const current=await profile(storeId,actorId);
+      if(!current.active) {
+        await phase(caller,storeId,id,"FAIL");
+        fail("STORE_EDIT_INACTIVE");
+      }
+    }
     const before=entry.before_profile, after=entry.after_profile;
     if(before.contactPhone===after.contactPhone) {
       await phase(caller,storeId,id,"COMPLETE");
@@ -128,6 +138,7 @@ function createStoreProfiles({executeSql,sqlText,numericId,manager}) {
         const input=fields(event);
         if(!/^[a-f0-9]{32}$/.test(String(event.revision || ""))) fail("STORE_EDIT_STALE");
         const current=await profile(storeId,actorId);
+        if(!current.active) fail("STORE_EDIT_INACTIVE");
         if(current.profile.contactPhone!==input.contactPhone && event.confirmPhoneChange!==true) fail("STORE_EDIT_PHONE_CONFIRMATION");
         entry=await phase(caller,storeId,id,"PREPARE",event.revision,input);
       } else if(action==="recoverStoreProfileChange") entry=await receipt(storeId,id,actorId);

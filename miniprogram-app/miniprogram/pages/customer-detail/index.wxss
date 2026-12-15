@@ -210,7 +210,14 @@
 
 .profile-top { flex-wrap: wrap; }
 .profile-top .profile-name { flex: 1 1 180rpx; min-width: 0; }
-.profile-top .customer-photo-action { margin: 0 0 0 auto; flex: none; width: auto; max-width: 100%; padding: 0 20rpx; height: 64rpx; min-height: 64rpx; line-height: 1; display: flex; align-items: center; justify-content: center; box-sizing: border-box; white-space: nowrap; }
+.profile-actions { display: flex; flex-direction: column; gap: 12rpx; margin-left: auto; }
+.info-editor { margin-bottom: 24rpx; }
+.info-editor .button-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 700px) {
+  .profile-actions { gap: 8px; }
+  .info-editor { margin-bottom: 16px; }
+}
+.profile-top .customer-photo-action { margin: 0; flex: none; width: auto; max-width: 100%; padding: 0 20rpx; height: 64rpx; min-height: 64rpx; line-height: 1; display: flex; align-items: center; justify-content: center; box-sizing: border-box; white-space: nowrap; }
 @media (min-width: 700px) { .profile-top .profile-name { flex-basis: 150px; } .profile-top .customer-photo-action { height: 36px; min-height: 36px; padding: 0 14px; font-size: 14px; } }
 
 

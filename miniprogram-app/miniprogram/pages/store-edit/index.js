@@ -21,6 +21,12 @@ Page({
   applyProfile(result) {
     const p=result.profile;
     if(!p || String(p.storeId)!==this.data.storeId || !result.revision) throw new Error("尚未确认门店资料，请重新读取");
+    if (result.active === false) {
+      this._authUid = "";
+      this.setData({revision:"", accountReady:false, passwordEditing:false, newPassword:"", passwordConfirmation:"",
+        error:true, message:"非活跃状态，无法修改"});
+      return;
+    }
     this._authUid=String(p.authUid || "");
     const region=[p.province,p.city,p.district];
     const pending=result.pending;
@@ -98,6 +104,7 @@ Page({
       if(!yes || !this.valid(epoch)) return;
       const current=await callStaff("getStoreEditableProfile",{storeId:this.data.storeId});
       if(!this.valid(epoch)) return;
+      if (current.active === false) throw new Error("非活跃状态，无法修改");
       if(current.profile?.authUid!==this._authUid || current.pending) throw new Error("门店账号或资料保存状态已变化，请重新读取后再修改密码");
       this.setData({newPassword:"",passwordConfirmation:"",passwordVisible:false});
       await callStaff("resetPassword",{uid:this._authUid,newPassword:password});

@@ -262,7 +262,9 @@ const written=authWrites;pending=await call('recoverStoreSubaccountOperation',{c
  const {storeId:si,storeCode:sc,accountId:ai,authUid:au,contactId:ci,...storeFields}=storeProfile;
  await assert.rejects(one("SELECT change_store_profile_v110('hq-fixture',20,'teacher_store_reserve_fixture','PREPARE',$1,$2::jsonb)",[storeRevision,JSON.stringify({...storeFields,contactPhone:'13900002902'})]),/TEACHER_EDIT_PHONE_TAKEN/);checks++;
  users.get('teacher-fixture').Phone='13900002902';users.get('teacher-fixture').Name='staff_13900002902';assert.equal((await tc('recoverTeacherProfileChange',{clientRequestId:'teacher_pending_fixture'})).completed,true);assert.equal(authWrites,pendingWrites);checks++;
- await db.exec("UPDATE staff_accounts SET account_status='ARCHIVED' WHERE id=4;UPDATE teachers SET teacher_status='ARCHIVED' WHERE id=40");users.get('teacher-fixture').UserStatus='BLOCKED';tp=await tc('getTeacherEditableProfile');changed=await tc('saveTeacherProfile',{...ti(tp,'13900002903'),clientRequestId:'teacher_archived_fixture'});assert.equal(changed.completed,true);assert.equal(changed.profile.accountStatus,'ARCHIVED');assert.equal(changed.profile.teacherStatus,'ARCHIVED');assert.equal(users.get('teacher-fixture').UserStatus,'BLOCKED');checks++;
+ await db.exec("UPDATE staff_accounts SET account_status='ARCHIVED' WHERE id=4;UPDATE teachers SET teacher_status='ARCHIVED' WHERE id=40");users.get('teacher-fixture').UserStatus='BLOCKED';tp=await tc('getTeacherEditableProfile');
+ await assert.rejects(tc('saveTeacherProfile',{...ti(tp,'13900002903'),clientRequestId:'teacher_archived_fixture'}),/非活跃状态，无法修改/);
+ assert.equal(tp.profile.accountStatus,'ARCHIVED');assert.equal(tp.profile.teacherStatus,'ARCHIVED');assert.equal(users.get('teacher-fixture').UserStatus,'BLOCKED');checks++;
  assert.deepEqual(await one('SELECT jsonb_agg(to_jsonb(f)) FROM fixture_teacher_face f'),faceBefore);assert.deepEqual(await one('SELECT jsonb_agg(to_jsonb(t)) FROM fixture_business t'),before);checks++;
  assert.equal(await one("SELECT has_table_privilege('authenticated','teacher_profile_changes','SELECT,INSERT,UPDATE,DELETE')"),false);assert.equal(await one("SELECT has_function_privilege('authenticated','change_teacher_profile_v111(text,bigint,text,text,text,jsonb,jsonb)','EXECUTE')"),false);checks++;
 
@@ -327,6 +329,12 @@ const written=authWrites;pending=await call('recoverStoreSubaccountOperation',{c
  await db.exec("UPDATE customers SET customer_status='ACTIVE' WHERE id=1");checks++;
  assert.equal((await deviceB.restore()).storeId,'20');
  assert.equal(await one('SELECT auth_uid FROM staff_accounts WHERE phone=$1',[originalChild.phone]),newUid);checks++;
+ const inactive=await cc('getStoreSubaccountEditableProfile');
+ for (const actor of [main,brand]) {
+   await assert.rejects(cc('saveStoreSubaccountProfile',{...childInput(inactive),name:'不可编辑',clientRequestId:'archived_name_attempt'},actor),/非活跃状态，无法修改/);
+   await assert.rejects(cc('resetStoreSubaccountPassword',{revision:inactive.revision,newPassword:'Test2!fixture',clientRequestId:'archived_pwd_attempt'},actor),/非活跃状态，无法修改/);
+   checks+=2;
+ }
  assert.equal((await call('setStoreSubaccountStatus',{staffId:cs,status:'ACTIVE',clientRequestId:'restore_after_transfer'},brand)).completed,true);checks++;
  const onceChild=authWrites;assert.equal((await cc('recoverStoreSubaccountProfileChange',{clientRequestId:'child_phone_fixture'},brand)).completed,true);assert.equal(authWrites,onceChild);checks++;
  cp=await cc('getStoreSubaccountEditableProfile');mode='before';cr=await cc('saveStoreSubaccountProfile',{...childInput(cp,'13900003902'),clientRequestId:'child_pending_fixture'});mode='';assert.equal(cr.pendingResult,true);const pendingChildWrites=authWrites;

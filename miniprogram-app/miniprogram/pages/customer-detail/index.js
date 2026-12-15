@@ -95,7 +95,7 @@ function mapProfile(value = {}) {
     latestRechargeLabel: query.displayDateAny(value.latestRechargeAt, value.latest_recharge_at),
     latestVerificationLabel: query.displayDateAny(value.latestVerificationAt, value.latest_verification_at),
     createdAtLabel: query.displayDateAny(value.createdAt, value.created_at),
-    customerStatus: clean(value.customerStatus).toUpperCase() === "ARCHIVED" ? "ARCHIVED" : "ACTIVE",
+    customerStatus: clean(value.customerStatus).toUpperCase(),
     totalRechargeCount: Number(value.totalRechargeCount || 0),
     totalRefundCount: Number(value.totalRefundCount || 0),
     totalVerificationCount: Number(value.totalVerificationCount || 0),
@@ -157,6 +157,7 @@ Page({
     messageMessage: "", messageError: false,
     notes: "", originalNotes: "", notesEditing: false, notesChanged: false,
     savingNotes: false, notesMessage: "", notesError: false,
+    canCorrectInfo: false, correction: null, correctionError: "", savingInfo: false,
     transfer: null, transferOpen: false, transferTarget: null, transferring: false, transferError: "",
     statusUpdating: false, statusMessage: "", statusError: false,
     photoUrl: "", photoLoading: false, photoMessage: "", photoError: false,
@@ -185,9 +186,63 @@ Page({
     void this.load();
   },
   onShow() { if (this._photoNeedsRefresh) { this._photoNeedsRefresh = false; void this.load(); } },
+  allowEdit() {
+    if (this.data.profile?.customerStatus === "ACTIVE") return true;
+    wx.showToast({ title: "非活跃状态，无法修改", icon: "none" });
+    return false;
+  },
   updatePhoto() {
-    if (!this.data.canUpdatePhoto) return;
+    if (!this.data.canUpdatePhoto || !this.allowEdit() || this.data.correction) return;
     wx.navigateTo({ url: `/pages/customer-face/index?customerCode=${encodeURIComponent(this.data.customerCode)}` });
+  },
+  editInfo() {
+    const { profile, canCorrectInfo, statusUpdating, transferring, correction } = this.data;
+    if (!canCorrectInfo || !this.allowEdit() || statusUpdating || transferring || correction) return;
+    const birthDate = profile.birthDateLabel === "—" ? "" : profile.birthDateLabel;
+    this.setData({
+      correction: { name: profile.customerName, birthDate, today: query.businessToday() },
+      correctionError: "", transferOpen: false, transferTarget: null
+    });
+  },
+  changeInfo(event) {
+    if (!this.data.correction || this.data.savingInfo) return;
+    const field = event.currentTarget.dataset.field;
+    if (field !== "name" && field !== "birthDate") return;
+    this.setData({ correction: { ...this.data.correction, [field]: event.detail.value }, correctionError: "" });
+  },
+  cancelInfo() {
+    if (!this.data.savingInfo) this.setData({ correction: null, correctionError: "" });
+  },
+  async saveInfo() {
+    const { profile, correction, canCorrectInfo, savingInfo } = this.data;
+    if (!correction || !canCorrectInfo || savingInfo || !this.allowEdit()) return;
+    const customerName = correction.name.trim();
+    const birthDate = correction.birthDate;
+    if (!customerName || !birthDate || birthDate > query.businessToday()) {
+      this.setData({ correctionError: "请填写客户姓名和有效生日" });
+      return;
+    }
+    if (profile.customerName === customerName && profile.birthDateLabel === birthDate) return this.cancelInfo();
+    const epoch = this._profileEpoch;
+    this.setData({ savingInfo: true, correctionError: "" });
+    try {
+      const result = await callFace("correctCustomerInfo", {
+        customerCode: profile.customerCode, expectedStoreId: profile.storeId,
+        expectedName: profile.customerName, expectedBirthDate: profile.birthDateLabel === "—" ? "" : profile.birthDateLabel,
+        customerName, birthDate
+      });
+      if (epoch !== this._profileEpoch) return;
+      if (result.customerCode !== profile.customerCode || result.customerName !== customerName || result.birthDate !== birthDate) {
+        throw new Error("保存结果未确认，请刷新后核对");
+      }
+      if (this._teacherLookup) this._teacherLookup.customerName = customerName;
+      this.setData({ profile: { ...profile, customerName, birthDate, birthDateLabel: birthDate }, correction: null });
+      wx.showToast({ title: "信息已修正" });
+    } catch (error) {
+      if (epoch === this._profileEpoch) this.setData({ correctionError: error.message || "保存失败，请刷新后核对" });
+    } finally {
+      if (epoch === this._profileEpoch) this.setData({ savingInfo: false });
+    }
   },
   readPayload(payload) { return this._teacherLookup ? { ...payload, teacherLookup: this._teacherLookup } : payload; },
   lookupSuffix() { return this._teacherLookup ? `&teacherLookup=${encodeURIComponent(JSON.stringify(this._teacherLookup))}` : ""; },
@@ -199,7 +254,7 @@ Page({
   rememberNoteScroll(event) { this._lastScroll = event.detail.scrollTop; },
   async selectSection(event) {
     const next = CUSTOMER_TABS.find(tab => tab.key === event.currentTarget.dataset.key);
-    if (!next || !this.data.profile || next.key === this.data.section || this.data.savingNotes) return;
+    if (this.data.correction || !next || !this.data.profile || next.key === this.data.section || this.data.savingNotes) return;
     if (this.data.notesChanged && !await this.discardDraft()) return;
     if (this.data.savingNotes || !this.data.profile) return;
     if (this._lastScroll) this.setData({ noteScrollTop: this._lastScroll });
@@ -214,8 +269,8 @@ Page({
   },
   async onPullDownRefresh() {
     try {
-      if (this.data.savingNotes || this.data.messageSubmitting || this.data.transferring) return;
-      if (this.data.notesChanged && !await this.discardDraft()) return;
+      if (this.data.savingInfo || this.data.savingNotes || this.data.messageSubmitting || this.data.transferring) return;
+      if ((this.data.correction || this.data.notesChanged) && !await this.discardDraft()) return;
       await this.load();
     } finally { wx.stopPullDownRefresh(); }
   },
@@ -230,6 +285,7 @@ Page({
     this._historyState = freshHistoryState();
     this.setData({
       transfer: null, transferOpen: false, transferTarget: null, transferError: "",
+      canCorrectInfo: false, correction: null, correctionError: "", savingInfo: false,
       loading: true, message: "", error: false, canUpdatePhoto: false, canEditNotes: false, canSendMessages: false,
       profile: null, balances: [], retailProductSummary: [], retailSummaryScrollable: false, retailSummaryViewportHeight: 68,
       recharges: [], refunds: [], verifications: [], experiences: [], productPurchases: [],
@@ -257,6 +313,7 @@ Page({
       const section = CUSTOMER_TABS.find(tab => tab.key === this.data.section) || CUSTOMER_TABS[0];
       this.setData({
         profile,
+        canCorrectInfo: result.permissions?.canCorrectInfo === true,
         canUpdatePhoto: result.permissions?.canUpdatePhoto === true,
         canEditNotes: result.permissions?.canEditNotes === true,
         canSendMessages: result.permissions?.canSendMessages === true,
@@ -315,7 +372,7 @@ Page({
   },
 
   startEditNotes() {
-    if (!this.data.canEditNotes || this.data.savingNotes || !["notes", "carePlan", "operationSteps"].includes(this.data.section)) return;
+    if (!this.data.canEditNotes || !this.allowEdit() || this.data.savingNotes || !["notes", "carePlan", "operationSteps"].includes(this.data.section)) return;
     this.setData({
       notes: this.data.originalNotes, notesEditing: true, notesChanged: false,
       notesMessage: "", notesError: false
@@ -333,7 +390,7 @@ Page({
     });
   },
   async saveNotes() {
-    if (!this.data.canEditNotes || !this.data.notesEditing || this.data.savingNotes) return;
+    if (!this.data.canEditNotes || !this.allowEdit() || !this.data.notesEditing || this.data.savingNotes) return;
     const notes = String(this.data.notes || "").replace(/\r\n?/g, "\n").trim();
     const { section, sectionTitle, customerCode, originalNotes } = this.data;
     if (!["notes", "carePlan", "operationSteps"].includes(section)) return;
@@ -514,7 +571,7 @@ Page({
     return messageText;
   },
   async submitMessage() {
-    if (!this.data.canSendMessages || this.data.messageSubmitting) return;
+    if (!this.data.canSendMessages || !this.allowEdit() || this.data.messageSubmitting) return;
     const content = String(this.data.messageText || "").replace(/\r\n?/g, "\n").trim();
     const length = Array.from(content).length;
     if (!length || length > 100) {
@@ -557,7 +614,7 @@ Page({
     }
   },
   toggleTransfer() {
-    if ((!this.data.transfer?.brandId && !this.data.transfer?.history?.length) || this.data.transferring || this.data.statusUpdating) return;
+    if (this.data.correction || (!this.data.transfer?.brandId && !this.data.transfer?.history?.length) || this.data.transferring || this.data.statusUpdating) return;
     this.setData({ transferOpen: !this.data.transferOpen, transferTarget: null, transferError: "" });
   },
   selectTransferStore(event) {
@@ -596,7 +653,7 @@ Page({
     });
   },
   toggleCustomerStatus() {
-    if (!this.data.canManageStatus || !this.data.profile || this.data.statusUpdating || this.data.transferring) return;
+    if (this.data.correction || !this.data.canManageStatus || !this.data.profile || this.data.statusUpdating || this.data.transferring) return;
     const currentStatus = this.data.profile.customerStatus;
     const restoring = currentStatus === "ARCHIVED";
     const targetStatus = restoring ? "ACTIVE" : "ARCHIVED";

@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const factory=require('../cloudfunctions/faceRecognition/customer-face');
 function fixture(options={}) {
- let current={id:'9',customer_code:'C9',customer_name:'示例客户',created_store_id:'7',face_person_id:options.empty?null:'OLD',profile_photo_file_id:options.empty?null:'pg://bucket/old.jpg'};
+ let current={id:'9',customer_status:'ACTIVE',customer_code:'C9',customer_name:'示例客户',created_store_id:'7',face_person_id:options.empty?null:'OLD',profile_photo_file_id:options.empty?null:'pg://bucket/old.jpg'};
  const saved=new Map(),calls=[],deleted=[];let actorReads=0,readFailure=false;
  const fail=(message,code)=>{throw Object.assign(new Error(message),{code});};
  const q=x=>"'"+String(x).replaceAll("'","''")+"'";

@@ -21,6 +21,12 @@ Page({
   applyProfile(result) {
     const p=result.profile;
     if(!p || String(p.teacherId)!==this.data.teacherId || !result.revision) throw new Error("尚未确认老师资料，请重新读取");
+    if (p.accountStatus === "ARCHIVED" || p.teacherStatus === "ARCHIVED") {
+      this._authUid = "";
+      this.setData({revision:"", accountReady:false, passwordEditing:false, newPassword:"", passwordConfirmation:"",
+        error:true, message:"非活跃状态，无法修改"});
+      return;
+    }
     this._authUid=String(p.authUid || "");
     const pending=result.pending;
     if(pending?.owned && !this._requestId) {this._requestId=pending.requestId;wx.setStorageSync(this._key,this._requestId);}
@@ -96,6 +102,7 @@ Page({
       if(!yes || !this.valid(epoch)) return;
       const current=await callStaff("getTeacherEditableProfile",{teacherId:this.data.teacherId});
       if(!this.valid(epoch)) return;
+      if (current.profile?.accountStatus === "ARCHIVED" || current.profile?.teacherStatus === "ARCHIVED") throw new Error("非活跃状态，无法修改");
       if(current.profile?.authUid!==this._authUid || current.pending) throw new Error("老师账号或资料保存状态已变化，请重新读取后再修改密码");
       this.setData({newPassword:"",passwordConfirmation:"",passwordVisible:false});
       await callStaff("resetPassword",{uid:this._authUid,newPassword:password});

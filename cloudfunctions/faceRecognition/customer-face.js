@@ -13,10 +13,11 @@ module.exports = function customerFaceService(d) {
     const caller = await d.activeCaller();
     const code = d.customerCode(event);
     const rows = await d.executeSql(`SELECT c.id, c.customer_code, c.customer_name,
-      c.created_store_id, c.face_person_id, c.profile_photo_file_id
+      c.customer_status, c.created_store_id, c.face_person_id, c.profile_photo_file_id
       FROM public.customers c WHERE c.customer_code = ${q(code)}
         ${d.scope(caller, "c")} LIMIT 1`);
     if (!rows[0]) d.fail("无权为该客户补录或替换照片。", "CUSTOMER_NOT_FOUND");
+    if (rows[0].customer_status !== "ACTIVE") d.fail("非活跃状态，无法修改", "CUSTOMER_INACTIVE");
     return { caller, row: rows[0] };
   }
   async function receipt(row, key) {
@@ -72,6 +73,7 @@ module.exports = function customerFaceService(d) {
           profile_photo_file_id = ${q(photo.reference)}, photo_captured_at = CLOCK_TIMESTAMP(),
           face_consent_at = CLOCK_TIMESTAMP(), updated_at = CLOCK_TIMESTAMP()
         WHERE c.id = ${q(row.id)}::bigint ${d.scope(fresh.caller, "c")}
+          AND c.customer_status = 'ACTIVE' AND c.created_store_id = ${q(row.created_store_id)}::bigint
           AND COALESCE(c.face_person_id, '') = ${q(row.face_person_id || "")}
           AND COALESCE(c.profile_photo_file_id, '') = ${q(row.profile_photo_file_id || "")}
           AND EXISTS (SELECT 1 FROM public.staff_accounts actor

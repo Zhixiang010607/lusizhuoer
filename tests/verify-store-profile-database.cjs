@@ -53,7 +53,9 @@ async function main(){
  accounts.get('store-test').Phone='13900000008';accounts.get('store-test').Name='staff_13900000008';
  dropSql="'COMPLETE'";await assert.rejects(call('recoverStoreProfileChange',{clientRequestId:'pending_phone_1'}));
  result=await call('recoverStoreProfileChange',{clientRequestId:'pending_phone_1'});assert.equal(result.completed,true);assert.equal(authWrites,2);assert.equal(await one("SELECT account_status FROM staff_accounts WHERE id=2"),'ARCHIVED');assert.equal(accounts.get('store-test').UserStatus,'BLOCKED');checks++;
- p=await call('getStoreEditableProfile');result=await call('saveStoreProfile',{...input(p,'13900000009'),clientRequestId:'archived_phone_1'});assert.equal(result.completed,true);assert.equal(accounts.get('store-test').UserStatus,'BLOCKED');checks++;
+ p=await call('getStoreEditableProfile');
+ await assert.rejects(call('saveStoreProfile',{...input(p,'13900000009'),clientRequestId:'archived_phone_1'}),/非活跃状态，无法修改/);
+ assert.equal(authWrites,2);assert.equal(accounts.get('store-test').UserStatus,'BLOCKED');checks++;
  assert.deepEqual(await one("SELECT jsonb_agg(to_jsonb(h)) FROM fixture_history h"),before);checks++;
  for(const privilege of ['SELECT','INSERT','UPDATE','DELETE']) {assert.equal(await one(`SELECT has_table_privilege('authenticated','store_profile_changes','${privilege}')`),false);checks++;}
  assert.equal(await one("SELECT has_function_privilege('authenticated','change_store_profile_v110(text,bigint,text,text,text,jsonb,jsonb)','EXECUTE')"),false);checks++;

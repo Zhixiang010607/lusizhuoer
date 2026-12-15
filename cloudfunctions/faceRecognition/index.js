@@ -7,7 +7,7 @@ const https = require("https");
 const { parseTeacherLookup, lookupCustomerCondition } = require("./teacher-customer-lookup");
 
 const PHOTO_ONLY_FUNCTION = String(process.env.VERIFICATION_PHOTO_ONLY_FUNCTION || "").trim() === "1";
-const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v156";
+const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v157";
 const OPERATIONAL_EXPORT_MAX_ROWS = 1000;
 const CLEANUP_TIMER_TRIGGER_NAME = PHOTO_ONLY_FUNCTION
   ? "cleanup-verification-photo-uploads-hourly"
@@ -1629,6 +1629,7 @@ async function updateCustomerNotes(event) {
 
   const before = await findCustomerForNotes(caller, customerCodeValue);
   if (!before) fail("未找到当前账号有权管理的客户档案。", "CUSTOMER_NOT_FOUND");
+  if (before.customer_status !== "ACTIVE") fail("非活跃状态，无法修改", "CUSTOMER_INACTIVE");
   const currentNotes = String(before.notes || "").replace(/\r\n?/g, "\n").trim();
   if (hasExpectedNotes && currentNotes !== expectedNotes) {
     fail("客户备注已被其他人员修改，请刷新后重试。", "CUSTOMER_NOTES_CONFLICT");
@@ -1639,15 +1640,56 @@ async function updateCustomerNotes(event) {
           SET notes = ${sqlText(notes)}, updated_at = NOW()
         WHERE c.customer_code = ${sqlText(customerCodeValue)}
           ${customerProfileScope(caller, "c")}
-          AND COALESCE(c.notes, '') = ${sqlText(String(before.notes || ""))}`
+          AND c.customer_status = 'ACTIVE' AND COALESCE(c.notes, '') = ${sqlText(String(before.notes || ""))}`
     );
   }
   const customer = await findCustomerForNotes(caller, customerCodeValue);
   if (!customer) fail("客户备注更新后无法读取档案。", "DATABASE_ERROR");
+  if (customer.customer_status !== "ACTIVE") fail("非活跃状态，无法修改", "CUSTOMER_INACTIVE");
   if (String(customer.notes || "").replace(/\r\n?/g, "\n").trim() !== notes) {
     fail("客户备注已被其他人员修改，请刷新后重试。", "CUSTOMER_NOTES_CONFLICT");
   }
   return customerStatusResult(customer);
+}
+
+async function rejectInactiveCustomer(caller, code) {
+  const current = await findCustomerForNotes(caller, code);
+  if (current && current.customer_status !== "ACTIVE") fail("非活跃状态，无法修改", "CUSTOMER_INACTIVE");
+}
+
+// Keep order ownership, balances, photo and face identity on the same customer row.
+async function correctCustomerInfo(event) {
+  const caller = await activeCustomerProfileCaller();
+  const code = customerStatusCode(event);
+  const store = positiveDatabaseId(event.expectedStoreId, "原门店");
+  const name = typeof event.customerName === "string" ? event.customerName.trim() : "";
+  if (!name || name.length > 40 || /[\u0000-\u001f\u007f]/.test(name)) {
+    fail("请填写 1 至 40 个字符的客户姓名。", "CUSTOMER_NAME_INVALID");
+  }
+  if (typeof event.expectedName !== "string" || event.expectedName.length > 64 ||
+      typeof event.expectedBirthDate !== "string" || typeof event.birthDate !== "string") {
+    fail("客户资料不完整，请刷新后重试。", "CUSTOMER_INFO_INVALID");
+  }
+  const birth = validDate(event.birthDate);
+  const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+  if (birth < "0001-01-01" || birth > today) fail("请填写有效生日，不能晚于今天。", "CUSTOMER_BIRTH_INVALID");
+  const before = event.expectedBirthDate ? sqlText(validDate(event.expectedBirthDate)) + "::date" : "NULL";
+  const rows = await executeSql(
+    `WITH changed AS (
+       UPDATE public.customers AS c
+          SET customer_name = ${sqlText(name)}, birth_date = ${sqlText(birth)}::date, updated_at = NOW()
+        WHERE c.customer_code = ${sqlText(code)} AND c.customer_status = 'ACTIVE'
+          AND c.created_store_id = ${store} ${customerProfileScope(caller, "c")}
+          AND c.customer_name = ${sqlText(event.expectedName)}
+          AND c.birth_date IS NOT DISTINCT FROM ${before}
+       RETURNING c.customer_code, c.customer_name, TO_CHAR(c.birth_date, 'YYYY-MM-DD') AS birthday
+     ) SELECT customer_code, customer_name, birthday FROM changed`
+  );
+  if (rows.length !== 1 || rows[0].customer_code !== code || rows[0].customer_name !== name || rows[0].birthday !== birth) {
+    await rejectInactiveCustomer(caller, code);
+    fail("客户资料、所属门店或权限已变化，请刷新后核对。", "CUSTOMER_INFO_CONFLICT");
+  }
+  return { ok: true, customerCode: code, customerName: name, birthDate: birth };
 }
 
 // Separate action so an older service cannot accidentally write these texts to notes.
@@ -1666,11 +1708,12 @@ async function updateCustomerDocument(event) {
        UPDATE public.customers AS c SET ${column} = ${sqlText(value)}, updated_at = NOW()
         WHERE c.customer_code = ${sqlText(code)}
           ${customerProfileScope(caller, "c")}
-          AND c.${column} = ${sqlText(event.expected)}
+          AND c.customer_status = 'ACTIVE' AND c.${column} = ${sqlText(event.expected)}
        RETURNING c.customer_code, c.${column} AS saved_text
      ) SELECT customer_code, saved_text FROM changed`
   );
   if (rows.length !== 1 || rows[0].customer_code !== code || rows[0].saved_text !== value) {
+    await rejectInactiveCustomer(caller, code);
     fail("资料或权限已变化，请刷新后核对。", "CUSTOMER_DOCUMENT_CONFLICT");
   }
   return { ok: true, customerCode: code, field: event.field, value: rows[0].saved_text };
@@ -1703,7 +1746,7 @@ function customerMessageOptions(event = {}) {
 
 async function customerMessageCustomer(caller, customerCodeValue) {
   const rows = await executeSql(
-    `SELECT c.id, c.customer_code
+    `SELECT c.id, c.customer_code, c.customer_status
        FROM public.customers c
       WHERE c.customer_code = ${sqlText(customerCodeValue)}
         ${customerProfileScope(caller, "c")}
@@ -1767,6 +1810,7 @@ async function addCustomerMessage(event) {
   const caller = await activeCustomerProfileCaller();
   const customerCodeValue = customerStatusCode(event);
   const customer = await customerMessageCustomer(caller, customerCodeValue);
+  if (customer.customer_status !== "ACTIVE") fail("非活跃状态，无法修改", "CUSTOMER_INACTIVE");
   const content = String(event.content ?? "").replace(/\r\n?/g, "\n").trim();
   const contentLength = Array.from(content).length;
   if (!contentLength) fail("请输入留言内容。", "CUSTOMER_MESSAGE_REQUIRED");
@@ -1781,6 +1825,9 @@ async function addCustomerMessage(event) {
         WHERE a.id = ${positiveDatabaseId(caller.staffId, "当前留言账号")}::bigint
           AND a.account_status = 'ACTIVE'
           AND a.role_code IN ('hq', 'store', 'teacher')
+          AND EXISTS (SELECT 1 FROM public.customers c
+            WHERE c.id = ${sqlText(String(customer.id))}::bigint AND c.customer_status = 'ACTIVE'
+              ${customerProfileScope(caller, "c")} FOR SHARE)
        RETURNING id, author_role, author_name_snapshot, message_content, created_at
      )
      SELECT id, author_role, author_name_snapshot, message_content, created_at
@@ -1788,7 +1835,10 @@ async function addCustomerMessage(event) {
       LIMIT 1`
   );
   const message = rows[0];
-  if (!message) fail("当前登录账号不能提交客户留言。", "FORBIDDEN");
+  if (!message) {
+    await rejectInactiveCustomer(caller, customerCodeValue);
+    fail("当前登录账号不能提交客户留言。", "FORBIDDEN");
+  }
   const totals = await executeCustomerMessageSql(
     `SELECT COUNT(*) AS total_count
        FROM public.customer_messages
@@ -2171,7 +2221,7 @@ async function getCustomerProfile(event) {
   const productPurchasePage = customerHistoryPage(productPurchaseRows, historyOptions.limit, historyOptions);
   return {
     ok: true,
-    permissions: { canUpdatePhoto: databaseBoolean(customer.can_edit_customer), canEditNotes: databaseBoolean(customer.can_edit_customer), canSendMessages: databaseBoolean(customer.can_edit_customer) },
+    permissions: { canCorrectInfo: databaseBoolean(customer.can_edit_customer), canUpdatePhoto: databaseBoolean(customer.can_edit_customer), canEditNotes: databaseBoolean(customer.can_edit_customer), canSendMessages: databaseBoolean(customer.can_edit_customer) },
     customer: {
       customerCode: customer.customer_code, customerName: customer.customer_name,
       hasProfilePhoto: Boolean(customer.profile_photo_file_id),
@@ -8289,6 +8339,7 @@ exports.main = async (event = {}, context = {}) => {
     if (action === "getCustomerStatus") return await getCustomerStatus(event);
     if (action === "getCustomerProfile") return await getCustomerProfile(event);
     if (action === "updateCustomerStatus") return await updateCustomerStatus(event);
+    if (action === "correctCustomerInfo") return await correctCustomerInfo(event);
     if (action === "updateCustomerDocument") return await updateCustomerDocument(event);
     if (action === "updateCustomerNotes") return await updateCustomerNotes(event);
     if (action === "listCustomerMessages") return await listCustomerMessages(event);

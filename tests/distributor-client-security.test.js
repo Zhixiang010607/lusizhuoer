@@ -106,8 +106,8 @@ for(const action of ['resetPassword','changeOwnPassword'])test(action+' requires
  const source=fs.readFileSync(path.resolve(mini,'../../cloudfunctions/staffAccount/index.js'),'utf8'),start=source.indexOf('async function main(event = {}, context = {})'),end=source.indexOf('\n}',start)+2;
  for(const result of [{},{Data:{}},{Data:{Success:false}},{Data:{Success:true}}]){
   let main,writes=0,audits=0;vm.runInNewContext(source.slice(start,end)+'\nexpose(main);',{
-   expose:fn=>main=fn,handleTrustedTeacherExperienceResetTimer:async()=>null,currentUser:async()=>({uid:'hq-fixture',profile:{role:'hq',staffId:'1'}}),requireHq:()=>{},validatePassword:v=>v,sqlText:v=>"'"+v+"'",
-   databaseBoolean:v=>!!v,executeSql:async()=>[{id:'2',auth_uid:'target-fixture',role_code:'store'}],manager:()=>({user:{modifyUser:async()=>{writes++;return result;}}}),writeCredentialEvent:async()=>{audits++;},fail:(message,code)=>{throw Object.assign(new Error(message),{code});}
+   expose:fn=>main=fn,handleTrustedTeacherExperienceResetTimer:async()=>null,currentUser:async()=>({uid:'hq-fixture',profile:{role:'hq',staffId:'1',accountStatus:'ACTIVE'}}),requireHq:()=>{},validatePassword:v=>v,sqlText:v=>"'"+v+"'",
+   databaseBoolean:v=>!!v,executeSql:async()=>[{id:'2',auth_uid:'target-fixture',role_code:'store',active_store:true,account_status:'ACTIVE'}],manager:()=>({user:{modifyUser:async()=>{writes++;return result;}}}),writeCredentialEvent:async()=>{audits++;},fail:(message,code)=>{throw Object.assign(new Error(message),{code});}
   });
   if(result.Data?.Success===true){assert.equal((await main({action,uid:'target-fixture',newPassword:'Aa1!fixture'})).ok,true);assert.equal(audits,1);}
   else{await assert.rejects(main({action,uid:'target-fixture',newPassword:'Aa1!fixture'}),e=>e.code==='AUTH_PASSWORD_UNCONFIRMED');assert.equal(audits,0);}
@@ -132,7 +132,7 @@ test('a late create error cannot update an unloaded page or lose its durable rec
 
 test('edit uses the original request after an uncertain save and detail reloads on return',async()=>{
  const file='pages/distributors/index.js';
- const profile={staffId:'8',name:'原名称',contactName:'负责人',phone:'13900009000',storeIds:[]};
+ const profile={staffId:'8',status:'ACTIVE',name:'原名称',contactName:'负责人',phone:'13900009000',storeIds:[]};
  const reply=async(action,body)=>{
   if(action==='listDistributorStoreCandidates')return{rows:[]};
   if(action==='getDistributorAccount')return{profile:{...profile},revision:'v1'};
@@ -221,7 +221,7 @@ test("customer tabs keep messages and all three text fields independent; saves a
   action==="updateCustomerNotes"?{customer:{notes:payload.notes}}:{...payload});
  const select=key=>p.selectSection({currentTarget:{dataset:{key}}});
  const edit=value=>{p.startEditNotes();p.inputNotes({detail:{value}});};
- p.setData({profile:{notes:"甲",carePlan:"乙",operationSteps:"丙"},canEditNotes:true,customerCode:"QA-C-1",messageText:"草稿"});
+ p.setData({profile:{customerStatus:"ACTIVE",notes:"甲",carePlan:"乙",operationSteps:"丙"},canEditNotes:true,customerCode:"QA-C-1",messageText:"草稿"});
  assert.deepEqual(p.data.customerTabs.map(t=>t.title),["客户主页","客户留言","客户备注","调理方案","操作流程"]);
  for(const [key,expected] of [["notes","甲"],["carePlan","乙"],["operationSteps","丙"]]){
   await select(key);assert.equal(p.data.originalNotes,expected);edit(" "+key+"\r\n新内容 ");
@@ -237,7 +237,7 @@ test("customer tabs keep messages and all three text fields independent; saves a
 test("read-only customer profiles cannot edit the documents and a mismatched receipt preserves the draft",async()=>{
  for(const role of ["distributor","teacher","hq"]){
   const {page:p,calls}=pageFixture("pages/customer-detail/index.js",role,async()=>({customerCode:"QA-C-2",field:"carePlan",value:"新"}));
-  p.setData({profile:{carePlan:"原"},customerCode:"QA-C-1",canEditNotes:role==="hq"});
+  p.setData({profile:{customerStatus:"ACTIVE",carePlan:"原"},customerCode:"QA-C-1",canEditNotes:role==="hq"});
   await p.selectSection({currentTarget:{dataset:{key:"carePlan"}}});p.startEditNotes();
   if(role==="hq")p.inputNotes({detail:{value:"新"}});
   await p.saveNotes();assert.equal(calls.length,role==="hq"?1:0);assert.equal(p.data.profile.carePlan,"原");

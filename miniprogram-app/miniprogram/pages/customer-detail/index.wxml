@@ -3,7 +3,7 @@
 
   <block wx:if="{{profile}}">
     <view class="segmented customer-tabs">
-      <button wx:for="{{customerTabs}}" wx:key="key" class="{{section === item.key ? 'active' : ''}}" data-key="{{item.key}}" bindtap="selectSection" aria-selected="{{section === item.key}}" disabled="{{savingNotes}}">{{item.title}}</button>
+      <button wx:for="{{customerTabs}}" wx:key="key" class="{{section === item.key ? 'active' : ''}}" data-key="{{item.key}}" bindtap="selectSection" aria-selected="{{section === item.key}}" disabled="{{savingNotes || !!correction}}">{{item.title}}</button>
     </view>
     <block wx:if="{{section === 'home'}}">
     <view class="card profile-card">
@@ -16,7 +16,19 @@
           <text class="profile-sub">{{profile.storeLabel}}</text>
           <text class="profile-sub">{{profile.birthDateLabel}}</text>
         </view>
-        <button wx:if="{{canUpdatePhoto}}" class="small-action customer-photo-action" bindtap="updatePhoto">{{profile.hasProfilePhoto ? '拍照替换' : '拍照补录'}}</button>
+        <view wx:if="{{canUpdatePhoto || canCorrectInfo}}" class="profile-actions">
+          <button wx:if="{{canUpdatePhoto}}" class="small-action customer-photo-action" bindtap="updatePhoto" disabled="{{!!correction}}">{{profile.hasProfilePhoto ? '拍照替换' : '拍照补录'}}</button>
+          <button wx:if="{{canCorrectInfo && !correction}}" class="small-action customer-photo-action" bindtap="editInfo" disabled="{{transferring || statusUpdating}}">信息修正</button>
+        </view>
+      </view>
+      <view wx:if="{{correction}}" class="info-editor">
+        <label class="field"><text class="field-label">客户姓名</text><input class="input" maxlength="40" value="{{correction.name}}" data-field="name" bindinput="changeInfo" disabled="{{savingInfo}}" placeholder="请输入客户姓名" /></label>
+        <label class="field"><text class="field-label">生日</text><picker mode="date" value="{{correction.birthDate}}" end="{{correction.today}}" data-field="birthDate" bindchange="changeInfo" disabled="{{savingInfo}}"><view class="picker"><text class="picker-value">{{correction.birthDate || '请选择生日'}}</text></view></picker></label>
+        <view wx:if="{{correctionError}}" class="section-message error">{{correctionError}}</view>
+        <view class="button-row">
+          <button class="secondary" bindtap="cancelInfo" disabled="{{savingInfo}}">取消</button>
+          <button class="primary" bindtap="saveInfo" loading="{{savingInfo}}" disabled="{{savingInfo}}">保存修改</button>
+        </view>
       </view>
       <view wx:if="{{photoMessage}}" class="section-message {{photoError ? 'error' : ''}}">{{photoMessage}}</view>
 
@@ -29,7 +41,7 @@
 
       <view class="subsection-title transfer-heading">
         <text>近期信息</text>
-        <button wx:if="{{(transfer.brandId && profile.customerStatus === 'ACTIVE') || transfer.history.length}}" class="small-action transfer-toggle" bindtap="toggleTransfer" disabled="{{transferring || statusUpdating}}">{{transferOpen ? '收起' : (transfer.brandId && profile.customerStatus === 'ACTIVE' ? '变更门店' : '变更记录')}}</button>
+        <button wx:if="{{(transfer.brandId && profile.customerStatus === 'ACTIVE') || transfer.history.length}}" class="small-action transfer-toggle" bindtap="toggleTransfer" disabled="{{transferring || statusUpdating || !!correction}}">{{transferOpen ? '收起' : (transfer.brandId && profile.customerStatus === 'ACTIVE' ? '变更门店' : '变更记录')}}</button>
       </view>
       <view wx:if="{{transferOpen && transfer.brandId && profile.customerStatus === 'ACTIVE'}}" class="transfer-panel">
         <block wx:if="{{transfer.stores.length}}">
@@ -55,7 +67,7 @@
           <text>客户状态</text>
           <view class="status-line">
             <text class="status-badge {{profile.customerStatus === 'ARCHIVED' ? 'archived' : 'active'}}">{{profile.customerStatus === 'ARCHIVED' ? '已封存' : '活跃'}}</text>
-            <button wx:if="{{canManageStatus}}" class="{{profile.customerStatus === 'ARCHIVED' ? 'status-activate' : 'status-archive'}}" bindtap="toggleCustomerStatus" loading="{{statusUpdating}}" disabled="{{statusUpdating}}">{{profile.customerStatus === 'ARCHIVED' ? '恢复活跃' : '封存客户'}}</button>
+            <button wx:if="{{canManageStatus}}" class="{{profile.customerStatus === 'ARCHIVED' ? 'status-activate' : 'status-archive'}}" bindtap="toggleCustomerStatus" loading="{{statusUpdating}}" disabled="{{statusUpdating || !!correction}}">{{profile.customerStatus === 'ARCHIVED' ? '恢复活跃' : '封存客户'}}</button>
           </view>
         </view>
       </view>
@@ -169,11 +181,12 @@
       <button wx:if="{{messageError && !messages.length}}" class="secondary load-message-button" bindtap="retryMessages" loading="{{messagesLoading}}" disabled="{{messagesLoading}}">重试留言</button>
       <view wx:if="{{canSendMessages}}" class="message-compose">
         <view class="message-input-wrap">
-          <textarea class="textarea message-input" maxlength="100" value="{{messageText}}" bindinput="inputMessage" disabled="{{messageSubmitting}}" placeholder="输入客户留言，最多100字"></textarea>
+          <view wx:if="{{profile.customerStatus !== 'ACTIVE'}}" class="textarea message-input" bindtap="allowEdit">非活跃状态，无法修改</view>
+          <textarea class="textarea message-input" maxlength="100" wx:else value="{{messageText}}" bindinput="inputMessage" disabled="{{messageSubmitting}}" placeholder="输入客户留言，最多100字"></textarea>
         </view>
         <view class="message-compose-footer">
           <text class="character-count {{messageLength >= 100 ? 'limit' : ''}}">{{messageLength}} / 100</text>
-          <button class="primary submit-message-button" bindtap="submitMessage" loading="{{messageSubmitting}}" disabled="{{messageSubmitting || !messageLength}}">发送留言</button>
+          <button class="primary submit-message-button" bindtap="submitMessage" loading="{{messageSubmitting}}" disabled="{{messageSubmitting || (profile.customerStatus === 'ACTIVE' && !messageLength)}}">发送留言</button>
         </view>
       </view>
       <view wx:if="{{messageMessage}}" class="section-message {{messageError ? 'error' : ''}}">{{messageMessage}}</view>

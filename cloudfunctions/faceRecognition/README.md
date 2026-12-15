@@ -1,10 +1,16 @@
-# faceRecognition v156 退费冻结
+# faceRecognition v157 客户信息修正
 
-当前版本：`v156`，交付包 `faceRecognition-v156.zip`。先备份并执行 SQL 117，独立验收后部署 faceRecognition v156 和 distributorPortal v3，核对运行版本和下载字节，再上传小程序。其余函数见 docs/releases/current-cloud-versions.json。
+当前版本：`v157`，交付包 `faceRecognition-v157.zip`。沿用 SQL 117 和 distributorPortal v3。本轮无需执行 SQL。依次部署 staffAccount v116 和本函数并核对运行版本与下载源码，再更新小程序。其他函数见 docs/releases/current-cloud-versions.json。
 
-项目剩余为已审核账面余额。frozenCount 为该客户该项目待审退费次数，usableCount 为扣除冻结后的可用次数。仅返回现有权限内的客户资料。数据库按工单状态冻结与释放，并在交易中保护已预留的正常核销。
+correctCustomerInfo 仅按原客户编号修正活跃客户的姓名和生日，复核原所属门店、原姓名、原生日与档案编辑权限。工单关联和归属保持原样，姓名筛选使用当前姓名。旧客户端无需更新即可继续查询。非活跃客户仍可查看。禁止修改资料、照片、备注、调理方案、操作流程或发送新留言。
 
 ## 历史版本
+
+# faceRecognition v156 退费冻结
+
+历史版本：`v156`，交付包 `faceRecognition-v156.zip`。先备份并执行 SQL 117，独立验收后部署 faceRecognition v156 和 distributorPortal v3，核对运行版本和下载字节，再上传小程序。其余函数见 docs/releases/current-cloud-versions.json。
+
+项目剩余为已审核账面余额。frozenCount 为该客户该项目待审退费次数，usableCount 为扣除冻结后的可用次数。仅返回现有权限内的客户资料。数据库按工单状态冻结与释放，并在交易中保护已预留的正常核销。
 
 # faceRecognition v155 客户变更门店
 

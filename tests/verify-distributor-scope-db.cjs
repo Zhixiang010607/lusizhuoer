@@ -49,6 +49,8 @@ async function main(){
   const part=(from,to)=>faceCode.slice(faceCode.indexOf(from),faceCode.indexOf(to,faceCode.indexOf(from)));
   const documentWriter=caller=>vm.runInNewContext(
    part("function customerProfileScope(","function customerStatusScope(")+
+   part("async function findCustomerForNotes(","function customerStatusResult(")+
+   part("async function rejectInactiveCustomer(","// Keep order ownership,")+
    part("async function updateCustomerDocument(","async function executeCustomerMessageSql(")+"\nupdateCustomerDocument",
    {fail,sqlText,activeCustomerProfileCaller:async()=>caller,executeSql:async sql=>(await pool.query(sql)).rows});
   const write=documentWriter({role:"store",storeId:2});
@@ -355,6 +357,10 @@ async function main(){
   eq((await db.query("SELECT s.store_status,a.account_status FROM stores s JOIN staff_accounts a ON a.id=s.store_account_id WHERE s.id IN (1,2) ORDER BY s.id")).rows,[{store_status:'ACTIVE',account_status:'ACTIVE'},{store_status:'ARCHIVED',account_status:'ARCHIVED'}]);
   eq((await portal('getVerificationPhotos',{recordId:200})).code,'FORBIDDEN');
   actorUid='qa-hq';eq((await portal('listStores',{distributorId:second.staffId})).stores.map(r=>String(r.id)),['2']);
+  for (const action of ['saveDistributorProfile','resetDistributorPassword','saveDistributorStores']) {
+    await assert.rejects(call(action,{staffId:second.staffId,clientRequestId:'test_archived_'+action}),/非活跃状态，无法修改/);checks++;
+  }
+  eq(authWrites,archiveWrites+1);
   current=await call('getDistributorAccount',{staffId:second.staffId});eq((await call('setDistributorStatus',{staffId:second.staffId,revision:current.revision,status:'ACTIVE',clientRequestId:'activate_fixture'})).completed,true);
   actorUid=second.profile.authUid;eq((await portal('listStores')).stores.map(r=>String(r.id)),['2']);
   eq(authWrites,archiveWrites+2);

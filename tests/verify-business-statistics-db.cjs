@@ -413,10 +413,10 @@ async function main() {
     await rejects(()=>face.queryTeacherCustomers({teacherLookup:{customerName:"同名客户"}}),/请选择门店/);
     const selected={...teacherLookup,customerCode:"QA-LOOKUP-1"};
     const foreign=await face.getCustomerProfile({customerCode:"QA-LOOKUP-1",teacherLookup:selected,historyPageSize:10});
-    eq(foreign.permissions,{canEditNotes:false,canSendMessages:false,canUpdatePhoto:false},"foreign full homepage is read only, including its photo");
+    eq(foreign.permissions,{canCorrectInfo:false,canEditNotes:false,canSendMessages:false,canUpdatePhoto:false},"foreign full homepage is read only, including its photo");
     eq(foreign.verifications[0].verificationCode,"QA-LOOKUP-V","foreign homepage contains original business history");
     eq((await face.listCustomerMessages({customerCode:"QA-LOOKUP-1",teacherLookup:selected})).messages[0].content,"历史留言","foreign chat remains readable");
-    eq((await face.getCustomerProfile({customerCode:"QA-OWN",historyPageSize:10})).permissions,{canEditNotes:true,canSendMessages:true,canUpdatePhoto:true},"own customer retains original editing and photo permission");
+    eq((await face.getCustomerProfile({customerCode:"QA-OWN",historyPageSize:10})).permissions,{canCorrectInfo:true,canEditNotes:true,canSendMessages:true,canUpdatePhoto:true},"own customer retains original editing and photo permission");
     eq((await face.getTeacherWorkspace({recordType:"VERIFICATION",recordId:"10001",teacherLookup:selected})).record.recordCode,"QA-LOOKUP-V","foreign order detail read is explicitly authorized");
     await rejects(()=>face.getTeacherWorkspace({recordType:"VERIFICATION",recordId:"10002",teacherLookup:selected}),/未找到/);
     await rejects(()=>face.getTeacherWorkspace({recordType:"VERIFICATION",teacherLookup:selected}),/请从客户工单/);

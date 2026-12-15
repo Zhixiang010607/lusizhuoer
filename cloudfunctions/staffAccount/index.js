@@ -10,7 +10,7 @@ const crypto = require("node:crypto");
 const ROLES = new Set(["hq", "store", "teacher", "distributor"]);
 // Change this whenever the function contract changes. It is intentionally
 // non-sensitive and lets the CloudBase console confirm the deployed source.
-const FUNCTION_VERSION = "v115";
+const FUNCTION_VERSION = "v116";
 // Keep every synchronous dashboard response well below CloudBase's 6 MB
 // response-body limit.  The overview returns summary metrics and these small
 // chart samples; the ranking endpoint returns one bounded page at a time.
@@ -5575,7 +5575,15 @@ async function main(event = {}, context = {}) {
       teacherCreationService: "teacherCreate"
     };
   }
-  const caller = await currentUser(false);
+  let caller;
+  try {
+    caller = await currentUser(false);
+  } catch (error) {
+    if (action === "changeOwnPassword" && ["ARCHIVED_ACCOUNT", "ARCHIVED_STORE", "ARCHIVED_TEACHER"].includes(error.code)) {
+      fail("非活跃状态，无法修改", "ACCOUNT_INACTIVE");
+    }
+    throw error;
+  }
   if (["getStoreSubaccountAccess", "listStoreSubaccounts", "createStoreSubaccount", "setStoreSubaccountStatus", "recoverStoreSubaccountOperation"].includes(action)) {
     return require("./store-subaccounts").createStoreSubaccounts({ executeSql, sqlText, numericId, validatePassword, manager }).handle(action, caller, event);
   }
@@ -6132,12 +6140,21 @@ async function main(event = {}, context = {}) {
     if (!uid) fail("缺少员工 UID");
     const newPassword = validatePassword(event.newPassword);
     const rows = await executeSql(
-      `SELECT a.id, a.auth_uid, a.role_code, EXISTS(SELECT 1 FROM public.store_subaccounts b WHERE b.staff_account_id=a.id) AS is_child FROM public.staff_accounts a WHERE a.auth_uid = ${sqlText(uid)} LIMIT 1`
+      `SELECT a.id, a.auth_uid, a.role_code, a.account_status,
+              EXISTS(SELECT 1 FROM public.store_subaccounts b WHERE b.staff_account_id=a.id) AS is_child,
+              EXISTS(SELECT 1 FROM public.stores s WHERE s.store_account_id=a.id AND s.store_status='ACTIVE') AS active_store,
+              EXISTS(SELECT 1 FROM public.teachers t WHERE t.staff_account_id=a.id AND t.teacher_status='ACTIVE') AS active_teacher
+         FROM public.staff_accounts a WHERE a.auth_uid = ${sqlText(uid)} LIMIT 1`
     );
     const target = rows?.[0];
     if (!target) fail("Target staff account was not found", "NOT_FOUND");
     if (target.role_code === "store" && databaseBoolean(target.is_child)) fail("总部只能查看门店子账号", "FORBIDDEN");
-    if (target.role_code === "distributor") fail("请从区域管理修改经销商密码", "DISTRIBUTOR_SERVICE_REQUIRED");
+    if (target.account_status !== "ACTIVE" ||
+        (target.role_code === "store" && !databaseBoolean(target.active_store)) ||
+        (target.role_code === "teacher" && !databaseBoolean(target.active_teacher))) {
+      fail("非活跃状态，无法修改", "ACCOUNT_INACTIVE");
+    }
+    if (target.role_code === "distributor") fail("请从品牌商管理修改品牌商密码", "DISTRIBUTOR_SERVICE_REQUIRED");
     if (target.role_code === "operation") fail("运营账号已下线，不能修改密码。", "OPERATION_ROLE_RETIRED");
     const credentialResult = await manager().user.modifyUser({ uid, password: newPassword });
     if (credentialResult?.Data?.Success !== true) fail("密码修改结果尚未确认，请先核对实际登录，勿重复提交。", "AUTH_PASSWORD_UNCONFIRMED");
@@ -6152,6 +6169,10 @@ async function main(event = {}, context = {}) {
   if (action === "changeOwnPassword") {
     const newPassword = validatePassword(event.newPassword);
     if (!caller.profile?.staffId) fail("This login account has no staff identity", "UNASSIGNED_PHONE");
+    if (caller.profile.accountStatus !== "ACTIVE" ||
+        (caller.profile.role === "teacher" && caller.profile.teacherStatus !== "ACTIVE")) {
+      fail("非活跃状态，无法修改", "ACCOUNT_INACTIVE");
+    }
     const credentialResult = await manager().user.modifyUser({ uid: caller.uid, password: newPassword });
     if (credentialResult?.Data?.Success !== true) fail("密码修改结果尚未确认，请先核对实际登录，勿重复提交。", "AUTH_PASSWORD_UNCONFIRMED");
     await writeCredentialEvent({

@@ -4,6 +4,10 @@ module.exports = function restorePrefixBaseline(source) {
   // Reverse only exact SQL 117 balance projections, guard messages and limits.
   // Any change in these strings or elsewhere still breaks the historical digest.
   if (source.includes('async function createRechargeApplication(event)')) {
+    // Exact customer profile-only edits. Do not mask a function or change any BLE digest.
+    for (const [current, previous] of require('../fixtures/customer-info-deltas.json')) {
+      source = source.replace(current, () => previous);
+    }
     for (const [current, previous] of require('../fixtures/refund-balance-deltas.json')) {
       source = source.replace(current, () => previous);
     }
@@ -29,5 +33,5 @@ module.exports = function restorePrefixBaseline(source) {
     .replaceAll('${normalized.slice(0, 2)}-', 'LA-')
     .replaceAll('(?:[A-Z]{2}|NCM)', '(?:LA|NCM)')
     .replaceAll('当前 HC-08 项目须使用两位字母开头的14位设备编号。', '魔法柔肤必须使用 LA 设备，其他项目不能使用 LA 设备。')
-    .replace('PHOTO_ONLY_FUNCTION ? "v14" : "v156"', 'PHOTO_ONLY_FUNCTION ? "v14" : "v152"');
+    .replace('PHOTO_ONLY_FUNCTION ? "v14" : "v157"', 'PHOTO_ONLY_FUNCTION ? "v14" : "v152"');
 };

@@ -78,7 +78,9 @@ Page({
   },
   onShow() { if (this._needsProfileRefresh) { this._needsProfileRefresh = false; this.load(); } },
   manageSubaccounts() { if (this.data.storeId && !this.data.statusLoading) wx.navigateTo({ url: `/pages/store-subaccounts/index?storeId=${encodeURIComponent(this.data.storeId)}` }); },
-  editProfile() { if (this.data.storeId && !this.data.statusLoading) wx.navigateTo({ url: `/pages/store-edit/index?storeId=${encodeURIComponent(this.data.storeId)}` }); },
+  editProfile() {
+    if (this.data.storeHero?.archived) return wx.showToast({title:"非活跃状态，无法修改",icon:"none"});
+     if (this.data.storeId && !this.data.statusLoading) wx.navigateTo({ url: `/pages/store-edit/index?storeId=${encodeURIComponent(this.data.storeId)}` }); },
   onUnload() {
     this._unloaded = true;
     REQUEST_EPOCH_KEYS.forEach((key) => bump(this, key));

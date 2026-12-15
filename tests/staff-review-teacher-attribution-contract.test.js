@@ -26,8 +26,8 @@ function functionSource(source, name) {
   throw new Error(`function ${name} body is incomplete`);
 }
 
-assert.match(staff, /const FUNCTION_VERSION = "v115"/);
-assert.match(readme, /当前版本：`v115`/);
+assert.match(staff, /const FUNCTION_VERSION = "v116"/);
+assert.match(readme, /当前版本：`v116`/);
 
 const attribution = functionSource(staff, "reviewOrderTeacherAttributionCondition");
 assert.match(attribution, /attribution_submitter\.id = \$\{alias\}\.submitted_by_account_id/,

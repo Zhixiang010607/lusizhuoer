@@ -244,7 +244,9 @@ Page({
       if (home) await home.retry();
     } finally { wx.stopPullDownRefresh(); }
   },
-  editProfile(){if(!this.data.teamScope && !this.data.mutating && this.data.teacherId && requireSession(["hq"])) wx.navigateTo({url:`/pages/teacher-edit/index?teacherId=${encodeURIComponent(this.data.teacherId)}`});},
+  editProfile(){
+    if (this.data.profile?.archived) return wx.showToast({title:"非活跃状态，无法修改",icon:"none"});
+    if(!this.data.teamScope && !this.data.mutating && this.data.teacherId && requireSession(["hq"])) wx.navigateTo({url:`/pages/teacher-edit/index?teacherId=${encodeURIComponent(this.data.teacherId)}`});},
   back() { wx.navigateBack(); },
   switchSection(event) {
     const section = text(event.currentTarget.dataset.section);
@@ -491,7 +493,7 @@ Page({
   chooseRechargeProduct(event) { const index = Number(event.detail.value || 0); this.setData({ rechargeIndex: index, rechargeProductId: this.data.rechargeProducts[index] && this.data.rechargeProducts[index].productId || "" }); },
   input(event) { const field = event.currentTarget.dataset.field; this.setData({ [field]: event.detail.value }); },
   toggleNewPassword() {
-    if (!this.data.mutating && this.data.profile.authUid) this.setData({ newPasswordVisible: !this.data.newPasswordVisible });
+    if (!this.data.profile.archived && !this.data.mutating && this.data.profile.authUid) this.setData({ newPasswordVisible: !this.data.newPasswordVisible });
   },
   syncRechargePending() {
     let intent = null;
@@ -626,6 +628,7 @@ Page({
     }
   },
   async resetPassword() {
+    if (this.data.profile.archived) return wx.showToast({ title: "非活跃状态，无法修改", icon: "none" });
     if (this.data.mutating || !this.data.profile.authUid) return;
     if (!validPassword(this.data.newPassword)) return this.setData({ message: "新临时密码需为 8–32 位，以字母或数字开头，并至少包含三类字符。", error: true });
     if (!await confirm(`确认重置“${this.data.profile.name}”的临时密码？老师下次登录后仍需自行修改。`, "确认重置")) return;

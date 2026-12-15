@@ -1,0 +1,50 @@
+[
+  [
+    "  if (before.customer_status !== \"ACTIVE\") fail(\"非活跃状态，无法修改\", \"CUSTOMER_INACTIVE\");\n",
+    ""
+  ],
+  [
+    "          AND c.customer_status = 'ACTIVE' AND COALESCE(c.notes, '') = ${sqlText(String(before.notes || \"\"))}`\n",
+    "          AND COALESCE(c.notes, '') = ${sqlText(String(before.notes || \"\"))}`\n"
+  ],
+  [
+    "  if (customer.customer_status !== \"ACTIVE\") fail(\"非活跃状态，无法修改\", \"CUSTOMER_INACTIVE\");\n  if (String(customer.notes || \"\").replace(/\\r\\n?/g, \"\\n\").trim() !== notes) {\n",
+    "  if (String(customer.notes || \"\").replace(/\\r\\n?/g, \"\\n\").trim() !== notes) {\n"
+  ],
+  [
+    "}\n\nasync function rejectInactiveCustomer(caller, code) {\n  const current = await findCustomerForNotes(caller, code);\n  if (current && current.customer_status !== \"ACTIVE\") fail(\"非活跃状态，无法修改\", \"CUSTOMER_INACTIVE\");\n}\n\n// Keep order ownership, balances, photo and face identity on the same customer row.\nasync function correctCustomerInfo(event) {\n  const caller = await activeCustomerProfileCaller();\n  const code = customerStatusCode(event);\n  const store = positiveDatabaseId(event.expectedStoreId, \"原门店\");\n  const name = typeof event.customerName === \"string\" ? event.customerName.trim() : \"\";\n  if (!name || name.length > 40 || /[\\u0000-\\u001f\\u007f]/.test(name)) {\n    fail(\"请填写 1 至 40 个字符的客户姓名。\", \"CUSTOMER_NAME_INVALID\");\n  }\n  if (typeof event.expectedName !== \"string\" || event.expectedName.length > 64 ||\n      typeof event.expectedBirthDate !== \"string\" || typeof event.birthDate !== \"string\") {\n    fail(\"客户资料不完整，请刷新后重试。\", \"CUSTOMER_INFO_INVALID\");\n  }\n  const birth = validDate(event.birthDate);\n  const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);\n  if (birth < \"0001-01-01\" || birth > today) fail(\"请填写有效生日，不能晚于今天。\", \"CUSTOMER_BIRTH_INVALID\");\n  const before = event.expectedBirthDate ? sqlText(validDate(event.expectedBirthDate)) + \"::date\" : \"NULL\";\n  const rows = await executeSql(\n    `WITH changed AS (\n       UPDATE public.customers AS c\n          SET customer_name = ${sqlText(name)}, birth_date = ${sqlText(birth)}::date, updated_at = NOW()\n        WHERE c.customer_code = ${sqlText(code)} AND c.customer_status = 'ACTIVE'\n          AND c.created_store_id = ${store} ${customerProfileScope(caller, \"c\")}\n          AND c.customer_name = ${sqlText(event.expectedName)}\n          AND c.birth_date IS NOT DISTINCT FROM ${before}\n       RETURNING c.customer_code, c.customer_name, TO_CHAR(c.birth_date, 'YYYY-MM-DD') AS birthday\n     ) SELECT customer_code, customer_name, birthday FROM changed`\n  );\n  if (rows.length !== 1 || rows[0].customer_code !== code || rows[0].customer_name !== name || rows[0].birthday !== birth) {\n    await rejectInactiveCustomer(caller, code);\n    fail(\"客户资料、所属门店或权限已变化，请刷新后核对。\", \"CUSTOMER_INFO_CONFLICT\");\n  }\n  return { ok: true, customerCode: code, customerName: name, birthDate: birth };\n",
+    ""
+  ],
+  [
+    "          AND c.customer_status = 'ACTIVE' AND c.${column} = ${sqlText(event.expected)}\n",
+    "          AND c.${column} = ${sqlText(event.expected)}\n"
+  ],
+  [
+    "    await rejectInactiveCustomer(caller, code);\n    fail(\"资料或权限已变化，请刷新后核对。\", \"CUSTOMER_DOCUMENT_CONFLICT\");\n",
+    "    fail(\"资料或权限已变化，请刷新后核对。\", \"CUSTOMER_DOCUMENT_CONFLICT\");\n"
+  ],
+  [
+    "    `SELECT c.id, c.customer_code, c.customer_status\n",
+    "    `SELECT c.id, c.customer_code\n"
+  ],
+  [
+    "  if (customer.customer_status !== \"ACTIVE\") fail(\"非活跃状态，无法修改\", \"CUSTOMER_INACTIVE\");\n  const content = String(event.content ?? \"\").replace(/\\r\\n?/g, \"\\n\").trim();\n",
+    "  const content = String(event.content ?? \"\").replace(/\\r\\n?/g, \"\\n\").trim();\n"
+  ],
+  [
+    "          AND EXISTS (SELECT 1 FROM public.customers c\n            WHERE c.id = ${sqlText(String(customer.id))}::bigint AND c.customer_status = 'ACTIVE'\n              ${customerProfileScope(caller, \"c\")} FOR SHARE)\n",
+    ""
+  ],
+  [
+    "  if (!message) {\n    await rejectInactiveCustomer(caller, customerCodeValue);\n    fail(\"当前登录账号不能提交客户留言。\", \"FORBIDDEN\");\n  }\n",
+    "  if (!message) fail(\"当前登录账号不能提交客户留言。\", \"FORBIDDEN\");\n"
+  ],
+  [
+    "    permissions: { canCorrectInfo: databaseBoolean(customer.can_edit_customer), canUpdatePhoto: databaseBoolean(customer.can_edit_customer), canEditNotes: databaseBoolean(customer.can_edit_customer), canSendMessages: databaseBoolean(customer.can_edit_customer) },\n",
+    "    permissions: { canUpdatePhoto: databaseBoolean(customer.can_edit_customer), canEditNotes: databaseBoolean(customer.can_edit_customer), canSendMessages: databaseBoolean(customer.can_edit_customer) },\n"
+  ],
+  [
+    "    if (action === \"correctCustomerInfo\") return await correctCustomerInfo(event);\n",
+    ""
+  ]
+]

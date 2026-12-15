@@ -135,7 +135,42 @@ module.exports = async function run({db,pool,portal,read,brandId,otherBrandId,as
   brand:counts((await portal('getHqDashboard',{mode:'overview',...range})).totals),
   hq:counts((await stats.getHqDashboardOverview(range)).totals)
  });
+ await require('./customer-correction-db.cjs')({query,check,main,child,ownerB,hq,portal,summary,staff,stats,slice});
  await require('./refund-freeze-db.cjs')({query,one,check,denied,main,child,ownerB,hq,portal,brandId,pool,teacher});
+ // A teacher-created profile with a legacy empty birthday. Archiving after a
+ // form opens must also stop the original in-flight writer at the SQL row.
+ const testCode="CORRECT-498";
+ await query("INSERT INTO customers(id,customer_code,customer_name,created_store_id,created_by_account_id) VALUES(498,$1,'老师建档',1,11)",[testCode]);
+ const editTeacherCustomer={customerCode:testCode,expectedName:"老师建档",expectedStoreId:"1",expectedBirthDate:"",customerName:"修正生日",birthDate:"2000-02-29"};
+ const teacherEdit=(action,args={})=>teacher.exports.main({action,customerCode:testCode,...args});
+ check("related teacher correction",(await teacherEdit("correctCustomerInfo",editTeacherCustomer)).ok,true);
+ check("teacher writes message",(await teacherEdit("addCustomerMessage",{content:"原留言"})).ok,true);
+ check("teacher writes notes",(await teacherEdit("updateCustomerNotes",{notes:"原备注",expectedNotes:""})).ok,true);
+ const editAgain={...editTeacherCustomer,expectedName:"修正生日",expectedBirthDate:"2000-02-29",customerName:"不能覆盖"};
+ const lock=await pool.connect();
+ try {
+   await lock.query("BEGIN");
+   await lock.query("UPDATE customers SET customer_status='ARCHIVED' WHERE id=498");
+   const attempts=[
+     teacherEdit("correctCustomerInfo",editAgain),
+     teacherEdit("updateCustomerNotes",{notes:"不能覆盖",expectedNotes:"原备注"}),
+     teacherEdit("addCustomerMessage",{content:"不能新增"}),
+     teacherEdit("updateCustomerDocument",{field:"carePlan",expected:"",value:"不能覆盖"})
+   ];
+   // Wait for a real update waiting on the archive instead of relying on a sleep.
+   let waiting=0;
+   for(let i=0;i<100 && !waiting;i++){
+     waiting=Number(await one("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE '%public.customers%'"));
+   }
+   await lock.query("COMMIT");
+   const outcomes=await Promise.all(attempts);
+   check("customer writer actually blocked",waiting>0,true);
+   check("archive wins concurrent correction, note, message and document",outcomes.map(x=>x.code),Array(4).fill("CUSTOMER_INACTIVE"));
+ } finally { await lock.query("ROLLBACK");lock.release(); }
+ check("teacher archived message readback",(await teacher.listCustomerMessages({customerCode:testCode})).messages.map(m=>m.content),["原留言"]);
+ check("archived notes stable",await query("SELECT customer_name,notes,care_plan FROM customers WHERE id=498"),[{customer_name:"修正生日",notes:"原备注",care_plan:""}]);
+ await query("UPDATE customers SET customer_status='ACTIVE' WHERE id=498");
+ check("reactivation allows edit again",(await teacherEdit("correctCustomerInfo",editAgain)).ok,true);
  const baseline=await summary();
  // Exercise competing writes through independent PostgreSQL connections.
  await query("INSERT INTO customers(id,customer_code,customer_name,birth_date,created_store_id,created_by_account_id) VALUES(499,'BRAND-499','并发测试','1990-01-01',2,3)");
@@ -293,6 +328,13 @@ module.exports = async function run({db,pool,portal,read,brandId,otherBrandId,as
  const customer=await main.getCustomerProfile(profile);
  check('profile all old business',[customer.recharges.length,customer.refunds.length,customer.verifications.length,customer.productPurchases.length],[3,2,31,1]);
  check('current store may edit photo',customer.permissions.canUpdatePhoto,true);
+ const afterMove={...profile,expectedName:"转店示例",expectedBirthDate:"1990-01-01",customerName:"转店后修正",birthDate:"1993-03-04"};
+ check("former store cannot correct after transfer",(await ownerB.exports.main({action:"correctCustomerInfo",...afterMove,expectedStoreId:"2"})).ok,false);
+ check("new store corrects transferred customer",(await main.correctCustomerInfo({...afterMove,expectedStoreId:"1"})).ok,true);
+ check("face reference unchanged after correction",(await photo(main)).faceVersion,initialPhoto.faceVersion);
+ check("corrected transferred customer order snapshots",JSON.stringify(await orders()),snapshot);
+ check("transferred balance after correction",await balance(2),6);
+ await main.correctCustomerInfo({...profile,expectedStoreId:"1",expectedName:afterMove.customerName,expectedBirthDate:afterMove.birthDate,customerName:"转店示例",birthDate:"1990-01-01"});
  await query(`INSERT INTO verification_records(id,verification_code,verification_type,store_id,customer_id,product_id,unit_count,record_status,submitted_by_account_id,submitted_at,idempotency_key)
  VALUES(630,'BV-630','NORMAL',1,500,2,1,'APPROVED',8001,'2026-12-14T01:00Z','BV:630')`);
  check('future verification uses carried balance',await balance(2),5);
@@ -344,6 +386,19 @@ module.exports = async function run({db,pool,portal,read,brandId,otherBrandId,as
  [{actor_role:'store',from_store_id:'2',to_store_id:'1'},{actor_role:'distributor',from_store_id:'1',to_store_id:'2'}]);
  const restoredRevision=(await context(ownerB)).revision;
  await query("UPDATE customers SET customer_status='ARCHIVED' WHERE id=500");
+ const archivedInfo={...profile,expectedStoreId:"2",expectedBirthDate:"1990-01-01",expectedName:"转店示例",customerName:"不应修改",birthDate:"2020-01-01"};
+ for (const [action,body] of [
+   ["correctCustomerInfo",archivedInfo],["updateCustomerNotes",{notes:"新备注"}],
+   ["updateCustomerDocument",{field:"carePlan",expected:"计划",value:"新方案"}],
+   ["updateCustomerDocument",{field:"operationSteps",expected:"流程",value:"新流程"}],
+   ["addCustomerMessage",{content:"不应新增"}],["saveCustomerFacePhoto",{consent:true}]
+ ]) {
+   for(const [label,api] of [["hq",hq],["owner",ownerB],["child",roles[3][1]]]){
+     const result=await api.exports.main({action,...profile,...body});
+     check(label+' archived '+action+(body.field||""),[result.ok,result.code,result.message],[false,"CUSTOMER_INACTIVE","非活跃状态，无法修改"]);
+   }
+ }
+ check("archived profile history visible",(await ownerB.getCustomerProfile(profile)).verifications.length,32);
  check('archived customer no target',(await context(ownerB)).stores,[]);
  check('archived customer stale confirmation',await transfer('qa-store2','archived',2,1,restoredRevision),'CHANGED');
  await query("UPDATE customers SET customer_status='ACTIVE' WHERE id=500");

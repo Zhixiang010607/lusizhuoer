@@ -1,6 +1,12 @@
-# staffAccount v115 门店子账号权限
+# staffAccount v116 账号资料与密码
 
-当前版本：`v115`，交付包 `staffAccount-v115.zip`。health 示例 `{"version": "v115"}`。
+当前版本：`v116`，交付包 `staffAccount-v116.zip`。health 示例 `{"version": "v116"}`。
+
+只有活跃的品牌商、门店、门店子账号、老师及总部账号可以修改资料或密码。保留有权人员查看、激活及核对已发生操作的能力。沿用 SQL 117，部署本函数与 faceRecognition v157 后核验版本和下载源码，再上传小程序。详见 docs/releases/current-cloud-versions.md。
+
+## staffAccount v115 门店子账号权限
+
+历史版本：`v115`，交付包 `staffAccount-v115.zip`。health 示例 `{"version": "v115"}`。
 
 先备份并执行 SQL 113，核对总部只读、本店主账号与名下品牌商权限，再部署本函数。门店主账号和所属品牌商在门店活跃时可新建、修改资料、改密、封存及激活子账号。总部仅可查看子账号。整店封存继续按 SQL 111 联动，原手机号及历史工单保留。封存品牌商须使用新版连带封存确认请求，SQL 113 在业务库联动名下门店和主账号，SQL 111 联动子账号。逐级激活，保留号码与历史。业务查询仍由 distributorPortal v2 完成。版本矩阵见 docs/releases/current-cloud-versions.md。
 

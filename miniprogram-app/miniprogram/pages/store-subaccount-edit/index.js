@@ -31,6 +31,12 @@ Page({
   applyProfile(result) {
     const p=result.profile;
     if(!p || String(p.staffId)!==this.data.staffId || String(p.storeId)!==this.data.storeId || !result.revision) throw new Error("尚未确认子账号资料，请重新读取");
+    if (p.status === "ARCHIVED") {
+      this._authUid = "";
+      this.setData({revision:"", accountReady:false, passwordEditing:false, newPassword:"", passwordConfirmation:"",
+        error:true, message:"非活跃状态，无法修改"});
+      return;
+    }
     this._authUid=String(p.authUid || "");
     const pending=result.pending;
     if(pending?.owned && !this._requestId) {this._requestId=pending.requestId;wx.setStorageSync(this._key,this._requestId);}
@@ -106,6 +112,7 @@ Page({
       if(!yes || !this.valid(epoch)) return;
       const current=await callStaff("getStoreSubaccountEditableProfile",{storeId:this.data.storeId,staffId:this.data.staffId});
       if(!this.valid(epoch)) return;
+      if (current.profile?.status === "ARCHIVED") throw new Error("非活跃状态，无法修改");
       if(current.profile?.authUid!==this._authUid || current.pending) throw new Error("子账号账号或资料保存状态已变化，请重新读取后再修改密码");
       this.setData({newPassword:"",passwordConfirmation:"",passwordVisible:false});
       this._requestId=`child_password_${Date.now()}_${Math.random().toString(36).slice(2,12)}`;

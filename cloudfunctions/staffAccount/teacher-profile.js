@@ -4,6 +4,7 @@
 // unblock accounts or trust a phone supplied by a client as authentication.
 const FIELDS = Object.freeze({teacherName:64,phone:11});
 const MESSAGES = {
+  TEACHER_EDIT_INACTIVE:"非活跃状态，无法修改",
   TEACHER_EDIT_HQ_ONLY:"仅在职总部可以修改老师资料",
   TEACHER_EDIT_INVALID:"请完整填写老师姓名和有效手机号",
   TEACHER_EDIT_BINDING:"老师与登录账号资料不一致，请先由总部核对",
@@ -78,6 +79,13 @@ function createTeacherProfiles({executeSql,sqlText,numericId,manager}) {
     if(!entry) return {ok:true,notFound:true,...await profile(teacherId,actorId)};
     if(entry.state==="FAILED") return {ok:true,failed:true,...await profile(teacherId,actorId)};
     if(entry.state==="COMPLETED") return {ok:true,completed:true,...await profile(teacherId,actorId)};
+    if(entry.state==="PREPARED") {
+      const current=await profile(teacherId,actorId);
+      if(current.profile.accountStatus!=="ACTIVE" || current.profile.teacherStatus!=="ACTIVE") {
+        await phase(caller,teacherId,id,"FAIL");
+        fail("TEACHER_EDIT_INACTIVE");
+      }
+    }
     const before=entry.before_profile, after=entry.after_profile;
     if(before.phone===after.phone) {
       await phase(caller,teacherId,id,"COMPLETE");
@@ -128,6 +136,7 @@ function createTeacherProfiles({executeSql,sqlText,numericId,manager}) {
         const input=fields(event);
         if(!/^[a-f0-9]{32}$/.test(String(event.revision || ""))) fail("TEACHER_EDIT_STALE");
         const current=await profile(teacherId,actorId);
+        if(current.profile.accountStatus!=="ACTIVE" || current.profile.teacherStatus!=="ACTIVE") fail("TEACHER_EDIT_INACTIVE");
         if(current.profile.phone!==input.phone && event.confirmPhoneChange!==true) fail("TEACHER_EDIT_PHONE_CONFIRMATION");
         entry=await phase(caller,teacherId,id,"PREPARE",event.revision,input);
       } else if(action==="recoverTeacherProfileChange") entry=await receipt(teacherId,id,actorId);

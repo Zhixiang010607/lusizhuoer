@@ -1,5 +1,5 @@
 "use strict";
-const MESSAGES={CHILD_EDIT_MANAGER_ONLY:"仅本店主账号或所属品牌商可以修改子账号",CHILD_EDIT_NOT_FOUND:"未找到本店的这个子账号",CHILD_EDIT_INVALID:"请填写姓名和有效手机号",CHILD_EDIT_STALE:"资料已变化，请重新读取后修改",CHILD_EDIT_PENDING:"这笔修改尚待确认，请核对原操作结果",CHILD_EDIT_PHONE_TAKEN:"该手机号或登录名已被其他账号占用，本次没有保存",CHILD_EDIT_BINDING:"子账号与认证身份不一致，请先核对",CHILD_EDIT_REQUEST_CONFLICT:"保存编号与原操作不一致",CHILD_EDIT_PHONE_CONFIRMATION:"更换手机号前请确认换号",CHILD_EDIT_AUTH_UNCONFIRMED:"认证信息尚未确认，本次没有保存"};
+const MESSAGES={CHILD_EDIT_INACTIVE:"非活跃状态，无法修改",CHILD_EDIT_MANAGER_ONLY:"仅本店主账号或所属品牌商可以修改子账号",CHILD_EDIT_NOT_FOUND:"未找到本店的这个子账号",CHILD_EDIT_INVALID:"请填写姓名和有效手机号",CHILD_EDIT_STALE:"资料已变化，请重新读取后修改",CHILD_EDIT_PENDING:"这笔修改尚待确认，请核对原操作结果",CHILD_EDIT_PHONE_TAKEN:"该手机号或登录名已被其他账号占用，本次没有保存",CHILD_EDIT_BINDING:"子账号与认证身份不一致，请先核对",CHILD_EDIT_REQUEST_CONFLICT:"保存编号与原操作不一致",CHILD_EDIT_PHONE_CONFIRMATION:"更换手机号前请确认换号",CHILD_EDIT_AUTH_UNCONFIRMED:"认证信息尚未确认，本次没有保存"};
 function createStoreSubaccountProfiles({executeSql,sqlText,numericId,validatePassword,manager}){
  const json=v=>v&&typeof v==='object'?v:JSON.parse(v||'null'),bool=v=>[true,'true','t',1,'1'].includes(v);
  const phone=v=>{const d=String(v||'').replace(/\D/g,'');return d.length===13&&d.startsWith('86')?d.slice(2):d;};
@@ -33,6 +33,7 @@ function createStoreSubaccountProfiles({executeSql,sqlText,numericId,validatePas
   if(entry.state==='PREPARED'){
    let current,newName;
    try{
+    if(before.status!=='ACTIVE')fail('CHILD_EDIT_INACTIVE');
     current=await user(uid);if(phone(current.Phone)!==before.phone)fail('CHILD_EDIT_BINDING');
     newName=current.Name===`staff_${before.phone}`?`staff_${after.phone}`:null;
     if(entry.kind==='PROFILE'&&before.phone!==after.phone)await available(after.phone,uid,newName);
@@ -68,7 +69,9 @@ function createStoreSubaccountProfiles({executeSql,sqlText,numericId,validatePas
   let entry,password='';
   if(action==='recoverStoreSubaccountProfileChange')entry=await receipt(s,id);
   else{
-   const current=await read(s);if(!/^[a-f0-9]{32}$/.test(String(event.revision||'')))fail('CHILD_EDIT_STALE');
+   const current=await read(s);
+   if(current.profile.status!=='ACTIVE')fail('CHILD_EDIT_INACTIVE');
+   if(!/^[a-f0-9]{32}$/.test(String(event.revision||'')))fail('CHILD_EDIT_STALE');
    if(action==='saveStoreSubaccountProfile'){
     const name=String(event.name||'').trim(),number=String(event.phone||'').trim();if(!name||name.length>64||!/^1[3-9]\d{9}$/.test(number))fail('CHILD_EDIT_INVALID');
     if(number!==current.profile.phone&&event.confirmPhoneChange!==true)fail('CHILD_EDIT_PHONE_CONFIRMATION');

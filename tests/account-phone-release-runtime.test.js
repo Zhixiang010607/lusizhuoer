@@ -33,7 +33,7 @@ for(const spec of cases)for(const mode of ['phone','name','lookup'])test(spec[0]
  f.clear();const done=await f.recover();assert.equal(done.completed,true);assert.deepEqual(f.counts(),{writes:0,completes:1});assert.equal(f.own.Uid,'synthetic-fixed-uid');assert.equal(f.own.UserStatus,'ACTIVE');
 });
 test('subaccount password responses without Data.Success true remain pending and are never replayed',async()=>{
- const before={authUid:'child-fixture',phone:'13900002000'},entry={state:'PREPARED',kind:'PASSWORD',before_profile:before,after_profile:before,auth_before:{name:'staff_13900002000',status:'ACTIVE'}};let writes=0,completes=0;
+ const before={authUid:'child-fixture',phone:'13900002000',status:'ACTIVE'},entry={state:'PREPARED',kind:'PASSWORD',before_profile:before,after_profile:before,auth_before:{name:'staff_13900002000',status:'ACTIVE'}};let writes=0,completes=0;
  const service=require('../cloudfunctions/staffAccount/store-subaccount-profile').createStoreSubaccountProfiles({sqlText:v=>"'"+v+"'",numericId:v=>v,validatePassword:v=>v,
  executeSql:async sql=>{if(sql.startsWith('SELECT public.can_manage_store_subaccounts'))return[{allowed:true,actor_id:'1'}];if(sql.includes('snapshot_'))return[{profile:before,revision:'a'.repeat(32)}];if(sql.includes("'CLAIM'")){entry.state='APPLYING';return[{entry:{...entry,claimed:true}}];}if(sql.includes("'PREPARE'"))return[{entry:{...entry}}];if(sql.includes("'COMPLETE'")){completes++;return[{entry}];}if(sql.includes('to_jsonb'))return[{entry:{...entry}}];throw Error(sql);},
  manager:()=>({user:{describeUserList:async()=>({Data:{UserList:[{Uid:'child-fixture',Phone:before.phone,Name:'staff_'+before.phone,UserStatus:'ACTIVE'}]}}),modifyUser:async()=>{writes++;return{RequestId:'synthetic-missing-success'};}}})});
