@@ -41,9 +41,9 @@ Page({
         if (typeof profile?.enrolled !== "boolean") throw new Error("人脸档案读取失败");
         return profile;
       };
-      const result = clientRequestId ? await readSaveResult(read, current, r => r.requestCompleted === true, false) : await read();
+      const result = clientRequestId ? await readSaveResult(read, current, r => r.requestCompleted === true) : await read();
       if (this._unloaded || this._hidden || epoch !== this._epoch || !this.sameOwner()) return;
-      if (!result) throw new Error("暂时无法获取保存结果，再次进入时会自动更新");
+      if (!result) throw new Error("暂时无法完成，请稍后再试");
       if (clientRequestId) {
         wx.removeStorageSync(this._key);
         this._requestId = "";

@@ -2,9 +2,11 @@
 
 本文件与current-cloud-versions.json是当前跨函数部署基线；各旧ZIP内README的日期矩阵是该包发布时的历史快照，不为更新矩阵而重新上传未变更函数。
 
-交付目标：staffAccount v116；distributorPortal v3；faceRecognition v158；verificationPhoto v15（共享实现v14）；customerRating v11；teacherCreate v11。
+交付目标：staffAccount v117；distributorPortal v3；faceRecognition v159；verificationPhoto v15（共享实现v14）；customerRating v11；teacherCreate v11。
 
-客户照片保存兼容修复沿用现有客户表与 SQL 117，无需执行 SQL。仅部署 faceRecognition v158，核验 health 与下载源码，再上传小程序。照片更新移除两个不存在的时间字段，保存时间使用不可变完成凭证，核销链路保持原实现。
+四项边界修复沿用现有表结构，无需执行 SQL。依次部署 staffAccount v117 和 faceRecognition v159，核对运行版本、配置及下载源码，再上传小程序 0.3.102。修复照片并发冲突、资料请求过早解锁、明确权限错误被吞掉，以及品牌商迟到数据的身份校验。在途资料操作可显示后台记录的操作者姓名。核销链路保持原实现。
+
+上一轮客户照片保存兼容修复沿用现有客户表与 SQL 117，无需执行 SQL。仅部署 faceRecognition v158，核验 health 与下载源码，再上传小程序。照片更新移除两个不存在的时间字段，保存时间使用不可变完成凭证，核销链路保持原实现。
 
 上一轮客户信息修正沿用 SQL 117 和 distributorPortal v3，无新增 SQL。依次部署 staffAccount v116 和 faceRecognition v157，核验 health 与下载源码后上传小程序。未更新的客户端仍可查询。
 

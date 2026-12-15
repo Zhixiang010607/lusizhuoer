@@ -16,7 +16,7 @@ function page(name, reply) {
     wx: { showToast: ({ title }) => notices.push(title), navigateTo: opts => navigations.push(opts) },
     require(id) {
       if (id === "../../services/api") return { callFace: call, callStaff: call };
-      if (id === "../../services/session") return { requireSession: () => ({ role: "hq" }) };
+      if (id === "../../services/session") return { requireSession: () => ({ uid:"fixture-hq",role: "hq" }) };
       return require(path.resolve(path.dirname(file), id));
     }
   });
@@ -108,7 +108,7 @@ test("archived teacher, store, employee and brand cannot enter edit or password 
     ...["edit","password","assign"].map(view=>["distributors",{profile:{status:"ARCHIVED"},session:{role:"hq"}},"navigate",{currentTarget:{dataset:{view}}}])
   ]){
     const {instance:p,notices,navigations,calls}=page(name);
-    p.setData(data);await p[method](event);
+    p.setData(data);if(name==="distributors"){p._alive=true;p.data.session.uid="fixture-hq";}await p[method](event);
     assert.deepEqual(notices,[notice],name+" "+method);
     assert.deepEqual(navigations,[]);assert.deepEqual(calls,[]);
   }

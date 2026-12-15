@@ -1,6 +1,14 @@
+# faceRecognition v159 照片并发边界
+
+当前版本：`v159`，交付包 `faceRecognition-v159.zip`。沿用现有表结构与 SQL 117，无需执行 SQL。依次部署 staffAccount v117 与本函数，核对运行版本、配置和下载源码，再上传小程序 0.3.102。其余函数沿用 docs/releases/current-cloud-versions.json。
+
+客户照片的原子写入通过 RETURNING 返回完成凭证。零行明确表示当前尝试未写入，返回照片冲突并清理本次资源，保留赢家档案。传输结果未知时继续按原凭证回读，保留资源。冲突提示的姓名仅来自当前有权查看的客户现用照片凭证。正常核销、体验核销、扣次、退款、蓝牙和工单处理保持原实现。
+
+## 历史版本
+
 # faceRecognition v158 客户照片保存兼容修复
 
-当前版本：`v158`，交付包 `faceRecognition-v158.zip`。沿用现有客户表与 SQL 117，本轮无需执行 SQL。部署本函数，核验 health 与下载源码后上传小程序照片保存修复版。其余函数沿用 docs/releases/current-cloud-versions.json。
+历史版本：`v158`，交付包 `faceRecognition-v158.zip`。沿用现有客户表与 SQL 117，本轮无需执行 SQL。部署本函数，核验 health 与下载源码后上传小程序照片保存修复版。其余函数沿用 docs/releases/current-cloud-versions.json。
 
 现场拍照与相册选择均使用 saveCustomerFacePhoto。修复客户照片更新时引用客户表中不存在的 photo_captured_at、face_consent_at 两列导致整笔写入失败。授权仍须显式确认，质量与静态活体检查、档案版本校验、单事务更新照片及人脸、不可变完成凭证均保留。保存时间由完成凭证 created_at 记录。核销、充值、退费、蓝牙与历史工单处理保持原实现。
 

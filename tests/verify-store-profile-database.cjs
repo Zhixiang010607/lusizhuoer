@@ -42,8 +42,8 @@ async function main(){
  assert.equal(result.completed,true);assert.equal(result.profile.authUid,initial.authUid);assert.equal(result.profile.storeId,initial.storeId);assert.equal(result.profile.accountId,initial.accountId);assert.equal(result.profile.storeCode,initial.storeCode);assert.equal(authWrites,1);
  assert.equal(accounts.get('store-test').Name,'staff_13900000005');assert.equal(accounts.get('store-test').Password,'unchanged-fixture');checks++;
  result=await call('recoverStoreProfileChange',{clientRequestId:'phone_change_1'});assert.equal(result.completed,true);assert.equal(authWrites,1);checks++;
- p=await call('getStoreEditableProfile');mode='before-write';result=await call('saveStoreProfile',{...input(p,'13900000008'),clientRequestId:'pending_phone_1'});mode='';assert.equal(result.pendingResult,true);assert.equal(authWrites,2);checks++;
- result=await call('recoverStoreProfileChange',{clientRequestId:'pending_phone_1'});assert.equal(result.pendingResult,true);assert.equal(authWrites,2);checks++;
+ p=await call('getStoreEditableProfile');mode='before-write';result=await call('saveStoreProfile',{...input(p,'13900000008'),clientRequestId:'pending_phone_1'});mode='';assert.equal(result.pendingResult,true);assert.equal(result.pending.actorName,'总部');assert.equal(authWrites,2);checks++;
+ result=await call('recoverStoreProfileChange',{clientRequestId:'pending_phone_1'});assert.equal(result.pendingResult,true);assert.equal(result.pending.actorName,'总部');assert.equal(authWrites,2);checks++;
  await assert.rejects(call('saveStoreProfile',{...input(p),clientRequestId:'parallel_edit_1'}),/保存尚待核对/);checks++;
  await assert.rejects(db.query("UPDATE stores SET store_name='racing' WHERE id=10"),/STORE_EDIT_PENDING/);checks++;
  await assert.rejects(db.query("UPDATE staff_accounts SET phone='13900000008' WHERE id=3"),/STORE_EDIT_PENDING/);checks++;

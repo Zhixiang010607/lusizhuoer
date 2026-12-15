@@ -24,7 +24,7 @@ function createDistributorAccounts({ executeSql, sqlText, numericId, validatePas
   }
   async function account(id, actorId) {
     const r = await executeSql(`SELECT public.distributor_snapshot_v109(${id}) AS profile,md5(public.distributor_snapshot_v109(${id})::text) AS revision,
-      (SELECT jsonb_build_object('requestId',request_id,'kind',kind,'owned',actor_id=${actorId}) FROM public.distributor_operations
+      (SELECT jsonb_build_object('requestId',request_id,'kind',kind,'actorName',(SELECT staff_name FROM public.staff_accounts op_actor WHERE op_actor.id=operation.actor_id),'owned',actor_id=${actorId}) FROM public.distributor_operations operation
        WHERE target_staff_id=${id} AND state IN ('PREPARED','APPLYING') LIMIT 1) AS pending`);
     if (!json(r[0]?.profile)) fail("DISTRIBUTOR_NOT_FOUND");
     return { profile: json(r[0].profile), revision: r[0].revision, pending: json(r[0].pending) };

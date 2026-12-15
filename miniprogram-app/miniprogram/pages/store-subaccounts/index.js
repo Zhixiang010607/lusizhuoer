@@ -103,7 +103,7 @@ Page({
   this.setData({password:'',confirmation:'',passwordVisible:false});
   if(r.completed){this.clearRequest();this.setData({creating:false,message:successMessage,error:false});await this.load();}
   else if(r.failed||r.notFound){this.clearRequest();this.setData({message:'本次操作未完成，请检查后重新操作',error:true});}
-  else this.setData({pending:true,needsPassword:!!r.needsPassword,message:r.needsPassword?'请重新填写初始密码，继续建立子账号':'暂时无法获取保存结果，再次进入时会自动更新',error:true});
+  else this.setData({pending:true,needsPassword:!!r.needsPassword,message:r.needsPassword?'请重新填写初始密码，继续建立子账号':'暂时无法完成，请稍后再试',error:true});
  },
  async submit(){
   if(this.data.pending && this.data.needsPassword) return this.recover();
@@ -177,7 +177,7 @@ Page({
   if (result?.completed || result?.failed || (result?.notFound && !immediate)) {
    await this.accepted(result, successMessage);
   } else {
-   this.setData({message: '暂时无法获取保存结果，再次进入时会自动更新', error: true});
+   this.setData({message: '暂时无法完成，请稍后再试', error: true});
   }
   if (!result?.completed) await this.load();
  },

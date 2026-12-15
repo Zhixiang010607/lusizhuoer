@@ -41,3 +41,18 @@ test("Teacher save resolves an uncertain response automatically with no duplicat
   assert.equal(h.storage.size, 0);
   assert.equal(h.previous._needsProfileRefresh, true);
 });
+
+test("missing receipts never unlock a save or permit a new request", async () => {
+ const h=setup();await h.p.onLoad({teacherId:"40"});let writes=0;
+ h.respond(async action=>{if(action.startsWith("save")){writes++;throw Object.assign(Error("timeout"),{submissionUncertain:true})}return {...h.read(),notFound:true}});
+ await h.p.save();const id=h.p._requestId;assert.equal(h.p.data.pending,true);assert.equal(h.storage.size,1);
+ await h.p.save();assert.equal(writes,1);assert.equal(h.p._requestId,id);
+ h.respond(async()=>({...h.read(),completed:true}));await h.p.onShow();
+ assert.equal(h.p.data.pending,false);assert.equal(h.storage.size,0);assert.equal(writes,1);
+});
+
+test("a competing profile operation names its actual actor and blocks submission",async()=>{
+ const h=setup();h.respond(async()=>({...h.read(),pending:{requestId:"owned-by-other",owned:false,actorName:"总部甲"}}));
+ await h.p.onLoad({teacherId:"40"});assert.equal(h.p.data.message,"总部甲正在操作，请稍后再试");
+ const before=h.calls.length;await h.p.save();assert.equal(h.calls.length,before);assert.equal(h.storage.size,0);
+});

@@ -1,6 +1,14 @@
+# staffAccount v117 资料并发提示
+
+当前版本：`v117`，交付包 `staffAccount-v117.zip`。health 示例 `{"version": "v117"}`。沿用现有表结构与 SQL 117，无需执行 SQL。部署本函数和 faceRecognition v159，核验 health、原配置及回下载源码，再上传小程序 0.3.102。其余函数见 docs/releases/current-cloud-versions.json。
+
+门店、老师、子账号和品牌商资料读取的在途操作信息增加 actorName，姓名来自已通过权限检查的操作记录与员工账号。没有在途操作时不返回虚构操作者。资料写入、唯一身份、手机号更换、封存及密码规则保持原实现。小程序不因缺少凭证而自动解锁并重发请求。
+
+## 历史版本
+
 # staffAccount v116 账号资料与密码
 
-当前版本：`v116`，交付包 `staffAccount-v116.zip`。health 示例 `{"version": "v116"}`。
+历史版本：`v116`，交付包 `staffAccount-v116.zip`。health 示例 `{"version": "v116"}`。
 
 只有活跃的品牌商、门店、门店子账号、老师及总部账号可以修改资料或密码。保留有权人员查看、激活及核对已发生操作的能力。沿用 SQL 117，部署本函数与 faceRecognition v157 后核验版本和下载源码，再上传小程序。详见 docs/releases/current-cloud-versions.md。
 

@@ -35,7 +35,7 @@ function pageFixture(file,role,reply){
   return require(path.resolve(path.dirname(path.join(mini,file)),id));
  },wx:{getStorageSync:k=>storage.get(k),setStorageSync:(k,v)=>storage.set(k,v),removeStorageSync:k=>storage.delete(k),setNavigationBarTitle(){},nextTick:fn=>fn(),showModal:({success})=>success({confirm:true}),navigateTo:v=>navigations.push(v.url),navigateBack(){},redirectTo:v=>navigations.push(v.url),stopPullDownRefresh(){}},console});
  const page={...definition,data:clone(definition.data),setData(p,cb){Object.assign(this.data,clone(p));cb?.();}};
- return{page,calls,denied,navigations,storage};
+ return{page,calls,denied,navigations,storage,setSession(value){Object.assign(session,value);role=value.role||role;}};
 }
 test("every region-management view denies non-HQ roles before making any service request",async()=>{
  for(const view of ["directory","create","detail","edit","password","assign"]){for(const role of ["store","teacher","distributor"]){
@@ -263,6 +263,7 @@ test('brand child operations use staffAccount while all business queries stay in
 
 test('brand archive requires explicit notice of the whole tree before sending to the server',async()=>{
  const {page:p}=pageFixture('pages/distributors/index.js','hq');
+ p.onLoad({view:'detail',staffId:'7'});await new Promise(r=>setImmediate(r));
  p.setData({profile:{status:'ACTIVE'},staffId:'7',revision:'example'});
  let submitted;
  p.submit=async(action,fields)=>{submitted={action,fields};};
@@ -270,4 +271,30 @@ test('brand archive requires explicit notice of the whole tree before sending to
  await p.status();assert.equal(submitted,undefined);
  p.confirm=async()=>true;await p.status();
  assert.equal(submitted.action,'setDistributorStatus');assert.equal(submitted.fields.status,'ARCHIVED');
+});
+
+test("late brand reads cannot repopulate a page after UID or role changes",async()=>{
+ for(const view of ["directory","detail","edit","password","assign","stores"]){
+  for(const change of ["uid","role"]){
+   let resolve;const originalRole=view==="stores"?"distributor":"hq";
+   const h=pageFixture("pages/distributors/index.js",originalRole,async action=>{
+    if(action==="listDistributorStoreCandidates")return {rows:[]};
+    return new Promise(r=>resolve=r);
+   });
+   h.page.onLoad({view,staffId:"8"});
+   h.page.setData({password:"Aa1!fixture",passwordAgain:"Aa1!fixture",nameQuery:"private search",phoneQuery:"13900009000"});
+   h.setSession(change==="uid"?{uid:"different-account",role:originalRole}:{role:originalRole==="hq"?"store":"teacher"});
+   resolve({revision:"v1",profile:{staffId:"8",name:"previous profile",status:"ACTIVE",storeIds:[]},rows:[{id:"8",name:"previous profile",status:"ACTIVE"}],stores:[{id:"10",store_name:"previous store",store_status:"ACTIVE"}]});
+   await new Promise(r=>setImmediate(r));
+   assert.equal(h.page.data.profile,null,view);assert.equal(h.page.data.stores.length,0);assert.equal(h.page.data.groups.length,0);assert.equal(h.page.data.accounts.length,0);
+   assert.equal(h.page.data.password,"");assert.equal(h.page.data.nameQuery,"");assert.equal(h.page.data.phoneQuery,"");
+   const before=h.calls.length;await h.page.save();await h.page.status();await h.page.read();assert.equal(h.calls.length,before);
+  }
+ }
+});
+
+test("returning with another identity clears cached brand data before any interaction",async()=>{
+ const h=pageFixture("pages/distributors/index.js","hq");h.page.onLoad({view:"detail",staffId:"8"});await new Promise(r=>setImmediate(r));assert(h.page.data.profile);
+ h.setSession({uid:"other-hq",role:"hq"});h.page.onShow();assert.equal(h.page.data.profile,null);assert.equal(h.page.data.groups.length,0);
+ const before=h.calls.length;h.page.navigate({currentTarget:{dataset:{view:"edit"}}});assert.equal(h.calls.length,before);assert.equal(h.navigations.length,0);
 });

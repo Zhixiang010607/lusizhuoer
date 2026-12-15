@@ -1,9 +1,13 @@
 const { readSaveResult } = require("../../services/save-result");
 const { callFace } = require("../../services/api");
 const { requireSession } = require("../../services/session");
+function accessError(error) {
+  return !error.submissionUncertain && !error.transportUncertain &&
+    ["CUSTOMER_INACTIVE", "CUSTOMER_NOT_FOUND", "ARCHIVED", "FORBIDDEN", "UNAUTHENTICATED", "STAFF_PROFILE_MISSING"].includes(error.code);
+}
 Page({
   data: { loading: true, profileLoaded: false, busy: false, customerCode: "", customerName: "", hasProfilePhoto: false,
-    picking: false, captureReady: false, consent: false, pending: false, message: "", error: false },
+    accessBlocked: false, picking: false, captureReady: false, consent: false, pending: false, message: "", error: false },
   async onLoad(options = {}) {
     const session = requireSession(["hq", "store", "teacher"]);
     if (!session) return;
@@ -33,13 +37,14 @@ Page({
       const read = async () => {
         const profile = await callFace("getCustomerFaceProfile", { customerCode: this.data.customerCode, clientRequestId });
         if (profile?.customerCode !== this.data.customerCode || !profile.faceVersion) throw new Error("客户档案读取失败");
+        if (current()) this.setData({ accessBlocked: false });
         return profile;
       };
-      const result = clientRequestId ? await readSaveResult(read, current, r => r.requestCompleted === true, false) : await read();
+      const result = clientRequestId ? await readSaveResult(read, current, r => r.requestCompleted === true, accessError) : await read();
       if (this._unloaded || !this.sameOwner()) return;
       if (!current()) return;
       if (!result) {
-        this.setData({ message: "保存结果暂未确认，正在自动查询，请勿重复提交", error: false });
+        this.setData({ message: "暂时无法完成，请稍后再试", error: false });
         this.scheduleRead();
         return;
       }
@@ -55,14 +60,28 @@ Page({
       this.setData({ profileLoaded: true, customerName: result.customerName, hasProfilePhoto: result.hasProfilePhoto === true,
         pending: Boolean(this._requestId),
         message: result.requestCompleted ? "照片已保存" : "", error: false });
-    } catch (error) { if (!this._unloaded) this.setData({ message: error.message || "客户照片档案读取失败", error: true }); }
+    } catch (error) {
+      if (!this._unloaded && this.sameOwner()) {
+        if (accessError(error)) this.blockAccess(error);
+        else this.setData({ message: error.message || "客户照片档案读取失败", error: true });
+      }
+    }
     finally { this._loading = false; if (!this._unloaded) this.setData({ loading: false }); }
+  },
+  blockAccess(error) {
+    if (this._pollTimer) clearTimeout(this._pollTimer);
+    this._pollTimer = null;
+    this._faceVersion = "";
+    this.resetDraft();
+    // Keep the unknown request ID so restoring access cannot submit the same operation twice.
+    this.setData({ accessBlocked: true, profileLoaded: false, customerName: "", hasProfilePhoto: false,
+      message: error.code === "CUSTOMER_INACTIVE" || error.code === "ARCHIVED" ? "非活跃状态，无法修改" : error.message || "当前无权修改客户照片", error: true });
   },
   scheduleRead() {
     if (this._pollTimer) clearTimeout(this._pollTimer);
     const delays = [3000, 8000, 15000, 30000];
     const delay = delays[this._pollAttempts || 0];
-    if (!delay || this._unloaded || !this._requestId || !this.sameOwner()) return;
+    if (!delay || this.data.accessBlocked || this._unloaded || !this._requestId || !this.sameOwner()) return;
     this._pollAttempts = (this._pollAttempts || 0) + 1;
     this._pollTimer = setTimeout(() => {
       this._pollTimer = null;
@@ -85,7 +104,7 @@ Page({
   },
   markProfileRefresh() { const pages = getCurrentPages(); const previous = pages[pages.length - 2]; if (previous) previous._photoNeedsRefresh = true; },
   async save() {
-    if (this.data.busy || this.data.loading || this.data.picking || !this.data.captureReady || !this._faceVersion || !this.sameOwner()) return;
+    if (this._unloaded || this.data.accessBlocked || this.data.busy || this.data.loading || this.data.picking || !this.data.captureReady || !this._faceVersion || !this.sameOwner()) return;
     if (this._requestId || this.data.pending) return;
     if (!this.data.consent) return this.setData({ message: "请先取得客户明确授权", error: true });
     const camera = this.selectComponent("#customerFaceCamera"), capture = camera?.getCapture();
@@ -119,7 +138,7 @@ Page({
         this.markProfileRefresh();
         this.setData({ busy: false, pending: false, profileLoaded: false });
         await this.load();
-        if (!this._unloaded && this.sameOwner() && this.data.profileLoaded) this.setData({ message: "保存失败，客户照片已变更，请重新选图", error: true });
+        if (!this._unloaded && this.sameOwner() && this.data.profileLoaded) this.setData({ message: error.message || "保存未完成，请稍后再试", error: true });
         return;
       }
       const definite = error.code && !error.submissionUncertain && !error.transportUncertain &&
@@ -127,11 +146,7 @@ Page({
       if (!this._requestId || definite) {
         if (this._requestId) wx.removeStorageSync(this._storageKey);
         this._requestId = "";
-        if (["CUSTOMER_INACTIVE", "CUSTOMER_NOT_FOUND"].includes(error.code)) {
-          this.resetDraft();
-          this._faceVersion = "";
-          this.setData({ profileLoaded: false });
-        }
+        if (accessError(error)) { this.blockAccess(error); return; }
         this.setData({ pending: false, message: definite ? (error.message || "照片保存失败") : "照片保存失败", error: true });
         return;
       }

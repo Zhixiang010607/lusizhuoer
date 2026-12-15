@@ -25,7 +25,7 @@ function fixture(options={}) {
    const key=/SELECT id, '5'::bigint, '([^']+)'/.exec(sql)[1];
    current={...current,face_person_id:person,profile_photo_file_id:photo};
    saved.set(key,{actor_account_id:'5',image_sha256:crypto.createHash('sha256').update('image').digest('hex'),new_face_person_id:person,enrollment_kind:options.empty?'INITIAL':'REPLACE'});
-   if(options.writeTransportError)throw Error('timeout after commit');return [];
+   if(options.writeTransportError)throw Error('timeout after commit');return [saved.get(key)];
   }
   throw Error('Unexpected SQL');
  }};
@@ -42,7 +42,13 @@ test('quality rejection retains the previous customer face and photo',async()=>{
 test('failed new person enrollment cleans only its own attempt',async()=>{const f=fixture({noFaceId:true});await assert.rejects(f.service.save(f.event()),{code:'FACE_ENROLLMENT_INCOMPLETE'});assert.deepEqual(f.deleted,['person']);assert.equal(f.current().face_person_id,'OLD');});
 test('write transport timeout after commit recovers from immutable completion receipt',async()=>{const f=fixture({writeTransportError:true});assert.equal((await f.service.save(f.event())).completed,true);assert.deepEqual(f.deleted,[]);});
 test('unknown database result retains new resources and asks for receipt verification',async()=>{const f=fixture({writeUnknown:true});await assert.rejects(f.service.save(f.event()),{code:'FACE_SAVE_RESULT_UNCERTAIN'});assert.deepEqual(f.deleted,[]);});
-test('competing update never overwrites the winner',async()=>{const f=fixture({conflict:true});await assert.rejects(f.service.save(f.event()),{code:'FACE_SAVE_RESULT_UNCERTAIN'});assert.equal(f.current().face_person_id,'OTHER');assert.deepEqual(f.deleted,[]);});
+test('competing update never overwrites the winner',async()=>{const f=fixture({conflict:true});await assert.rejects(f.service.save(f.event()),{code:'FACE_PROFILE_CHANGED'});assert.equal(f.current().face_person_id,'OTHER');assert.deepEqual(f.deleted,['photo','person']);});
 test('permission is rechecked after face processing and before any customer write',async()=>{const f=fixture({revoke:true});await assert.rejects(f.service.save(f.event()),{code:'FORBIDDEN'});assert.equal(f.current().face_person_id,'OLD');assert.deepEqual(f.deleted,['photo','person']);});
 test('unrelated lookup-only teacher has no write target',async()=>{const f=fixture({role:'teacher',forbidden:true});await assert.rejects(f.service.save(f.event()),{code:'CUSTOMER_NOT_FOUND'});assert.ok(!f.calls.some(x=>x[0]==='create'));});
 test('current photo metadata reports missing normally and returns only an opaque version',async()=>{const f=fixture({empty:true});const r=await f.service.get({customerCode:'C9'});assert.equal(r.hasProfilePhoto,false);assert.equal(r.enrolled,false);assert.match(r.faceVersion,/^[0-9a-f]{64}$/);assert.equal(r.facePersonId,undefined);assert.equal(r.photoReference,undefined);});
+
+test('a malformed database acknowledgement keeps resources until an authoritative receipt is available',async()=>{
+ const f=fixture();const original=f.d.executeSql;f.d.executeSql=async sql=>sql.includes('WITH changed AS')?null:original(sql);
+ await assert.rejects(f.service.save(f.event()),{code:'FACE_SAVE_RESULT_UNCERTAIN'});
+ assert.equal(f.current().face_person_id,'OLD');assert.deepEqual(f.deleted,[]);
+});

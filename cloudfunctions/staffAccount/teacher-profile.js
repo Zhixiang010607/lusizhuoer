@@ -43,8 +43,8 @@ function createTeacherProfiles({executeSql,sqlText,numericId,manager}) {
   async function profile(teacherId,actorId) {
     const rows=await executeSql(`SELECT public.teacher_profile_snapshot_v111(${teacherId}) AS profile,
       md5(public.teacher_profile_snapshot_v111(${teacherId})::text) AS revision,
-      (SELECT jsonb_build_object('requestId',request_id,'owned',actor_id=${actorId})
-       FROM public.teacher_profile_changes WHERE teacher_id=${teacherId} AND state IN ('PREPARED','APPLYING') LIMIT 1) AS pending`);
+      (SELECT jsonb_build_object('requestId',request_id,'actorName',(SELECT staff_name FROM public.staff_accounts op_actor WHERE op_actor.id=profile_change.actor_id),'owned',actor_id=${actorId})
+       FROM public.teacher_profile_changes profile_change WHERE teacher_id=${teacherId} AND state IN ('PREPARED','APPLYING') LIMIT 1) AS pending`);
     const row=rows[0], value=json(row?.profile);
     if(!value) fail("TEACHER_EDIT_BINDING");
     return {profile:value,revision:row.revision,pending:json(row.pending)};

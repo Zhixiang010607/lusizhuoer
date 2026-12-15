@@ -33,7 +33,7 @@ Page({
     const pending=result.pending;
     if(pending?.owned && !this._requestId) {this._requestId=pending.requestId;wx.setStorageSync(this._key,this._requestId);}
     this.setData({revision:result.revision,originalPhone:p.phone,accountReady:!!this._authUid,
-      pending:!!this._requestId,otherPending:!!pending && !pending.owned,
+      pending:!!this._requestId,otherPending:!!pending && !pending.owned,pendingActorName:String(pending?.actorName || "").trim(),
       form:{teacherName:p.teacherName,phone:p.phone}});
   },
   async load(){
@@ -44,7 +44,7 @@ Page({
       if(!this.valid(epoch)) return;
       this.applyProfile(result);
       if(!this.data.revision) return;
-      if(this.data.otherPending) this.setData({message:"其他账号正在修改资料，请稍后再进入",error:true});
+      if(this.data.otherPending) this.setData({message:(this.data.pendingActorName || "其他账号")+"正在操作，请稍后再试",error:true});
       else if(this._requestId) await this.readResult(epoch);
     } catch(error){if(this.valid(epoch)) this.setData({message:error.message || "老师资料读取失败，请重试",error:true});}
     finally {if(this.valid(epoch)) this.setData({loading:false});}
@@ -59,7 +59,7 @@ Page({
   async accept(result){
     const p=result.profile;
     if ((result.completed && (!p || !result.revision)) || (p && !(String(p.teacherId)===this.data.teacherId))) {
-      this.setData({message:"暂时无法获取保存结果，再次进入时会自动更新",error:true});
+      this.setData({message:"暂时无法完成，请稍后再试",error:true});
       return;
     }
     this.clearRequest();
@@ -106,7 +106,7 @@ Page({
       ()=>callStaff("recoverTeacherProfileChange",{teacherId:this.data.teacherId,clientRequestId:requestId}), current);
     if(!current()) return;
     if(!result) {
-      this.setData({message:reason || "暂时无法获取保存结果，再次进入时会自动更新",error:true});
+      this.setData({message:reason || "暂时无法完成，请稍后再试",error:true});
       return;
     }
     await this.accept(result);

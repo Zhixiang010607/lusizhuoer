@@ -68,7 +68,7 @@ module.exports = function customerFaceService(d) {
       const fresh = await target(event);
       if (String(fresh.caller.staffId) !== String(caller.staffId)) d.fail("登录身份已变化，请重新进入客户主页。", "FORBIDDEN");
       writeAttempted = true;
-      await d.executeSql(`WITH changed AS (
+      const written = await d.executeSql(`WITH changed AS (
         UPDATE public.customers AS c SET face_person_id = ${q(personId)},
           profile_photo_file_id = ${q(photo.reference)}, updated_at = CLOCK_TIMESTAMP()
         WHERE c.id = ${q(row.id)}::bigint ${d.scope(fresh.caller, "c")}
@@ -86,9 +86,25 @@ module.exports = function customerFaceService(d) {
         ${q(row.face_person_id || row.profile_photo_file_id ? "REPLACE" : "INITIAL")},
         ${row.face_person_id ? q(row.face_person_id) : "NULL"},
         ${row.profile_photo_file_id ? q(row.profile_photo_file_id) : "NULL"},
-        ${q(personId)}, ${q(photo.reference)} FROM changed`);
-      const saved = await receipt(row, key);
-      if (!saved) d.fail("客户照片已发生变化，请重新读取后核对。", "FACE_PROFILE_CHANGED");
+        ${q(personId)}, ${q(photo.reference)} FROM changed RETURNING *`);
+      // RETURNING belongs to the atomic write. Zero rows proves this attempt wrote nothing.
+      if (!Array.isArray(written)) throw new Error("Invalid photo write response");
+      if (written.length === 0) {
+        writeAttempted = false;
+        let name = "";
+        try {
+          const operators = await d.executeSql(`SELECT op_actor.staff_name AS actor_name
+            FROM public.customer_face_enrollment_receipts r
+            JOIN public.customers c ON c.id=r.customer_id
+            JOIN public.staff_accounts op_actor ON op_actor.id=r.actor_account_id
+            WHERE c.id=${q(row.id)}::bigint AND c.customer_status='ACTIVE' ${d.scope(fresh.caller, "c")}
+              AND r.new_face_person_id=c.face_person_id AND r.new_photo_reference=c.profile_photo_file_id
+            ORDER BY r.created_at DESC LIMIT 1`);
+          name = String(operators[0]?.actor_name || "").trim();
+        } catch (_) { /* The proven conflict remains definitive if its display name cannot be read. */ }
+        d.fail(name ? `${name}刚刚更新了照片，请稍后再试` : "客户照片或所属门店已变化，请稍后再试", "FACE_PROFILE_CHANGED");
+      }
+      const saved = written[0];
       check(row, caller, saved, digest);
       return response(row, saved, saved.new_face_person_id !== personId);
     } catch (error) {

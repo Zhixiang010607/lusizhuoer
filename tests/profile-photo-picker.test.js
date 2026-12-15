@@ -408,3 +408,25 @@ test("a definite upstream photo error remains visible with its draft and permits
     assert.equal(h.p.data.message,"照片已保存");assert.equal(h.requests.length,2);
   }
 });
+
+test("a pending customer photo stops querying and editing when the customer is archived", async () => {
+ const h=editor("customer-face");await h.p.onLoad({customerCode:"fixture-customer"});await h.select();h.consent();
+ h.respond(()=>{throw Object.assign(Error("timeout"),{submissionUncertain:true})});
+ let reads=0;h.read(()=>{reads++;throw Object.assign(Error("非活跃状态，无法修改"),{code:"CUSTOMER_INACTIVE"})});
+ await h.p.save();assert.equal(reads,1);assert.equal(h.p.data.pending,true);assert.equal(h.p.data.accessBlocked,true);
+ assert.equal(h.p.data.error,true);assert.equal(h.p.data.message,"非活跃状态，无法修改");
+ assert.equal(h.p.data.captureReady,false);assert.equal(h.c.getCapture(),null);assert.equal(h.storage.size,1);
+ await h.p.save();h.p.scheduleRead();assert.equal(h.requests.length,1);assert.equal(h.p._pollTimer,null);
+ h.read(e=>({customerCode:e.customerCode,faceVersion:"v2",hasProfilePhoto:true,requestCompleted:true}));
+ await h.p.onShow();assert.equal(h.p.data.pending,false);assert.equal(h.p.data.accessBlocked,false);assert.equal(h.storage.size,0);
+});
+
+test("explicit permission rejection is not masked as a transport failure", async () => {
+ for(const code of ["CUSTOMER_NOT_FOUND","FORBIDDEN","ARCHIVED","UNAUTHENTICATED","STAFF_PROFILE_MISSING"]){
+  const h=editor("customer-face");await h.p.onLoad({customerCode:"fixture-customer"});await h.select();h.consent();
+  h.respond(()=>{throw Object.assign(Error("timeout"),{submissionUncertain:true})});let reads=0;
+  h.read(()=>{reads++;throw Object.assign(Error("permission removed"),{code})});await h.p.save();
+  assert.equal(reads,1);assert.equal(h.p.data.accessBlocked,true);assert.equal(h.p.data.profileLoaded,false);
+  assert.equal(h.p.data.pending,true);assert.equal(h.requests.length,1);
+ }
+});

@@ -45,8 +45,8 @@ function createStoreProfiles({executeSql,sqlText,numericId,manager}) {
       EXISTS(SELECT 1 FROM public.stores shop JOIN public.staff_accounts a ON a.id=shop.store_account_id
         WHERE shop.id=${storeId} AND shop.store_status='ACTIVE' AND a.account_status='ACTIVE') AS active,
       md5(public.store_profile_snapshot_v110(${storeId})::text) AS revision,
-      (SELECT jsonb_build_object('requestId',request_id,'owned',actor_id=${actorId})
-       FROM public.store_profile_changes WHERE store_id=${storeId} AND state IN ('PREPARED','APPLYING') LIMIT 1) AS pending`);
+      (SELECT jsonb_build_object('requestId',request_id,'actorName',(SELECT staff_name FROM public.staff_accounts op_actor WHERE op_actor.id=profile_change.actor_id),'owned',actor_id=${actorId})
+       FROM public.store_profile_changes profile_change WHERE store_id=${storeId} AND state IN ('PREPARED','APPLYING') LIMIT 1) AS pending`);
     const row=rows[0], value=json(row?.profile);
     if(!value) fail("STORE_EDIT_BINDING");
     return {active:row.active===true || row.active==="t" || row.active==="true" || row.active===1,profile:value,revision:row.revision,pending:json(row.pending)};

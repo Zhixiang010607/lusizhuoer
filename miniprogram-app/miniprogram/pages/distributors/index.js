@@ -29,28 +29,40 @@ Page({
   wx.setNavigationBarTitle({title:"露思卓儿"});
  },
  onShow(){
+  if(!this.sameOwner())return;
   if(this.data.pending?.owned && !this.data.saving && !this.data.loading && !this.data.needsPassword && !this._refreshAfterEdit)return this.recover();
   if(this._refreshAfterEdit){this._refreshAfterEdit=false;this.setData({profile:null,groups:[]});return this.read();}
  },
+ sameOwner(){
+  if(!this._alive || this._identityInvalid)return false;
+  const session=requireSession(this.data.view==="stores"?["distributor"]:["hq"]);
+  if(session?.uid===this.data.session.uid && session?.role===this.data.session.role)return true;
+  this._identityInvalid=true;this._epoch=Number(this._epoch||0)+1;
+  this.setData({profile:null,accounts:[],stores:[],groups:[],storeOptions:[],candidate:null,candidateId:"",revision:"",
+   name:"",contactName:"",phone:"",nameQuery:"",phoneQuery:"",password:"",passwordAgain:"",showPassword:false,pending:null,needsPassword:false,
+   loading:false,saving:false,message:"登录身份已变化，请重新进入",error:true});
+  return false;
+ },
+ onHide(){this.setData({password:"",passwordAgain:"",showPassword:false});},
  onUnload(){this._alive=false;this._epoch=Number(this._epoch||0)+1;this.setData({password:"",passwordAgain:""});},
  onPullDownRefresh(){this.read().finally(()=>wx.stopPullDownRefresh());},
  pendingKey(){return`distributor-operation:${this.data.session.uid}:${this.data.staffId||"new"}`;},
  setPending(value){if(value)wx.setStorageSync(this.pendingKey(),value);else wx.removeStorageSync(this.pendingKey());this.setData({pending:value,needsPassword:false});},
  async read(){
-  if(!this._alive||this.data.saving)return;
+  if(!this.sameOwner()||this.data.saving)return;
   if(this.data.view==="assign")this.setData({profile:null,candidate:null,candidateId:"",groups:[],storeOptions:[]});
-  const epoch=this._epoch=Number(this._epoch||0)+1;this.setData({loading:true,message:"",error:false});
+  const epoch=this._epoch=Number(this._epoch||0)+1;const current=()=>this.sameOwner()&&epoch===this._epoch;this.setData({loading:true,message:"",error:false});
   try{
    const {view,staffId}=this.data;
    if(view==="directory"){
-    const result=await callStaff("listDistributors");if(!this._alive||epoch!==this._epoch)return;
+    const result=await callStaff("listDistributors");if(!current())return;
     this.setData({accounts:(result.rows||[]).map(a=>({...a,id:clean(a.id),name:clean(a.name),contact:clean(a.contactName),phone:clean(a.phone),status:clean(a.status),storeCount:Number(a.storeCount||0)}))});
    }else if(view==="stores"){
-    const result=await callStaff("listStores");if(!this._alive||epoch!==this._epoch)return;
+    const result=await callStaff("listStores");if(!current())return;
     this.setData({stores:(result.stores||[]).map(storeRow)});
    }else if(view!=="create"){
     const results=await Promise.allSettled([callStaff("getDistributorAccount",{staffId}),callStaff("listDistributorStoreCandidates")]);
-    if(!this._alive||epoch!==this._epoch)return;
+    if(!current())return;
     for(const r of results)if(r.status==="rejected")throw r.reason;
     const account=results[0].value,profile=account.profile,stores=(results[1].value.rows||[]).map(storeRow);
     if (["edit","password","assign"].includes(view) && profile.status !== "ACTIVE") {
@@ -67,11 +79,12 @@ Page({
    }
    this.rebuild();
    if(this.data.pending?.owned)await this.recover();
-   else if(this.data.pending)this.setData({message:"其他总部正在处理此账号，请稍后再进入",error:true});
-  }catch(error){if(this._alive&&epoch===this._epoch)this.setData({message:error.message||"资料读取失败，请重试",error:true,groups:[],storeOptions:[]});}
-  finally{if(this._alive&&epoch===this._epoch)this.setData({loading:false});}
+   else if(this.data.pending)this.setData({message:(this.data.pending?.actorName || "其他总部")+"正在操作，请稍后再试",error:true});
+  }catch(error){if(current())this.setData({message:error.message||"资料读取失败，请重试",error:true,groups:[],storeOptions:[]});}
+  finally{if(current())this.setData({loading:false});}
  },
  rebuild(){
+  if(!this.sameOwner())return;
   const {view}=this.data;let rows;
   if(view==="directory"){
    rows=this.data.directoryTab==="query"&&!this.data.searched?[]:this.data.accounts;
@@ -82,7 +95,7 @@ Page({
   const ids=new Set(this.data.profile?.storeIds||[]),storeOptions=this.data.stores.filter(s=>(!s.owner||s.owner===this.data.staffId)&&!ids.has(s.id)).map(s=>({id:s.id,name:s.name}));
   this.setData({groups,storeOptions});
  },
- input(event){const key=event.currentTarget.dataset.key;if(["name","contactName","phone","password","passwordAgain","nameQuery","phoneQuery"].includes(key))this.setData({[key]:event.detail.value});},
+ input(event){if(!this.sameOwner())return;const key=event.currentTarget.dataset.key;if(["name","contactName","phone","password","passwordAgain","nameQuery","phoneQuery"].includes(key))this.setData({[key]:event.detail.value});},
  directoryTab(event){this._pages={};this.setData({directoryTab:event.currentTarget.dataset.value,searched:false});this.rebuild();},
  search(){this._pages={};this.setData({searched:true});this.rebuild();},
  changePage(event){const key=event.currentTarget.dataset.key,group=this.data.groups.find(g=>g.key===key),next=Number(event.currentTarget.dataset.page);if(group&&Number.isInteger(next)&&next>=1&&next<=group.pages){this._pages[key]=next;this.rebuild();}},
@@ -96,7 +109,7 @@ Page({
  },
  canAssign(){
   const {session,view,profile,loading,saving,pending,revision}=this.data;
-  return this._alive&&session.role==="hq"&&view==="assign"&&profile&&revision&&!loading&&!saving&&!pending;
+  return this.sameOwner()&&session.role==="hq"&&view==="assign"&&profile&&revision&&!loading&&!saving&&!pending;
  },
  confirmStore(){
   if(!this.canAssign())return;
@@ -117,9 +130,10 @@ Page({
    return this.submit("saveDistributorStores",{staffId,revision,storeIds:profile.storeIds.filter(v=>v!==id)});
   }finally{this._confirmingRemoval=false;}
  },
- openAccount(event){const id=event.currentTarget.dataset.id;if(this.data.session.role==="hq"&&id){this._refreshAfterEdit=true;wx.navigateTo({url:`/pages/distributors/index?view=detail&staffId=${encodeURIComponent(id)}`});}},
- openStore(event){const id=event.currentTarget.dataset.id;if(this.data.stores.some(s=>s.id===id))wx.navigateTo({url:`/pages/store-detail/index?storeRef=${encodeURIComponent(id)}`});},
+ openAccount(event){if(!this.sameOwner())return;const id=event.currentTarget.dataset.id;if(this.data.session.role==="hq"&&id){this._refreshAfterEdit=true;wx.navigateTo({url:`/pages/distributors/index?view=detail&staffId=${encodeURIComponent(id)}`});}},
+ openStore(event){if(!this.sameOwner())return;const id=event.currentTarget.dataset.id;if(this.data.stores.some(s=>s.id===id))wx.navigateTo({url:`/pages/store-detail/index?storeRef=${encodeURIComponent(id)}`});},
  navigate(event){
+  if(!this.sameOwner())return;
   const view=event.currentTarget.dataset.view;
   if(!VIEWS.has(view)||this.data.session.role!=="hq")return;
   if (["edit","password","assign"].includes(view) && this.data.profile?.status !== "ACTIVE") return wx.showToast({title:"非活跃状态，无法修改",icon:"none"});
@@ -134,10 +148,11 @@ Page({
   if((this.data.view==="detail"&&["edit","assign"].includes(view))||view==="create")this._refreshAfterEdit=true;
   wx.navigateTo({url:`/pages/distributors/index?view=${view}&staffId=${encodeURIComponent(this.data.staffId)}`});
  },
- overview(){if(this.data.session.role==="hq"&&this.data.staffId)wx.navigateTo({url:`/pages/distributors/overview?distributorId=${encodeURIComponent(this.data.staffId)}`});},
+ overview(){if(!this.sameOwner())return;if(this.data.session.role==="hq"&&this.data.staffId)wx.navigateTo({url:`/pages/distributors/overview?distributorId=${encodeURIComponent(this.data.staffId)}`});},
  back(){wx.navigateBack();},togglePassword(){this.setData({showPassword:!this.data.showPassword});},
  confirm(content){return new Promise(resolve=>wx.showModal({title:"请确认",content,success:r=>resolve(r.confirm),fail:()=>resolve(false)}));},
  async save(){
+  if(!this.sameOwner())return;
   if(this.data.loading||this.data.saving)return;
   if(this.data.pending){
    if(this.data.view==="create" && this.data.needsPassword && this.data.pending.owned){
@@ -166,17 +181,18 @@ Page({
   return this.submit(action,fields);
  },
  async status(){
+  if(!this.sameOwner())return;
   if(this.data.saving||this.data.pending||!this.data.profile)return;
   const status=this.data.profile.status==="ACTIVE"?"ARCHIVED":"ACTIVE";
   if(!await this.confirm(status==="ARCHIVED"?"将同时封存该品牌商、名下全部门店及所有子账号，均无法登录。所属客户也将封存，手机号、余次和历史工单保留。确认封存？":"只激活品牌商，门店、子账号及客户仍保持封存。确认激活？"))return;
   return this.submit("setDistributorStatus",{staffId:this.data.staffId,revision:this.data.revision,status});
  },
  currentOperation(id){
-  return this._alive && this.data.pending?.owned && this.data.pending.requestId===id &&
+  return this.sameOwner() && this.data.pending?.owned && this.data.pending.requestId===id &&
    this.data.session.role==="hq" && requireSession(["hq"])?.uid===this.data.session.uid;
  },
  async submit(action,fields){
-  if(!this._alive||this.data.saving||this.data.pending||this.data.loading||this.data.session.role!=="hq"||
+  if(!this.sameOwner()||this.data.saving||this.data.pending||this.data.loading||this.data.session.role!=="hq"||
      requireSession(["hq"])?.uid!==this.data.session.uid)return;
   const clientRequestId=(action==="setDistributorStatus"&&fields.status==="ARCHIVED"?"archiveTree_":"dealer_")+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,12);
   this.setPending({requestId:clientRequestId,owned:true});this.setData({saving:true,message:"",error:false});
@@ -187,7 +203,7 @@ Page({
    else await this.readResult(clientRequestId);
   }catch(error){
    if(this.currentOperation(clientRequestId))await this.readResult(clientRequestId,"",error);
-  }finally{if(this._alive)this.setData({saving:false,password:"",passwordAgain:""});}
+  }finally{if(this.sameOwner())this.setData({saving:false,password:"",passwordAgain:""});}
  },
  async readResult(clientRequestId,initialPassword="",error){
   const current=()=>this.currentOperation(clientRequestId);
@@ -205,7 +221,7 @@ Page({
   },current);
   if(!current())return;
   if(!result || (this.data.staffId && result.staffId && String(result.staffId)!==this.data.staffId)){
-   this.setData({message:passwordPending?"暂时无法确认密码是否修改，请尝试登录":"暂时无法获取保存结果，再次进入时会自动更新",error:true});return;
+   this.setData({message:passwordPending?"暂时无法确认密码是否修改，请尝试登录":"暂时无法完成，请稍后再试",error:true});return;
   }
   await this.result(result);
   if((result.failed||result.notFound)&&error?.code&&!error.submissionUncertain&&!/核对/.test(error.message)){
@@ -216,10 +232,10 @@ Page({
   if(this.data.saving||!this.data.pending?.owned||!this.data.pending.requestId)return;
   this.setData({saving:true,message:"",error:false});
   try{await this.readResult(this.data.pending.requestId,initialPassword);}
-  finally{if(this._alive)this.setData({saving:false,password:"",passwordAgain:""});}
+  finally{if(this.sameOwner())this.setData({saving:false,password:"",passwordAgain:""});}
  },
  async result(result){
-  if(!this._alive)return;
+  if(!this.sameOwner())return;
   if(result.completed){
    if((this.data.view==="create"&&!result.staffId) ||
       (this.data.view!=="create" && (!result.profile || !result.revision ||
@@ -231,13 +247,13 @@ Page({
      this.setData({message:"门店名单暂时无法读取，再次进入时会自动更新",error:true});return;
     }
     this._pages={};this.setData({chooserVisible:false});
-    wx.nextTick(()=>{if(this._alive)this.setData({chooserVisible:true});});
+    wx.nextTick(()=>{if(this.sameOwner())this.setData({chooserVisible:true});});
    }
    this.setPending(null);if(result.profile)this.setData({profile:result.profile,revision:result.revision,staffId:result.staffId||this.data.staffId,candidateId:"",candidate:null});
    if(this.data.view==="create"){wx.redirectTo({url:`/pages/distributors/index?view=detail&staffId=${encodeURIComponent(result.staffId)}`});return;}
    if(this.data.view==="edit")this.setData({name:result.profile.name,contactName:result.profile.contactName,phone:result.profile.phone});
    this.rebuild();this.setData({message:"已保存",error:false});
   }else if(result.failed||result.notFound){this.setPending(null);this.setData({message:result.failed?"保存失败，资料未更新":"暂未查到本次保存记录，请返回查看",error:true});}
-  else this.setData({needsPassword:!!result.needsPassword,message:result.needsPassword?"请重新填写初始密码，继续创建账号":"暂时无法获取保存结果，再次进入时会自动更新",error:true});
+  else this.setData({needsPassword:!!result.needsPassword,message:result.needsPassword?"请重新填写初始密码，继续创建账号":"暂时无法完成，请稍后再试",error:true});
  }
 });
