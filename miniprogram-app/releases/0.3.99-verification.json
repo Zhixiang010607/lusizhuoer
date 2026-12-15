@@ -1,0 +1,133 @@
+{
+  "freshProjectDirectory": true,
+  "firstAttempt": {
+    "compileError": "teacher-create imported store-create WXSS from a separate subpackage",
+    "cliTimeout": true,
+    "transferStarted": false
+  },
+  "sharedStylesMovedToMainPackage": true,
+  "version": "0.3.99",
+  "sourceCommit": "0548dfdbfe7a190c69ab0dceec419ccb030e77f5",
+  "runtimeFilesChanged": [
+    "miniprogram/pages/customer-face/index.wxml",
+    "miniprogram/pages/store-create/index.wxss",
+    "miniprogram/pages/store-edit/index.wxss",
+    "miniprogram/pages/store-subaccount-edit/index.wxss",
+    "miniprogram/pages/store-subaccounts/index.wxss",
+    "miniprogram/pages/teacher-create/index.wxss",
+    "miniprogram/pages/teacher-edit/index.wxss",
+    "miniprogram/styles/account-form.wxss"
+  ],
+  "trackedClientFilesVerified": 306,
+  "officialFinalSuccess": true,
+  "exitCode": 0,
+  "backendSuccess": true,
+  "completedAtSydney": "2026-12-16T02:36:17.042000+11:00",
+  "officialReceipt": "WeChat DevTools CLI",
+  "cliSuccessLineReceived": true,
+  "backendEvents": [
+    {
+      "timestamp": "2026-12-15T23:32:50.608+08:00",
+      "event": "progressStart"
+    },
+    {
+      "timestamp": "2026-12-15T23:36:17.042+08:00",
+      "event": "progressSuccess"
+    },
+    {
+      "timestamp": "2026-12-15T23:36:17.042+08:00",
+      "event": "reportNewRemoteDebug"
+    }
+  ],
+  "mainPackageBytes": 1831547,
+  "totalPackageBytes": 3930591,
+  "subpackageCount": 42,
+  "stagedFilesVerified": 332,
+  "postUploadBytesEqual": true,
+  "tests": {
+    "passed": 1173,
+    "failed": 0,
+    "skipped": 0,
+    "hqEditorStates": [
+      "add",
+      "replace",
+      "archived",
+      "loadError"
+    ],
+    "isolatedStoreChecks": 27,
+    "storeSubaccountChecks": 216,
+    "statisticsChecks": 251,
+    "brandPortalChecks": [
+      289,
+      290
+    ],
+    "brandBusinessChecks": [
+      623,
+      623
+    ],
+    "productionWrites": 0,
+    "hqEditorSimulation": "WeChat DevTools with isolated data and simulated album selection",
+    "cleanBuildHomeLoaded": true,
+    "wxssCrossPackageImports": 0
+  },
+  "unchangedFromPrevious": [
+    "attendance",
+    "customer-create",
+    "verification",
+    "camera-capture",
+    "verification-camera-capture",
+    "services"
+  ],
+  "physicalDeviceTested": false,
+  "experienceVersionConfirmed": false,
+  "reviewSubmitted": false,
+  "formalRelease": false,
+  "cloudFunctionsDeployed": false,
+  "sqlExecuted": false,
+  "webPublished": false,
+  "subpackageBytes": {
+    "/packages/report-font/": 764275,
+    "/pages/attendance-tracking/": 25266,
+    "/pages/attendance/": 46896,
+    "/pages/customer-create/": 9773,
+    "/pages/customer-detail/": 66562,
+    "/pages/customer-face/": 10298,
+    "/pages/customers/": 23294,
+    "/pages/daily-report-tracking/": 21994,
+    "/pages/daily-report/": 17973,
+    "/pages/distributors/": 79597,
+    "/pages/hq-directory/": 31345,
+    "/pages/hq-sms-settings/": 7087,
+    "/pages/inactive-customers/": 31219,
+    "/pages/low-balance-customers/": 33592,
+    "/pages/order-detail/": 89218,
+    "/pages/product-create/": 6301,
+    "/pages/product-detail/": 40012,
+    "/pages/product-management/": 7152,
+    "/pages/product-purchase-detail/": 9361,
+    "/pages/product-purchase/": 16046,
+    "/pages/project-intro/": 213131,
+    "/pages/rating-analysis/": 43233,
+    "/pages/recharge/": 29405,
+    "/pages/records/": 28950,
+    "/pages/retail-product-create/": 5647,
+    "/pages/retail-product-management/": 9991,
+    "/pages/reviews/": 33949,
+    "/pages/store-create/": 6346,
+    "/pages/store-detail/": 34315,
+    "/pages/store-edit/": 17872,
+    "/pages/store-subaccount-edit/": 17433,
+    "/pages/store-subaccounts/": 23655,
+    "/pages/teacher-customer-query/": 13950,
+    "/pages/teacher-customers/": 11831,
+    "/pages/teacher-detail/": 92500,
+    "/pages/teacher-edit/": 16649,
+    "/pages/teacher-face/": 11582,
+    "/pages/team-dashboard/": 27181,
+    "/pages/team-operations/": 10998,
+    "/pages/training-materials/": 36748,
+    "/pages/verification/": 55044,
+    "/pages/work-calendar/": 21373
+  },
+  "stagingManifestSHA256": "97108338d9683df5b9fc3bca26ec37f8a205dcf8f137a8ec26015b3f6878a161"
+}
