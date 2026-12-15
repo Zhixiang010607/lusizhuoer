@@ -1,0 +1,65 @@
+{
+  "sourceCommit": "1b1abb87cb0d006d390f82865a2d34f53d73f495",
+  "cloud": [
+    {
+      "name": "staffAccount",
+      "version": "v116",
+      "status": "Active",
+      "configurationUnchanged": true,
+      "healthOK": true,
+      "zipSha256": "754d3071fa60d59d6a497d2b0a662df294fc7d033305c1e46d3e5f9229edde5d",
+      "downloadedMatchingFiles": 14
+    },
+    {
+      "name": "faceRecognition",
+      "version": "v157",
+      "status": "Active",
+      "configurationUnchanged": true,
+      "healthOK": true,
+      "zipSha256": "04ed1f8a09078ca4bb38836eaf70145e59fef9e920f92e2d21b05fcf0c7881bb",
+      "downloadedMatchingFiles": 10
+    }
+  ],
+  "sqlExecuted": false,
+  "webPublished": false,
+  "tests": {
+    "nodeTests": 1158,
+    "failures": 0,
+    "skipped": 0,
+    "isolatedStoreProfiles": 27,
+    "isolatedStoreChildren": 216,
+    "isolatedBusinessStatistics": 251,
+    "isolatedBusinessChecksByRegistry": [
+      574,
+      574
+    ],
+    "scopeTests": [
+      {
+        "checks": 289,
+        "legacyRegistry": false,
+        "largeReadRows": 10000,
+        "parallelLargeReads": 8,
+        "largeReadElapsedMs": 820,
+        "productionWrites": 0,
+        "scope": "assigned stores only, empty never global"
+      },
+      {
+        "checks": 290,
+        "legacyRegistry": true,
+        "largeReadRows": 10000,
+        "parallelLargeReads": 8,
+        "largeReadElapsedMs": 797,
+        "productionWrites": 0,
+        "scope": "assigned stores only, empty never global"
+      }
+    ],
+    "concurrentCustomerEdits": 8,
+    "concurrentCustomerEditWinners": 1,
+    "concurrentRefundAndRedemptionWritersPerBurst": 32,
+    "notes": "Synthetic data only. Archived during correction, notes, care plan and message writes. Compared historical orders, balances, ownership and scoped totals before and after rename. No live device actions.",
+    "layoutViewports": 10,
+    "wechatSimulatorWithFixtures": true,
+    "physicalDeviceTested": false,
+    "isolatedBusinessRunsPerRegistry": 3
+  }
+}
