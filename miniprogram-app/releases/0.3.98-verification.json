@@ -1,0 +1,70 @@
+{
+  "version": "0.3.98",
+  "sourceCommit": "65e552f9ae0dae1e7d095cc83bed7efc291914b0",
+  "runtimeFilesChanged": [
+    "miniprogram/components/profile-photo-picker/index.js",
+    "miniprogram/components/profile-photo-picker/index.json",
+    "miniprogram/components/profile-photo-picker/index.wxml",
+    "miniprogram/components/profile-photo-picker/index.wxss",
+    "miniprogram/pages/customer-face/index.js",
+    "miniprogram/pages/customer-face/index.json",
+    "miniprogram/pages/customer-face/index.wxml",
+    "miniprogram/pages/customer-face/index.wxss",
+    "miniprogram/pages/teacher-detail/index.js",
+    "miniprogram/pages/teacher-detail/index.json",
+    "miniprogram/pages/teacher-detail/index.wxml",
+    "miniprogram/pages/teacher-face/index.js",
+    "miniprogram/pages/teacher-face/index.json",
+    "miniprogram/pages/teacher-face/index.wxml"
+  ],
+  "trackedClientFilesVerified": 305,
+  "officialFinalSuccess": true,
+  "exitCode": 0,
+  "backendSuccess": true,
+  "completedAtSydney": "2026-12-16T02:17:16.978000+11:00",
+  "officialReceipt": "WeChat DevTools uploadFile backend",
+  "cliSuccessLineReceived": false,
+  "backendEvents": [
+    {
+      "timestamp": "2026-12-15T23:10:53.429+08:00",
+      "event": "progressStart"
+    },
+    {
+      "timestamp": "2026-12-15T23:17:16.978+08:00",
+      "event": "progressSuccess"
+    },
+    {
+      "timestamp": "2026-12-15T23:17:16.978+08:00",
+      "event": "reportNewRemoteDebug"
+    }
+  ],
+  "mainPackageBytes": null,
+  "totalPackageBytes": null,
+  "subpackageCount": 42,
+  "stagedFilesVerified": 331,
+  "postUploadBytesEqual": true,
+  "tests": {
+    "passed": 1170,
+    "failed": 0,
+    "skipped": 0,
+    "isolatedProfileEditors": 3,
+    "simulatedLayoutChecks": 80
+  },
+  "unchangedFromPrevious": [
+    "attendance",
+    "customer-create",
+    "verification",
+    "camera-capture",
+    "verification-camera-capture",
+    "services"
+  ],
+  "physicalDeviceTested": false,
+  "experienceVersionConfirmed": false,
+  "reviewSubmitted": false,
+  "formalRelease": false,
+  "cloudFunctionsDeployed": false,
+  "sqlExecuted": false,
+  "webPublished": false,
+  "cliError": "Timeout (code 10)",
+  "cliPackageReceiptGenerated": false
+}
