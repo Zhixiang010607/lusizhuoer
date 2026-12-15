@@ -1,4 +1,4 @@
-@import "../store-create/index.wxss";
+@import "../../styles/account-form.wxss";
 .field.invalid input { border-color: #a15a4c; }
 .field > text.validation-error { color: #8b3f35; font-size: 24rpx; font-weight: 400; line-height: 1.5; overflow-wrap: anywhere; }
 .password-control { position: relative; min-width: 0; }

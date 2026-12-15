@@ -1,4 +1,4 @@
-@import "../store-create/index.wxss";
+@import "../../styles/account-form.wxss";
 .page, .panel, .edit-heading, .edit-fields, .field, .edit-actions, .edit-actions button { box-sizing: border-box; }
 .edit-heading { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; margin: 8rpx 6rpx 20rpx; }
 .edit-heading > text { min-width: 0; font-size: 34rpx; font-weight: 800; white-space: nowrap; }
