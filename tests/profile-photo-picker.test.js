@@ -118,15 +118,19 @@ test("locked or unmounted profile pickers cannot accept delayed album results", 
 });
 
 function editor(page) {
-  let definition, response, beforeConfirm;
+  let definition, response, beforeConfirm, readResponse;
   const storage = new Map(), requests = [], previous = {};
   const api = {
     callFace: async (action, event) => {
-      if (action === "getCustomerFaceProfile") return { customerCode: event.customerCode, faceVersion: "v1", hasProfilePhoto: true };
+      if (action === "getCustomerFaceProfile") return readResponse ? readResponse(event) : { customerCode: event.customerCode, faceVersion: "v1", hasProfilePhoto: true };
       requests.push({ action, ...event });
       return response ? response(event) : { completed: true, customerCode: event.customerCode };
     },
-    callTeacherCreate: async event => { requests.push(event); return { attendanceFaceEnrolled: true }; }
+    callTeacherCreate: async event => {
+      if (event.action === "getTeacherFaceProfile") return readResponse ? readResponse(event) : { teacherId: event.teacherId, enrolled: true };
+      requests.push(event);
+      return response ? response(event) : { attendanceFaceEnrolled: true, teacherId: event.teacherId };
+    }
   };
   vm.runInNewContext(read("pages/" + page + "/index.js"), {
     Page: d => { definition = d; }, getCurrentPages: () => [previous, {}],
@@ -134,12 +138,14 @@ function editor(page) {
       removeStorageSync: key => storage.delete(key),
       showModal(opts) { beforeConfirm?.(); opts.success({ confirm: true }); } },
     require(name) {
+      if (name.endsWith("/save-result")) return require("../miniprogram-app/miniprogram/services/save-result");
       if (name.endsWith("/session")) return { requireSession: roles => roles.includes("hq") ? { uid: "fixture" } : null };
+      if (name.endsWith("/query-tools")) return { displayDateTimeAny: () => "" };
       if (name.endsWith("/api")) return api;
       return {};
     }
   });
-  const p = { ...definition, data: { ...definition.data }, setData, loadFaceProfile: async () => {}, showFaceResultToast() {} };
+  const p = { ...definition, data: { ...definition.data }, setData, showFaceResultToast() {} };
   const { c, calls } = picker();
   const customer = page === "customer-face";
   p.selectComponent = id => {
@@ -158,7 +164,7 @@ function editor(page) {
       await task;
     },
     consent() { p[customer ? "consentChanged" : "faceConsentChange"]({ detail: { value: ["consent"] } }); },
-    respond(fn) { response = fn; }, beforeConfirm(fn) { beforeConfirm = fn; }
+    read(fn) { readResponse = fn; }, respond(fn) { response = fn; }, beforeConfirm(fn) { beforeConfirm = fn; }
   };
 }
 
@@ -214,19 +220,47 @@ test("liveness rejection leaves original customer photo in place and permits a d
   assert.equal(h.previous._photoNeedsRefresh, true);
 });
 
-test("an uncertain customer save retries the same request without storing photo bytes", async () => {
+test("customer save reads a delayed receipt without a second tap or a second photo write", async () => {
   const h = editor("customer-face");
   await h.p.onLoad({ customerCode: "fixture-customer" });
   await h.select();
   h.consent();
   h.respond(() => { throw Object.assign(new Error("timeout"), { submissionUncertain: true }); });
+  const lookups=[];
+  h.read(event => {
+    lookups.push(event);
+    return { customerCode: event.customerCode, faceVersion: "v2", hasProfilePhoto: true, requestCompleted: lookups.length === 2 };
+  });
+  await h.p.save();
+  assert.equal(h.requests.length, 1);
+  assert.equal(lookups.length, 2);
+  for (const request of lookups) {
+    assert.equal(request.clientRequestId, h.requests[0].clientRequestId);
+    assert.equal(request.imageBase64, undefined);
+  }
+  assert.equal(h.p.data.pending, false);
+  assert.equal(h.p.data.message, "照片已保存");
+  assert.equal(h.previous._photoNeedsRefresh, true);
+  assert.equal(h.storage.size, 0);
+});
+
+test("offline customer photo save preserves only the receipt ID and resumes on return", async () => {
+  const h = editor("customer-face");
+  await h.p.onLoad({ customerCode: "fixture-customer" });
+  await h.select();
+  h.consent();
+  h.respond(() => { throw Object.assign(new Error("timeout"), { submissionUncertain: true }); });
+  h.read(() => { throw new Error("offline"); });
   await h.p.save();
   assert.equal(h.p.data.pending, true);
   assert.deepEqual([...h.storage.values()], [h.requests[0].clientRequestId]);
-  h.respond(null);
   await h.p.save();
-  assert.deepEqual(h.requests[0], h.requests[1]);
-  assert.equal(h.storage.size, 0);
+  assert.equal(h.requests.length, 1);
+  h.read(e => ({ customerCode:e.customerCode, faceVersion:"v2", requestCompleted:true, hasProfilePhoto:true }));
+  await h.p.onShow();
+  assert.equal(h.p.data.pending,false);
+  assert.equal(h.p.data.error,false);
+  assert.equal(h.storage.size,0);
 });
 
 test("HQ teacher photo update is limited to an active teacher and never submits an attendance record", async () => {
@@ -253,4 +287,86 @@ test("HQ teacher photo update is limited to an active teacher and never submits 
   assert.equal(h.requests[0].imageBase64, "data:image/jpeg;base64,YWxidW0=");
   assert.equal(h.p.data.faceConsent, false);
   assert.equal(h.c.getCapture(), null);
+});
+
+test("HQ teacher photo uses only the matching receipt after a lost response", async () => {
+  const h = editor("teacher-detail");
+  h.p.setData({ teacherId: "8", profile: { name: "示例老师" } });
+  await h.select();
+  h.consent();
+  const reads=[];
+  h.respond(() => { throw Object.assign(new Error("timeout"), { submissionUncertain: true }); });
+  h.read(event => {
+    reads.push(event);
+    return { teacherId: reads.length === 1 ? "9" : "8", enrolled: true, requestCompleted: true };
+  });
+  await Promise.all([h.p.replaceAttendanceFace(), h.p.replaceAttendanceFace()]);
+  assert.equal(h.requests.length, 1);
+  assert.equal(reads.length, 2);
+  assert.equal(h.storage.size, 0);
+  for (const event of reads) {
+    assert.equal(event.teacherId, "8");
+    assert.equal(event.clientRequestId, h.requests[0].clientRequestId);
+    assert.equal(event.imageBase64, undefined);
+  }
+  assert.equal(h.p.data.faceProfile.teacherId, "8");
+  assert.equal(h.p.data.message, "照片已保存");
+  assert.equal(h.p.data.faceConsent, false);
+  assert.equal(h.c.getCapture(), null);
+});
+
+test("HQ rejected teacher photo reports failure and a new photo receives a fresh request ID", async () => {
+  const h = editor("teacher-detail");
+  h.p.setData({ teacherId: "8", profile: { name: "示例老师" } });
+  await h.select();
+  h.consent();
+  h.respond(() => { throw Object.assign(new Error("照片检测未通过"), { code: "LIVENESS_FAILED" }); });
+  await h.p.replaceAttendanceFace();
+  assert.equal(h.storage.size, 0);
+  assert.equal(h.p.data.message,"照片检测未通过");
+  assert.equal(h.p.data.error,true);
+  await h.select();
+  await h.p.replaceAttendanceFace();
+  assert.equal(h.requests.length,1);
+  h.respond(null);
+  h.consent();
+  await h.p.replaceAttendanceFace();
+  assert.notEqual(h.requests[0].clientRequestId,h.requests[1].clientRequestId);
+  assert.equal(h.p.data.error,false);
+});
+
+test("a customer archived while selecting a photo cannot submit again or see a false success", async () => {
+  const h = editor("customer-face");
+  await h.p.onLoad({ customerCode: "fixture-customer" });
+  await h.select();
+  h.consent();
+  h.respond(() => { throw Object.assign(new Error("非活跃状态，无法修改"), { code: "CUSTOMER_INACTIVE" }); });
+  await h.p.save();
+  assert.equal(h.p.data.message, "非活跃状态，无法修改");
+  assert.equal(h.p.data.error, true);
+  assert.equal(h.p.data.profileLoaded, false);
+  assert.equal(h.storage.size, 0);
+  assert.equal(h.c.getCapture(), null);
+  await h.p.save();
+  assert.equal(h.requests.length, 1);
+});
+
+test("concurrent photo change reloads the current version and discards the stale draft", async () => {
+  const h = editor("customer-face");
+  await h.p.onLoad({ customerCode: "fixture-customer" });
+  await h.select();
+  h.consent();
+  h.respond(() => { throw Object.assign(new Error("changed"), { code: "FACE_PROFILE_CHANGED" }); });
+  h.read(e => ({ customerCode:e.customerCode, faceVersion:"v2", hasProfilePhoto:true }));
+  await h.p.save();
+  assert.equal(h.p.data.error, true);
+  assert.equal(h.storage.size, 0);
+  assert.equal(h.c.getCapture(), null);
+  assert.equal(h.p.data.consent, false);
+  assert.equal(h.requests.length, 1);
+  await h.select();
+  h.consent();
+  h.respond(null);
+  await h.p.save();
+  assert.equal(h.requests[1].expectedFaceVersion, "v2");
 });

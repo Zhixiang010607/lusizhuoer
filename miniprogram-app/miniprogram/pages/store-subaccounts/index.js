@@ -1,3 +1,4 @@
+const { readSaveResult } = require("../../services/save-result");
 const {callStaff}=require('../../services/api');
 const {requireSession}=require('../../services/session');
 const validPassword=p=>p.length>=8&&p.length<=32&&/^[A-Za-z0-9]/.test(p)&&[/[A-Z]/,/[a-z]/,/\d/,/[^A-Za-z\d]/].filter(r=>r.test(p)).length>=3;
@@ -77,6 +78,9 @@ Page({
  },
  refreshLists() {
   if (this.data.statusPending) return this.recover();
+  if (this.data.pending && !this.data.needsPassword) return this.recover().then(() => {
+   if (this.data.pending || this.data.error) return this.load();
+  });
   return this.load();
  },
  onShow() {
@@ -99,15 +103,24 @@ Page({
   this.setData({password:'',confirmation:'',passwordVisible:false});
   if(r.completed){this.clearRequest();this.setData({creating:false,message:successMessage,error:false});await this.load();}
   else if(r.failed||r.notFound){this.clearRequest();this.setData({message:'本次操作未完成，请检查后重新操作',error:true});}
-  else this.setData({pending:true,needsPassword:!!r.needsPassword,message:r.message||'结果尚待确认，请核对原操作结果',error:true});
+  else this.setData({pending:true,needsPassword:!!r.needsPassword,message:r.needsPassword?'请重新填写初始密码，继续建立子账号':'暂时无法获取保存结果，再次进入时会自动更新',error:true});
  },
- async submit(){if(!this.data.allowed||this.data.readOnly||this.data.busy||this.data.loading||this.data.pending||!this.data.allowed)return;const name=this.data.name.trim(),phone=this.data.phone.trim(),password=this.data.password;
+ async submit(){
+  if(this.data.pending && this.data.needsPassword) return this.recover();
+  if(!this.data.allowed||this.data.readOnly||this.data.busy||this.data.loading||this.data.pending||!this.active())return;const name=this.data.name.trim(),phone=this.data.phone.trim(),password=this.data.password;
   if(!name||name.length>64||!/^1[3-9]\d{9}$/.test(phone)){this.setData({message:'请填写姓名和11位中国大陆手机号',error:true});return;}
   if(!validPassword(password)){this.setData({message:'初始密码须为8–32位、字母或数字开头，并包含至少三类字符',error:true});return;}
   if(password!==this.data.confirmation){this.setData({message:'两次输入的密码不一致',error:true});return;}
   const epoch=++this._opEpoch;this.setData({busy:true,message:'正在建立子账号…',error:false});
-  try{const id=this.beginRequest();this.setData({password:'',confirmation:'',passwordVisible:false});const r=await callStaff('createStoreSubaccount',{storeId:this.data.storeId,name,phone,initialPassword:password,clientRequestId:id});if(this.active()&&epoch===this._opEpoch)await this.accepted(r);}
-  catch(e){if(this.active()&&epoch===this._opEpoch)this.setData({message:e.message||'建立结果尚待核对',error:true});}
+  try{const id=this.beginRequest();this.setData({password:'',confirmation:'',passwordVisible:false});const r=await callStaff('createStoreSubaccount',{storeId:this.data.storeId,name,phone,initialPassword:password,clientRequestId:id});if(!this.active()||epoch!==this._opEpoch)return;
+   if(r?.completed||r?.failed||r?.needsPassword)await this.accepted(r);
+   else await this.readCreateResult(epoch);
+  }
+  catch(e){
+   if(!this.active()||epoch!==this._opEpoch)return;
+   if(this._requestId)await this.readCreateResult(epoch);
+   else this.setData({message:'子账号建立失败，请重试',error:true});
+  }
   finally{if(this.active()&&epoch===this._opEpoch)this.setData({busy:false});}
  },
  async setStatus(e) {
@@ -141,7 +154,7 @@ Page({
     result = {pendingResult: true};
    }
    if (!this.active() || epoch !== this._opEpoch) return;
-   if (result.pendingResult) {
+   if (!result?.completed && !result?.failed) {
     await this.readStatusResult(epoch, '子账号已' + label, true);
    } else {
     await this.accepted(result, '子账号已' + label);
@@ -155,17 +168,32 @@ Page({
  async readStatusResult(epoch, successMessage, immediate = false) {
   // Only reconcile the original operation. Never submit a second status change.
   const request = {storeId: this.data.storeId, clientRequestId: this._requestId};
-  const result = await callStaff('recoverStoreSubaccountOperation', request).catch(() => null);
+  const result = await readSaveResult(async () => {
+   const r = await callStaff('recoverStoreSubaccountOperation', request);
+   return immediate && r?.notFound ? null : r;
+  }, () => this.active() && epoch === this._opEpoch && this._requestId === request.clientRequestId);
   if (!this.active() || epoch !== this._opEpoch) return;
   // After a transport interruption the first lookup may precede request creation.
   if (result?.completed || result?.failed || (result?.notFound && !immediate)) {
    await this.accepted(result, successMessage);
   } else {
-   this.setData({message: '暂未取得处理结果，请稍后刷新名单', error: true});
+   this.setData({message: '暂时无法获取保存结果，再次进入时会自动更新', error: true});
   }
   if (!result?.completed) await this.load();
  },
- async recover(){if(!this.data.allowed||this.data.readOnly||this.data.busy||!this._requestId||!this.data.allowed||!this.active())return;
+ async readCreateResult(epoch, initialPassword) {
+  const clientRequestId = this._requestId;
+  const current = () => this.active() && !this.data.readOnly && epoch === this._opEpoch && this._requestId === clientRequestId;
+  let first = true;
+  const result = await readSaveResult(() => {
+   const payload = {storeId:this.data.storeId,clientRequestId};
+   if (first && initialPassword) payload.initialPassword = initialPassword;
+   first = false;
+   return callStaff('recoverStoreSubaccountOperation',payload);
+  }, current);
+  if (current()) await this.accepted(result || {pendingResult:true});
+ },
+ async recover(){if(!this.data.allowed||this.data.readOnly||this.data.busy||!this._requestId||!this.active())return;
   if (this.data.statusPending) {
    const epoch = ++this._opEpoch;
    this.setData({busy: true, message: '', error: false});
@@ -174,8 +202,10 @@ Page({
    return;
   }
   let password='';if(this.data.needsPassword){password=this.data.password;if(!validPassword(password)||password!==this.data.confirmation){this.setData({message:'请重新填写符合规则且两次一致的初始密码',error:true});return;}}
-  const epoch=++this._opEpoch;this.setData({busy:true,message:'正在核对原操作…',error:false});try{this.setData({password:'',confirmation:'',passwordVisible:false});const r=await callStaff('recoverStoreSubaccountOperation',{storeId:this.data.storeId,clientRequestId:this._requestId,...(password?{initialPassword:password}:{})});if(this.active()&&epoch===this._opEpoch)await this.accepted(r);}
-  catch(e){if(this.active()&&epoch===this._opEpoch)this.setData({message:e.message||'暂时无法核对，请稍后重试',error:true});}finally{if(this.active()&&epoch===this._opEpoch)this.setData({busy:false});}
+  const epoch=++this._opEpoch;
+  this.setData({busy:true,password:'',confirmation:'',passwordVisible:false,message:'正在保存…',error:false});
+  try { await this.readCreateResult(epoch,password); }
+  finally { if(this.active()&&epoch===this._opEpoch)this.setData({busy:false}); }
  },
  inputPage(e) {
   if (this.data.busy || this.data.loading) return;

@@ -29,11 +29,12 @@ assert.match(source, /async function recoverTeacherCreation[\s\S]*readCompletedT
   "an uncertain client result must be recoverable before another create attempt");
 assert.match(source, /description !== `teacher-create:\$\{clientRequestId\}`/,
   "recovery may delete only an Auth user proven to belong to the same request");
-assert.match(miniCreate, /retryRecovery\(\)[\s\S]*recoverPending\(pending\)/,
+assert.match(miniCreate, /onShow\(\)[\s\S]*recoverPending\(pending\)/,
   "a transient recovery failure must be retryable without clearing the pending request");
 assert.match(miniCreate, /setTimeout\(\(\) => this\.recoverPending[\s\S]*1500\)/,
   "the client retries reconciliation once instead of unlocking by elapsed time");
-assert.match(miniCreateWxml, /wx:if="\{\{locked\}\}"[\s\S]*重新核对上一笔/);
+assert.doesNotMatch(miniCreateWxml, /retryRecovery|重新核对上一笔/);
+assert.match(miniCreate, /if \(uncertain\) await this\.recoverPending/);
 assert.doesNotMatch(miniCreateWxml, /camera-capture/);
 assert.match(miniCreate, /action: "createTeacherAccount"/);
 assert.doesNotMatch(source, /\boperationId\b|\bworker\b|\bpoll(?:ing)?\b|setInterval\s*\(|setTimeout\s*\(/i,

@@ -3,7 +3,7 @@ const test=require("node:test"),assert=require("node:assert/strict"),fs=require(
 const root=path.join(__dirname,".."),source=fs.readFileSync(path.join(root,"miniprogram-app/miniprogram/pages/store-edit/index.js"),"utf8");
 function fixture(){let definition,session={uid:"qa-hq",role:"hq"},respond=async()=>read(),confirm=true;const calls=[],storage=new Map(),previous={};
  function read(){return{ok:true,revision:"a".repeat(32),pending:null,profile:{storeId:"10",authUid:"qa-store",storeName:"示例门店",province:"广东省",city:"广州市",district:"天河区",addressDetail:"示例地址",contactName:"联系人",contactPhone:"13900000002"}};}
- vm.runInNewContext(source,{Page:d=>definition=d,Date,Math,getCurrentPages:()=>[previous,{}],wx:{getStorageSync:k=>storage.get(k),setStorageSync:(k,v)=>storage.set(k,v),removeStorageSync:k=>storage.delete(k),showModal:o=>o.success({confirm}),navigateBack(){}},require(n){return n.endsWith("/api")?{callStaff:async(action,payload)=>{calls.push({action,...payload});return respond(action,payload);}}:{requireSession:roles=>roles.includes(session.role)?session:null};}});
+ vm.runInNewContext(source,{Page:d=>definition=d,Date,Math,getCurrentPages:()=>[previous,{}],wx:{getStorageSync:k=>storage.get(k),setStorageSync:(k,v)=>storage.set(k,v),removeStorageSync:k=>storage.delete(k),showModal:o=>o.success({confirm}),navigateBack(){}},require(n){if(n.endsWith("/save-result"))return require("../miniprogram-app/miniprogram/services/save-result");return n.endsWith("/api")?{callStaff:async(action,payload)=>{calls.push({action,...payload});return respond(action,payload);}}:{requireSession:roles=>roles.includes(session.role)?session:null};}});
  const p={...definition,data:structuredClone(definition.data),setData(patch){for(const [key,value]of Object.entries(patch)){const parts=key.split('.');if(parts.length===2)this.data[parts[0]][parts[1]]=value;else this.data[key]=value;}}};
  return{p,calls,storage,previous,read,respond:f=>respond=f,session:s=>session=s,confirm:v=>confirm=v};
 }
@@ -24,7 +24,7 @@ test("a confirmed phone save preserves scoped request, trusts readback and refre
 test("a lost reply locks further saves; recovery never resubmits form fields",async()=>{
  const h=fixture();await h.p.onLoad({storeId:'10'});h.respond(async()=>{throw Error('synthetic timeout');});await h.p.save();assert.equal(h.p.data.pending,true);assert.equal(h.storage.size,1);
  const count=h.calls.length;await h.p.save();assert.equal(h.calls.length,count);
- h.respond(async(action,payload)=>{assert.equal(action,'recoverStoreProfileChange');assert.equal(payload.contactPhone,undefined);return{...h.read(),completed:true};});await h.p.recover();assert.equal(h.p.data.pending,false);assert.equal(h.storage.size,0);
+ h.respond(async(action,payload)=>{assert.equal(action,'recoverStoreProfileChange');assert.equal(payload.contactPhone,undefined);return{...h.read(),completed:true};});await h.p.onShow();assert.equal(h.p.data.pending,false);assert.equal(h.storage.size,0);
 });
 test("another headquarters pending save disables editing without adopting its request",async()=>{
  const h=fixture();h.respond(async()=>({...h.read(),pending:{requestId:'other_hq_request',owned:false}}));await h.p.onLoad({storeId:'10'});assert.equal(h.p.data.otherPending,true);await h.p.save();assert.equal(h.calls.length,1);assert.equal(h.storage.size,0);
@@ -46,4 +46,29 @@ test("store password reset uses the existing HQ API and never persists the passw
 });
 test("store password confirmation errors do not call Auth and hiding clears both secret inputs",async()=>{
  const h=fixture();await h.p.onLoad({storeId:'10'});h.p.data.newPassword='Aa1!fixture';h.p.data.passwordConfirmation='Different1!';await h.p.savePassword();assert.equal(h.calls.length,1);h.p.onHide();assert.equal(h.p.data.newPassword,'');assert.equal(h.p.data.passwordConfirmation,'');
+});
+
+test("Store save resolves an uncertain response automatically with no duplicate writes", async () => {
+  const h = fixture();
+  await h.p.onLoad({storeId:"10"});
+  let reads = 0;
+  h.respond(async action => {
+    if (action === "saveStoreProfile") throw Object.assign(new Error("timeout"), { submissionUncertain: true });
+    if (++reads === 1) return { notFound: true };
+    return { ...h.read(), completed: true };
+  });
+  await Promise.all([h.p.save(), h.p.save(), h.p.onShow()]);
+  const [save, ...lookups] = h.calls.slice(1);
+  assert.equal(save.action, "saveStoreProfile");
+  assert.ok(save.clientRequestId);
+  assert.equal(lookups.length, 2);
+  for (const request of lookups) {
+    assert.equal(request.action, "recoverStoreProfileChange");
+    assert.equal(request.clientRequestId, save.clientRequestId);
+    assert.deepEqual(Object.keys(request).sort(), ["action","clientRequestId", ...Object.keys({storeId:"10"})].sort());
+  }
+  assert.equal(h.p.data.pending, false);
+  assert.equal(h.p.data.error, false);
+  assert.equal(h.storage.size, 0);
+  assert.equal(h.previous._needsProfileRefresh, true);
 });

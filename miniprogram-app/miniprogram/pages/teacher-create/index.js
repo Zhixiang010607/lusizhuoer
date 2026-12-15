@@ -32,39 +32,49 @@ function completed(result) {
 Page({
   data: { form: { name: "", phone: "", password: "" }, passwordVisible: false, validationField: "", submitting: false, locked: false, recoveryBusy: false, recoveryCode: "", message: "", error: false, consent: false, captureReady: false },
   onLoad() {
-    if (!requireSession(["hq"])) return;
+    const session = requireSession(["hq"]);
+    if (!session) return;
+    this._owner = session.uid;
+    this._pendingKey = PENDING_KEY + ":" + session.uid;
+    // Older clients stored a single pending operation on the device.
+    if (!wx.getStorageSync(this._pendingKey) && wx.getStorageSync(PENDING_KEY)?.requestId) this._pendingKey = PENDING_KEY;
     wx.setNavigationBarTitle({ title: "露思卓儿" });
-    const pending = wx.getStorageSync(PENDING_KEY);
+    const pending = wx.getStorageSync(this._pendingKey);
     if (pending && pending.requestId) {
-      this.setData({ locked: true, message: "正在核对并清理上一笔未完成的老师创建…", error: false });
+      this.setData({ locked: true, message: "正在读取账号…", error: false });
       this.recoverPending(pending);
     }
   },
-  onUnload() { if (this._recoveryTimer) clearTimeout(this._recoveryTimer); },
+  onUnload() { this._unloaded = true; if (this._recoveryTimer) clearTimeout(this._recoveryTimer); },
   async recoverPending(pending) {
-    if (this.data.recoveryBusy || !pending?.requestId) return;
-    this.setData({ locked: true, recoveryBusy: true, recoveryCode: "", message: "正在核对上一笔创建结果并清理未完成残留…", error: false });
+    if (this.data.recoveryBusy || !pending?.requestId || this._unloaded || requireSession(["hq"])?.uid !== this._owner) return;
+    this.setData({ locked: true, recoveryBusy: true, recoveryCode: "", message: "正在读取账号…", error: false });
     try {
       const result = await callTeacherCreate({ action: pending.kind === "account" ? "recoverTeacherAccountCreation" : "recoverTeacherCreation", clientRequestId: pending.requestId, phone: pending.phone || "" });
-      wx.removeStorageSync(PENDING_KEY);
+      if (this._unloaded || requireSession(["hq"])?.uid !== this._owner || wx.getStorageSync(this._pendingKey)?.requestId !== pending.requestId) return;
+      if (!(completed(result) || (result?.completed === false && result.cleaned === true))) throw new Error();
+      wx.removeStorageSync(this._pendingKey);
+      this._pendingKey = PENDING_KEY + ":" + this._owner;
       if (result.completed === true) {
         this.setData({ locked: false, recoveryBusy: false, recoveryCode: "", message: "上一笔老师创建已经完成，正在返回老师管理。", error: false });
         return wx.redirectTo({ url: "/pages/hq-directory/index?type=teacher" });
       }
-      this.setData({ locked: false, recoveryBusy: false, recoveryCode: "", message: "上一笔创建已核对，现在可以重新填写。", error: false });
+      this.setData({ locked: false, recoveryBusy: false, recoveryCode: "", message: "老师账号未创建，请重新提交。", error: true });
     } catch (error) {
+      if (this._unloaded || requireSession(["hq"])?.uid !== this._owner) return;
       const code = text(error.code) || "RECOVERY_REQUEST_FAILED";
-      this.setData({ locked: true, recoveryBusy: false, recoveryCode: code, message: error.message || "上一笔创建结果仍无法确认，请重新核对。", error: true });
+      this.setData({ locked: true, recoveryBusy: false, recoveryCode: code, message: "暂时无法获取创建结果，再次进入时会自动更新", error: true });
       if (!this._automaticRecoveryRetried) {
         this._automaticRecoveryRetried = true;
-        this._recoveryTimer = setTimeout(() => this.recoverPending(wx.getStorageSync(PENDING_KEY)), 1500);
+        this._recoveryTimer = setTimeout(() => this.recoverPending(wx.getStorageSync(this._pendingKey)), 1500);
       }
     }
   },
-  retryRecovery() {
+  onShow() {
+    if (!this.data.locked || this.data.submitting) return;
     if (this.data.recoveryBusy) return;
-    const pending = wx.getStorageSync(PENDING_KEY);
-    if (!pending?.requestId) return this.setData({ locked: false, recoveryCode: "", message: "没有待核对的创建请求，现在可以重新填写。", error: false });
+    const pending = wx.getStorageSync(this._pendingKey);
+    if (!pending?.requestId) return this.setData({ locked: false, recoveryCode: "", message: "请重新填写。", error: false });
     this.recoverPending(pending);
   },
   input(event) {
@@ -86,7 +96,7 @@ Page({
   },
   back() { if (!this.data.submitting) wx.navigateBack(); },
   async submit() {
-    if (this.data.submitting || this.data.locked) return;
+    if (this.data.submitting || this.data.locked || this._unloaded || !this._pendingKey || requireSession(["hq"])?.uid !== this._owner) return;
     const staffName = text(this.data.form.name);
     const phone = String(this.data.form.phone || "").replace(/\D/g, "");
     const initialPassword = String(this.data.form.password || "");
@@ -100,20 +110,25 @@ Page({
       return;
     }
     const clientRequestId = requestId();
-    wx.setStorageSync(PENDING_KEY, { kind: "account", requestId: clientRequestId, phone, createdAt: Date.now() });
+    try { wx.setStorageSync(this._pendingKey, { kind: "account", requestId: clientRequestId, phone }); }
+    catch (_) { return this.setData({ error: true, message: "未能保存操作编号，未提交" }); }
+    const current = () => !this._unloaded && requireSession(["hq"])?.uid === this._owner && wx.getStorageSync(this._pendingKey)?.requestId === clientRequestId;
     this.setData({ submitting: true, passwordVisible: false, validationField: "", recoveryCode: "", message: "正在创建登录账号和老师主档…", error: false });
     try {
       const result = await callTeacherCreate({ action: "createTeacherAccount", staffName, phone, initialPassword, clientRequestId });
-      if (!completed(result)) throw new Error("服务端未返回完整的账号与老师主档激活证明，不能显示创建成功。");
-      wx.removeStorageSync(PENDING_KEY);
+      if (!current()) return;
+      if (!completed(result)) throw Object.assign(new Error(), { submissionUncertain: true });
+      wx.removeStorageSync(this._pendingKey);
       this.setData({ message: "老师账号已创建，老师可登录后自行录入人脸。", error: false });
       wx.redirectTo({ url: "/pages/hq-directory/index?type=teacher" });
     } catch (error) {
+      if (!current()) return;
       const signature = `${error.code || ""} ${error.message || ""}`.toUpperCase();
       const uncertain = error.submissionUncertain === true || error.transportUncertain === true
         || signature.includes("CLIENT_REQUEST_TIMEOUT") || signature.includes("CLEANUP_INCOMPLETE") || signature.includes("RESULT_UNCERTAIN");
-      if (!uncertain) wx.removeStorageSync(PENDING_KEY);
-      this.setData({ locked: uncertain, recoveryCode: uncertain ? text(error.code) || "CREATE_RESULT_UNCERTAIN" : "", message: uncertain ? "创建结果暂时无法确认，系统会在下次进入时核对；确认前不会重复创建。" : error.message || "老师创建失败", error: true });
-    } finally { this.setData({ submitting: false }); }
+      if (!uncertain) wx.removeStorageSync(this._pendingKey);
+      this.setData({ locked: uncertain, recoveryCode: uncertain ? text(error.code) || "CREATE_RESULT_UNCERTAIN" : "", message: uncertain ? "正在读取账号…" : error.message || "老师创建失败", error: !uncertain });
+      if (uncertain) await this.recoverPending(wx.getStorageSync(this._pendingKey));
+    } finally { if (!this._unloaded) this.setData({ submitting: false }); }
   }
 });

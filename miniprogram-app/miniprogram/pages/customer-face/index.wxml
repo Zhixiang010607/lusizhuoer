@@ -8,12 +8,11 @@
         locked="{{busy || loading || pending}}" bind:choosing="choosing"></profile-photo-picker>
       <view wx:if="{{busy}}" class="photo-mask"></view>
     </view>
-    <checkbox-group wx:if="{{captureReady}}" bindchange="consentChanged"><label class="consent"><checkbox value="consent" checked="{{consent}}" disabled="{{busy || loading || picking}}" color="#a98243" /><text>已核对照片为客户本人，并取得客户明确授权，采集和保存照片及人脸信息用于核销验证。</text></label></checkbox-group>
-    <view class="face-actions">
-      <button wx:if="{{captureReady}}" class="primary" bindtap="save" loading="{{busy}}" disabled="{{busy || loading || picking || !consent}}">{{pending ? '重试保存' : '保存照片'}}</button>
-      <button wx:if="{{pending || error}}" class="secondary" bindtap="load" disabled="{{busy || loading || picking}}" loading="{{loading}}">重新核对</button>
-      <button wx:if="{{pending && !busy}}" class="secondary" bindtap="restart" disabled="{{busy || loading}}">重新选图</button>
+    <checkbox-group wx:if="{{captureReady}}" bindchange="consentChanged"><label class="consent"><checkbox value="consent" checked="{{consent}}" disabled="{{busy || pending || loading || picking}}" color="#a98243" /><text>照片为客户本人，已取得客户明确授权，采集和保存照片及人脸信息用于核销验证。</text></label></checkbox-group>
+    <view wx:if="{{captureReady}}" class="face-actions">
+      <button class="primary" bindtap="save" loading="{{busy || (pending && loading)}}" disabled="{{busy || pending || loading || picking || !consent}}">保存照片</button>
     </view>
+    <button wx:if="{{error && !profileLoaded && !pending}}" class="secondary" bindtap="load" disabled="{{loading}}">重新读取</button>
     <view wx:if="{{message}}" class="message {{error ? 'error' : 'success'}}">{{message}}</view>
   </view>
 </view>

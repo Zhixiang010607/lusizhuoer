@@ -1,4 +1,5 @@
 const { callStaff, callTeacherCreate } = require("../../services/api");
+const { readSaveResult } = require("../../services/save-result");
 const { requireSession } = require("../../services/session");
 const { displayDateTimeAny } = require("../../services/query-tools");
 const rechargeIntent = require("../../services/teacher-experience-recharge");
@@ -50,11 +51,11 @@ function summaryRows(rows, totals) {
 }
 function validPassword(value) { const password = String(value || ""); const groups = [/[A-Z]/, /[a-z]/, /\d/, /[^A-Za-z\d]/].filter((rule) => rule.test(password)).length; return password.length >= 8 && password.length <= 32 && /^[A-Za-z0-9]/.test(password) && groups >= 3; }
 function confirm(content, confirmText) { return new Promise((resolve) => wx.showModal({ title: "请确认", content, confirmText, success: (result) => resolve(result.confirm), fail: () => resolve(false) })); }
-function faceReplacementKey(teacherId) { return `hq_teacher_attendance_face_replacement:${text(teacherId)}`; }
+function faceReplacementKey(teacherId) { return `hq_teacher_attendance_face_replacement:${requireSession(["hq"])?.uid}:${text(teacherId)}`; }
 function faceReplacementRequestId(teacherId) {
   const key = faceReplacementKey(teacherId);
   const pending = wx.getStorageSync(key);
-  if (pending && text(pending.clientRequestId)) return text(pending.clientRequestId);
+  if (pending && text(pending.clientRequestId)) return "";
   const clientRequestId = `face-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
   wx.setStorageSync(key, { clientRequestId, teacherId: text(teacherId), createdAt: Date.now() });
   const saved = wx.getStorageSync(key);
@@ -212,7 +213,7 @@ Page({
     ...monthNavigationState(shanghaiMonth()), employmentStartDate: "",
     weekdays: ["一", "二", "三", "四", "五", "六", "日"], calendarDays: [], selectedWorkDate: "", selectedWorkDay: null,
     workLoading: false, workLoadedMonth: "", serverToday: "", facePicking: false, faceCaptureReady: false, faceConsent: false,
-    faceProfile: null, faceProfileError: "", faceProfileLoading: false,
+    faceProfile: null, faceProfileError: "", faceProfileLoading: false, facePending: false,
     faceResultToast: "", faceResultToastError: false
   },
   async onLoad(options) {
@@ -268,16 +269,36 @@ Page({
     const name = text(staff.staff_name, staff.teacher_name) || "老师";
     return { name, initials: Array.from(name)[0] || "师", phone: text(staff.phone) || "未填写", archived: archived(staff), authUid: text(staff.auth_uid) };
   },
-  async loadFaceProfile() {
-    if (this.data.teamScope || !this.data.teacherId || !requireSession(["hq"])) return;
+  async loadFaceProfile(afterSave = false) {
+    if (this.data.teamScope || !this.data.teacherId || !requireSession(["hq"]) || (this.data.mutating === "face" && afterSave !== true)) return;
     const epoch = this._faceViewEpoch = (this._faceViewEpoch || 0) + 1, teacherId = this.data.teacherId;
+    const key = faceReplacementKey(teacherId);
+    const live = () => !this._unloaded && epoch === this._faceViewEpoch && teacherId === this.data.teacherId &&
+      !this.data.teamScope && requireSession(["hq"]) && key === faceReplacementKey(teacherId);
     this.setData({ faceProfileLoading: true, faceProfileError: "", faceProfile: null });
     try {
-      const value = await callTeacherCreate({ action: "getTeacherFaceProfile", teacherId });
-      if (!this._unloaded && epoch === this._faceViewEpoch && teacherId === this.data.teacherId && requireSession(["hq"])) {
-        this.setData({ faceProfile: { ...value, updatedText: displayDateTimeAny(value.updatedAt, "") } });
+      const clientRequestId = text(wx.getStorageSync(key)?.clientRequestId);
+      this.setData({ facePending: !!clientRequestId });
+      const read = async () => {
+        const value = await callTeacherCreate({ action: "getTeacherFaceProfile", teacherId, clientRequestId });
+        if (text(value?.teacherId) !== text(teacherId) || typeof value.enrolled !== "boolean") throw new Error("人脸档案读取失败");
+        return value;
+      };
+      const value = clientRequestId ? await readSaveResult(read, live, r => r.requestCompleted === true) : await read();
+      if (!live()) return;
+      if (!value) {
+        this.setData({ message: "暂时无法获取保存结果，再次进入时会自动更新", error: true });
+        return;
       }
-    } catch (e) { if (!this._unloaded && epoch === this._faceViewEpoch) this.setData({ faceProfileError: e.message || "人脸档案读取失败" }); }
+      if (clientRequestId) {
+        if (wx.getStorageSync(key)?.clientRequestId !== clientRequestId) return;
+        wx.removeStorageSync(key);
+        this.selectComponent("#attendance-face-capture")?.reset();
+        this.setData({ facePending: false, faceCaptureReady: false, faceConsent: false,
+          message: value.requestCompleted ? "照片已保存" : "暂未查到本次保存记录，已刷新档案", error: !value.requestCompleted });
+      }
+      this.setData({ faceProfile: { ...value, updatedText: displayDateTimeAny(value.updatedAt, "") } });
+    } catch (e) { if (live()) this.setData({ faceProfileError: e.message || "人脸档案读取失败" }); }
     finally { if (!this._unloaded && epoch === this._faceViewEpoch) this.setData({ faceProfileLoading: false }); }
   },
   facePhotoError() { this.setData({ faceProfile: null, faceProfileError: "照片链接已失效，请重新读取。" }); },
@@ -457,29 +478,39 @@ Page({
     }, error ? 4200 : 2800);
   },
   async replaceAttendanceFace() {
-    if (this.data.teamScope || !requireSession(["hq"]) || this.data.mutating || this.data.facePicking ||
+    if (this.data.teamScope || !requireSession(["hq"]) || this.data.mutating || this.data.facePicking || this.data.facePending ||
         this.data.profile.archived || !this.data.faceConsent || !this.data.faceCaptureReady) return;
     const teacherId = text(this.data.teacherId);
+    const key = faceReplacementKey(teacherId);
     const capture = this.selectComponent("#attendance-face-capture")?.getCapture();
     if (!capture?.imageBase64) return this.setData({ message: "请先拍摄或选择老师本人正脸照片。", error: true });
     if (!await confirm(`确认用这张照片更新“${this.data.profile.name}”的考勤人脸档案？历史打卡不会改变。`, "确认重录")) return;
     if (this._unloaded || this.data.mutating || this.data.profile.archived || !this.data.faceConsent ||
         this.data.teamScope || !teacherId || text(this.data.teacherId) !== teacherId || this.data.facePicking ||
         this.selectComponent("#attendance-face-capture")?.getCapture()?.imageBase64 !== capture.imageBase64 ||
-        !requireSession(["hq"])) return;
+        !requireSession(["hq"]) || key !== faceReplacementKey(teacherId) || this.data.facePending) return;
     const epoch = bump(this, "_mutationRequestEpoch");
-    this.setData({ mutating: "face", message: "正在检查照片并替换考勤人脸…", error: false });
+    const live = () => current(this, "_mutationRequestEpoch", epoch) && text(this.data.teacherId) === teacherId &&
+      !this.data.teamScope && requireSession(["hq"]) && key === faceReplacementKey(teacherId);
+    bump(this, "_faceViewEpoch");
+    this.setData({ mutating: "face", faceProfileLoading: false, message: "正在检查照片并替换考勤人脸…", error: false });
+    let clientRequestId;
     try {
-      const clientRequestId = faceReplacementRequestId(teacherId);
+      clientRequestId = faceReplacementRequestId(teacherId);
+      if (!clientRequestId) return await this.loadFaceProfile(true);
       const result = await callTeacherCreate({
         action: "replaceTeacherAttendanceFace", teacherId,
         clientRequestId,
         consent: true, imageBase64: capture.imageBase64
       });
-      if (!current(this, "_mutationRequestEpoch", epoch)) return;
+      if (!live() || wx.getStorageSync(key)?.clientRequestId !== clientRequestId) return;
+      if (result?.attendanceFaceEnrolled !== true || (result.teacherId && text(result.teacherId) !== teacherId)) {
+        return await this.loadFaceProfile(true);
+      }
       wx.removeStorageSync(faceReplacementKey(teacherId));
       this.selectComponent("#attendance-face-capture")?.reset();
-      await this.loadFaceProfile();
+      await this.loadFaceProfile(true);
+      if (!live()) return;
       this.setData({
         faceCaptureReady: false, faceConsent: false,
         message: result.cleanupPending ? "新考勤人脸已生效；旧外部档案正在等待清理。" : "考勤人脸已重新录入，历史打卡不受影响。",
@@ -488,13 +519,13 @@ Page({
       this.showFaceResultToast("重新扫脸成功，新的考勤人脸已生效");
       if (this.data.workLoadedMonth) this.loadWorkMonth();
     } catch (error) {
-      if (current(this, "_mutationRequestEpoch", epoch)) {
-        this.showFaceResultToast(error.message || "重新扫脸失败，原人脸档案未改变", true);
-        this.setData({
-        message: `${error.message || "考勤人脸替换失败，原档案保持不变"}。再次提交会沿用同一请求编号核对结果，不会重复建档。`,
-        error: true
-        });
-      }
+      if (!live()) return;
+      if (clientRequestId && (error.submissionUncertain || error.transportUncertain ||
+          !error.code || /UNCERTAIN|TIMEOUT|BUSINESS_REQUEST_FAILED/.test(error.code))) return await this.loadFaceProfile(true);
+      if (clientRequestId && wx.getStorageSync(key)?.clientRequestId === clientRequestId) wx.removeStorageSync(key);
+      const message = error.message || "照片保存失败";
+      this.showFaceResultToast(message, true);
+      this.setData({ message, error: true });
     } finally {
       if (current(this, "_mutationRequestEpoch", epoch)) this.setData({ mutating: "" });
     }

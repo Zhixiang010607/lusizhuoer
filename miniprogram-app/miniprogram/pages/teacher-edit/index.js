@@ -1,3 +1,4 @@
+const { readSaveResult } = require("../../services/save-result");
 const { callStaff } = require("../../services/api");
 const { requireSession } = require("../../services/session");
 const LIMITS = {teacherName:64,phone:11};
@@ -15,6 +16,7 @@ Page({
     this.setData({teacherId,pending:!!this._requestId});
     await this.load();
   },
+  onShow(){if(this.data.pending) return this.recover();},
   onHide(){this.setData({newPassword:"",passwordConfirmation:"",passwordVisible:false});},
   onUnload(){this._unloaded=true;this._epoch++;this.setData({newPassword:"",passwordConfirmation:"",passwordVisible:false});},
   valid(epoch){const s=requireSession(["hq"]);return !this._unloaded && epoch===this._epoch && s && s.uid===this._uid;},
@@ -41,7 +43,9 @@ Page({
       const result=await callStaff("getTeacherEditableProfile",{teacherId:this.data.teacherId});
       if(!this.valid(epoch)) return;
       this.applyProfile(result);
-      if(this.data.pending || this.data.otherPending) this.setData({message:this.data.otherPending?"另一笔资料修改尚待核对，请稍后重新读取":"上次保存结果尚待确认，请核对保存结果",error:true});
+      if(!this.data.revision) return;
+      if(this.data.otherPending) this.setData({message:"其他账号正在修改资料，请稍后再进入",error:true});
+      else if(this._requestId) await this.readResult(epoch);
     } catch(error){if(this.valid(epoch)) this.setData({message:error.message || "老师资料读取失败，请重试",error:true});}
     finally {if(this.valid(epoch)) this.setData({loading:false});}
   },
@@ -53,13 +57,19 @@ Page({
   },
   clearRequest(){wx.removeStorageSync(this._key);this._requestId="";this.setData({pending:false});},
   async accept(result){
-    if(result.completed || result.failed || result.notFound) this.clearRequest();
-    if(result.completed || result.notFound) this.applyProfile(result);
-    if(result.completed) {
+    const p=result.profile;
+    if ((result.completed && (!p || !result.revision)) || (p && !(String(p.teacherId)===this.data.teacherId))) {
+      this.setData({message:"暂时无法获取保存结果，再次进入时会自动更新",error:true});
+      return;
+    }
+    this.clearRequest();
+    if(p && result.revision) this.applyProfile(result);
+    if(!this.data.revision) return;
+    if(result.completed === true) {
+      if(result.operationKind === "PASSWORD") this.setData({passwordEditing:false,passwordMessage:"",passwordError:false});
       const pages=getCurrentPages();const previous=pages[pages.length-2];if(previous) previous._needsProfileRefresh=true;
-      this.setData({message:"老师资料已保存。登录手机号如有变更，请使用新号码和原密码登录。",error:false});
-    } else if(result.failed || result.notFound) this.setData({message:"本次资料未保存，请检查后重新保存",error:true});
-    else this.setData({pending:true,message:result.message || "保存结果尚待确认，请稍后核对保存结果",error:true});
+      this.setData({message:"老师资料已保存",error:false});
+    } else this.setData({message:result.failed ? "保存失败，资料未更新" : "暂未查到本次保存记录，已刷新资料",error:true});
   },
   async save(){
     if(this.data.loading || this.data.busy || this.data.pending || this.data.otherPending || !this.data.revision) return;
@@ -77,16 +87,37 @@ Page({
       this._requestId=`teacher_${Date.now()}_${Math.random().toString(36).slice(2,12)}`;
       wx.setStorageSync(this._key,this._requestId);this.setData({pending:true});
       const result=await callStaff("saveTeacherProfile",{teacherId:this.data.teacherId,clientRequestId:this._requestId,revision:this.data.revision,...input,confirmPhoneChange:changed});
-      if(this.valid(epoch)) await this.accept(result);
-    } catch(error){if(this.valid(epoch)) this.setData({message:error.message || "保存结果尚待确认，请核对保存结果",error:true});}
+      if(!this.valid(epoch)) return;
+      if(result?.completed === true || result?.failed === true) await this.accept(result);
+      else await this.readResult(epoch);
+    } catch(error){
+      if(!this.valid(epoch)) return;
+      if(this.data.pending) await this.readResult(epoch, /PHONE_TAKEN|INVALID|ARCHIVED|INACTIVE|STALE/.test(error.code || "") && !error.submissionUncertain && !/核对/.test(error.message) ? error.message : "");
+      else this.setData({message:"资料保存失败，请重试",error:true});
+    }
     finally {if(this.valid(epoch)) this.setData({busy:false});}
   },
+  async readResult(epoch, reason = ""){
+    const requestId=this._requestId;
+    const current=()=>this.valid(epoch) && this._requestId===requestId && !this.data.otherPending;
+    if(!requestId || !current()) return;
+    this.setData({message:"正在保存…",error:false});
+    const result=await readSaveResult(
+      ()=>callStaff("recoverTeacherProfileChange",{teacherId:this.data.teacherId,clientRequestId:requestId}), current);
+    if(!current()) return;
+    if(!result) {
+      this.setData({message:reason || "暂时无法获取保存结果，再次进入时会自动更新",error:true});
+      return;
+    }
+    await this.accept(result);
+    if(reason && (result.failed || result.notFound)) this.setData({message:reason,error:true});
+  },
   async recover(){
-    if(this.data.loading || this.data.busy || !this._requestId) return;
-    const epoch=++this._epoch;this.setData({busy:true,message:"正在核对保存结果…",error:false});
-    try {const result=await callStaff("recoverTeacherProfileChange",{teacherId:this.data.teacherId,clientRequestId:this._requestId});if(this.valid(epoch)) await this.accept(result);}
-    catch(error){if(this.valid(epoch)) this.setData({message:error.message || "暂时无法确认，请稍后重新核对",error:true});}
-    finally{if(this.valid(epoch)) this.setData({busy:false});}
+    if(this.data.loading || this.data.busy || !this._requestId || this.data.otherPending || !this.data.revision) return;
+    const epoch=++this._epoch;
+    this.setData({busy:true});
+    try { await this.readResult(epoch); }
+    finally { if(this.valid(epoch)) this.setData({busy:false}); }
   },
   editPassword(){if(!this.data.busy && !this.data.pending && !this.data.otherPending) this.setData({passwordEditing:!this.data.passwordEditing,newPassword:"",passwordConfirmation:"",passwordVisible:false,passwordMessage:"",passwordError:false});},
   inputPassword(event){if(this.data.busy) return;const key=event.currentTarget.dataset.field;if(["newPassword","passwordConfirmation"].includes(key)) this.setData({[key]:String(event.detail.value || ""),passwordMessage:"",passwordError:false});},
@@ -107,8 +138,8 @@ Page({
       this.setData({newPassword:"",passwordConfirmation:"",passwordVisible:false});
       await callStaff("resetPassword",{uid:this._authUid,newPassword:password});
       if(this.valid(epoch)) this.setData({passwordEditing:false,passwordMessage:"登录密码已修改，老师下次登录后需自行设置密码。",passwordError:false});
-    }catch(error){if(this.valid(epoch)) this.setData({newPassword:"",passwordConfirmation:"",passwordVisible:false,passwordMessage:"密码保存结果未确认，请先核对老师登录结果，再决定是否重新修改。",passwordError:true});}
+    }catch(error){if(this.valid(epoch)) this.setData({newPassword:"",passwordConfirmation:"",passwordVisible:false,passwordMessage:"未能确认密码修改结果，请尝试登录",passwordError:true});}
     finally{if(this.valid(epoch)) this.setData({busy:false});}
   },
-  back(){wx.navigateBack();}
+  back(){if(!this.data.busy) wx.navigateBack();}
 });

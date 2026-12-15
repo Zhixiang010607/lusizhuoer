@@ -58,7 +58,11 @@ test("only a confirmed assignment receipt changes the two store lists",async()=>
  await p.result({completed:true,revision:"new",profile:{...p.data.profile,storeIds:["10","20"]}});
  assert.deepEqual(ids(),["10","20"]);assert.equal(p.data.candidateId,"");assert.deepEqual(p.data.storeOptions,[]);
  await p.removeStore({currentTarget:{dataset:{id:"20"}}});assert.deepEqual(ids(),["10","20"]);
- assert.deepEqual(r.calls.at(-1).payload.storeIds,["10"]);
+ const writes=r.calls.filter(c=>c.action==="saveDistributorStores");
+ assert.equal(writes.length,2);
+ assert.deepEqual(writes.at(-1).payload.storeIds,["10"]);
+ assert.equal(r.calls.at(-1).action,"recoverDistributorOperation");
+ assert.deepEqual(r.calls.at(-1).payload,{clientRequestId:writes.at(-1).payload.clientRequestId});
  await p.result({completed:true,revision:"next",profile:{...p.data.profile,storeIds:["10"]}});
  assert.deepEqual(ids(),["10"]);assert.deepEqual(p.data.storeOptions.map(s=>s.id),["20"]);
 });
@@ -148,8 +152,7 @@ test('edit uses the original request after an uncertain save and detail reloads 
  await new Promise(r=>setImmediate(r));
  edit.page.setData({name:'新名称'});
  await edit.page.save();
- const requestId=edit.page.data.pending.requestId;
- await edit.page.save();
+ const requestId=edit.calls.find(c=>c.action==="saveDistributorProfile").payload.clientRequestId;
  assert.equal(edit.calls.filter(c=>c.action==='saveDistributorProfile').length,1);
  assert.deepEqual(edit.calls.at(-1),{action:'recoverDistributorOperation',payload:{clientRequestId:requestId}});
  assert.equal(edit.page.data.pending,null);

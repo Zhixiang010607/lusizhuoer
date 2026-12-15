@@ -1,19 +1,18 @@
 <view class="page">
   <view class="face-page-heading"><text>我的人脸档案</text><button class="secondary face-page-back" bindtap="back" disabled="{{saving}}">返回</button></view>
   <view class="panel">
-    <view class="section-heading"><text>当前档案</text><text>{{loading ? '读取中' : enrolled ? '已录入' : '未录入'}}</text></view>
+    <view class="section-heading"><text>当前档案</text><text>{{loading ? '读取中' : !profileKnown ? '暂未读取' : enrolled ? '已录入' : '未录入'}}</text></view>
     <image wx:if="{{photoUrl}}" class="profile-photo" mode="aspectFit" src="{{photoUrl}}" binderror="photoError" />
     <text wx:if="{{enrolled && updatedAt}}" class="help">更新时间：{{updatedAt}}</text>
-    <text wx:if="{{!loading && !enrolled}}" class="help prerequisite-help">请先录入人脸再打卡，登录和历史记录照常。</text>
-    <button wx:if="{{!loading && enrolled && !editing && !pending}}" class="primary" bindtap="edit">更新本人人脸</button>
-    <button wx:if="{{pending || error}}" class="secondary" bindtap="load" disabled="{{loading || saving || picking}}">{{pending ? '重新核对本次录入' : '重新读取'}}</button>
-    <button wx:if="{{pending && !loading && !error}}" class="secondary" bindtap="restartAfterReview">核对后重新选图</button>
+    <text wx:if="{{!loading && profileKnown && !enrolled}}" class="help prerequisite-help">请先录入人脸再打卡，登录和历史记录照常。</text>
+    <button wx:if="{{!loading && profileKnown && enrolled && !editing && !pending}}" class="primary" bindtap="edit">更新本人人脸</button>
+    <button wx:if="{{error && !pending && !editing && !photoUrl}}" class="secondary" bindtap="load" disabled="{{loading || saving || picking}}">重新读取</button>
   </view>
   <view wx:if="{{editing && !loading && !pending}}" class="panel">
     <view class="section-heading"><text>{{enrolled ? '更新人脸' : '首次录入'}}</text><text>仅用于本人档案</text></view>
     <profile-photo-picker id="own-face-camera" title="老师本人正脸照" locked="{{saving}}" bind:choosing="choosing" bindchange="captureChanged" />
     <checkbox-group class="consent" bindchange="consentChanged"><label><checkbox value="consent" color="#a98243" checked="{{consent}}" disabled="{{saving || picking}}" /><text>我同意采集并保存本人的照片和人脸档案，供本人及总部查看，用于老师档案和考勤管理。</text></label></checkbox-group>
-    <view class="actions"><button wx:if="{{enrolled}}" class="secondary" bindtap="cancel" disabled="{{saving || picking}}">取消</button><button class="primary {{saving || picking || !consent || !captureReady ? 'button-disabled' : ''}}" bindtap="save" loading="{{saving}}" disabled="{{saving || picking || !consent || !captureReady}}">验证照片并保存</button></view>
+    <view class="actions"><button wx:if="{{enrolled}}" class="secondary" bindtap="cancel" disabled="{{saving || picking}}">取消</button><button class="primary {{saving || picking || !consent || !captureReady ? 'button-disabled' : ''}}" bindtap="save" loading="{{saving}}" disabled="{{saving || picking || !consent || !captureReady}}">保存照片</button></view>
   </view>
   <view wx:if="{{message}}" class="message {{error ? 'error' : ''}}">{{message}}</view>
 </view>

@@ -2,7 +2,7 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 const source=fs.readFileSync(require("node:path").join(__dirname,"../miniprogram-app/miniprogram/pages/teacher-face/index.js"),"utf8");
 function fixture(){let definition,session={uid:"fixture-teacher",role:"teacher"},responder=async()=>({ok:true,enrolled:false});const calls=[],storage=new Map();
- vm.runInNewContext(source,{Page:d=>definition=d,Date,Math,wx:{getStorageSync:k=>storage.get(k),setStorageSync:(k,v)=>storage.set(k,v),removeStorageSync:k=>storage.delete(k),navigateBack(){},showModal(o){o.success({confirm:true});}},require(n){
+ vm.runInNewContext(source,{Page:d=>definition=d,Date,Math,wx:{getStorageSync:k=>storage.get(k),setStorageSync:(k,v)=>storage.set(k,v),removeStorageSync:k=>storage.delete(k),navigateBack(){},showModal(o){o.success({confirm:true});}},require(n){if(n.endsWith("/save-result"))return require("../miniprogram-app/miniprogram/services/save-result");
   if(n.endsWith("/api"))return{callTeacherCreate:async p=>{calls.push(p);return responder(p);}};
   if(n.endsWith("/session"))return{waitForStartupSession:async()=>{},requireSession:roles=>roles.includes(session.role)?session:null};
   return{displayDateTimeAny:v=>v||""};
@@ -17,10 +17,25 @@ test("late private photo is discarded after the signed-in teacher changes",async
 test("uncertain submission stays locked with only its request id persisted",async()=>{const h=fixture();await h.p.onLoad();h.p.data.consent=true;h.respond(async()=>{throw Object.assign(new Error("需要核对"),{code:"FACE_SAVE_RESULT_UNCERTAIN"});});await h.p.save();assert.equal(h.p.data.pending,true);assert.equal(h.storage.size,1);assert.equal(JSON.stringify([...h.storage]).includes("AQ=="),false);const count=h.calls.length;await h.p.save();assert.equal(h.calls.length,count);});
 test("hidden page removes its private image and rejects a late read",async()=>{const h=fixture();await h.p.onLoad();let resolve;h.respond(()=>new Promise(r=>resolve=r));const loading=h.p.load();h.p.onHide();resolve({ok:true,enrolled:true,photoUrl:"expired-on-hidden-page"});await loading;assert.equal(h.p.data.photoUrl,"");});
 
-test("a teacher may start a fresh capture only after explicitly reviewing the current authoritative profile",async()=>{
+test("reopening checks the teacher receipt automatically before showing the current profile",async()=>{
  const h=fixture();await h.p.onLoad();h.p._requestId="prior_request";h.storage.set(h.p._key,"prior_request");h.p.data.pending=true;
  h.respond(async()=>({ok:true,enrolled:true,photoUrl:"current-photo",updatedAt:"current-time",requestCompleted:false}));
- await h.p.restartAfterReview();assert.equal(h.calls.at(-1).action,"getTeacherFaceProfile");assert.equal(h.p.data.pending,false);assert.equal(h.p.data.editing,true);assert.equal(h.p.data.consent,false);assert.equal(h.storage.size,0);
+ await h.p.load();assert.equal(h.calls.at(-1).action,"getTeacherFaceProfile");assert.equal(h.p.data.pending,false);assert.equal(h.p.data.editing,false);assert.equal(h.p.data.consent,false);assert.equal(h.storage.size,0);
+ assert.equal(h.p.data.photoUrl,"current-photo");assert.equal(h.p.data.error,true);
+ h.p.edit();assert.equal(h.p.data.editing,true);
+});
+
+test("a teacher save with a late receipt reads the original ID and never resends a photo",async()=>{
+ const h=fixture();await h.p.onLoad();h.p.data.consent=true;
+ let key,reads=0;
+ h.respond(async input=>{
+  if(input.action==="saveOwnTeacherFace"){key=input.clientRequestId;throw Object.assign(Error("timeout"),{submissionUncertain:true});}
+  assert.equal(input.clientRequestId,key);assert.equal(input.imageBase64,undefined);
+  return {enrolled:true,photoUrl:"new",requestCompleted:++reads===2};
+ });
+ await h.p.save();
+ assert.equal(h.calls.filter(x=>x.action==="saveOwnTeacherFace").length,1);
+ assert.equal(h.p.data.photoUrl,"new");assert.equal(h.p.data.pending,false);assert.equal(h.storage.size,0);assert.equal(h.p.data.error,false);
 });
 
 test("returning from the album preserves the teacher editor and a replacement needs fresh consent", async () => {

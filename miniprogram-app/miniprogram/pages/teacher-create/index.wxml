@@ -16,7 +16,6 @@
     </view>
     <text class="field-help">密码为 8–32 位，以字母或数字开头；大写字母、小写字母、数字、特殊字符中至少包含三类。</text>
   </view>
-  <view wx:if="{{locked}}" class="panel recovery-panel"><text class="recovery-title">上一笔创建正在核对</text><text>核对完成前不会重复创建账号。</text><button class="recovery-button" bindtap="retryRecovery" loading="{{recoveryBusy}}" disabled="{{recoveryBusy}}">重新核对上一笔</button></view>
   <view class="panel rule-panel"><view><text>唯一身份</text><text>一个手机号只对应一个业务身份</text></view><view><text>人脸录入</text><text>老师登录后，在“我的基础信息”自行录入或更新人脸；未录入时须先录入再打卡。</text></view></view>
   <view wx:if="{{message && !validationField}}" class="message {{error ? 'error' : 'success'}}">{{message}}</view>
   <view class="actions"><button class="ghost" bindtap="back" disabled="{{submitting}}">返回老师管理</button><button class="primary" bindtap="submit" loading="{{submitting}}" disabled="{{submitting || locked}}">创建老师账号</button></view>

@@ -4,11 +4,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-function fixture() {
+function fixture(dropReply = false) {
   let page;
   const calls = [];
   const storage = new Map();
   const wx = {
+    setNavigationBarTitle() {}, getStorageSync: key => storage.get(key),
     setStorageSync: (key, value) => storage.set(key, value),
     removeStorageSync: (key) => storage.delete(key),
     redirectTo() {}
@@ -16,9 +17,10 @@ function fixture() {
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../miniprogram-app/miniprogram/pages/teacher-create/index.js"), "utf8"), {
     Page(value) { page = value; }, wx,
     require(id) {
-      if (id.endsWith("/session")) return {};
+      if (id.endsWith("/session")) return { requireSession: () => ({uid:"fixture-hq"}) };
       return { async callTeacherCreate(input) {
         calls.push(input);
+        if (dropReply && calls.length === 1) throw Object.assign(new Error("timeout"), { submissionUncertain: true });
         return { ok: true, completed: true, uid: "fixture-teacher", teacherId: "701", attendanceFaceEnrolled: true,
           proof: { complete: true, authStatus: "ACTIVE", accountStatus: "ACTIVE", teacherStatus: "ACTIVE", attendanceFaceStatus: "ENROLLED" } };
       } };
@@ -30,6 +32,7 @@ function fixture() {
       else page.data[key] = value;
     }
   };
+  page.onLoad();
   page.data.form = { name: "示例老师", phone: "13900000007", password: "Aa1!fixture" };
   page.data.consent = true;
   page.data.captureReady = true;
@@ -98,4 +101,15 @@ test("valid teacher passwords keep the existing three-category rule and are subm
     assert.equal(page.data.validationField, "");
     assert.equal(storage.size, 0);
   }
+});
+
+test("teacher creation checks the original request automatically without ever replaying the password", async () => {
+  const { page, calls, storage } = fixture(true);
+  await Promise.all([page.submit(), page.submit()]);
+  assert.deepEqual(calls.map(c => c.action), ["createTeacherAccount", "recoverTeacherAccountCreation"]);
+  assert.equal(calls[1].clientRequestId, calls[0].clientRequestId);
+  assert.equal(calls[1].initialPassword, undefined);
+  assert.equal(storage.size, 0);
+  assert.equal(page.data.locked, false);
+  assert.equal(page.data.error, false);
 });

@@ -37,6 +37,7 @@ function loadPage(intent, callStaff) {
   vm.runInNewContext(pageSource, {
     Page(value) { definition = value; },
     require(id) {
+      if (id === "../../services/save-result") return require("../miniprogram-app/miniprogram/services/save-result");
       if (id === "../../services/teacher-team") return { requireTeamAccess: async () => { throw new Error("HQ regression must not enter a team route"); } };
       if (id === "../../services/api") return { callStaff };
       if (id === "../../services/session") return { requireSession: () => ({ role: "hq", uid: "hq-auth-uid" }) };

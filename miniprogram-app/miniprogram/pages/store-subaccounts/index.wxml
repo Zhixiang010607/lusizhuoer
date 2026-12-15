@@ -12,9 +12,8 @@
     <view class="field"><text>初始密码</text><view class="password-input"><input value="{{password}}" password="{{!passwordVisible}}" maxlength="32" data-field="password" bindinput="input" disabled="{{busy}}" placeholder="8–32位，包含至少三类字符" /><button class="ghost" bindtap="togglePassword" disabled="{{busy}}">{{passwordVisible ? '隐藏' : '显示'}}</button></view></view>
     <view class="field"><text>确认密码</text><input value="{{confirmation}}" password="{{!passwordVisible}}" maxlength="32" data-field="confirmation" bindinput="input" disabled="{{busy}}" placeholder="再次输入初始密码" /></view>
     <view class="edit-help">以字母或数字开头，包含大写、小写、数字、特殊字符中的至少三类；首次登录后需设置密码。</view>
-    <button wx:if="{{!pending}}" class="primary password-save" bindtap="submit" loading="{{busy}}" disabled="{{busy || loading}}">建立子账号</button>
+    <button class="primary password-save" bindtap="submit" loading="{{busy}}" disabled="{{busy || loading}}">建立子账号</button>
    </view>
-   <button wx:if="{{pending && !busy}}" class="primary password-save" bindtap="recover" disabled="{{loading}}">{{statusPending ? '刷新名单' : '核对原操作结果'}}</button>
   </view>
   <view class="panel" wx:for="{{groups}}" wx:for-item="group" wx:key="status">
    <view class="sub-heading">

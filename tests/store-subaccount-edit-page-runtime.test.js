@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 function setup(role='store'){
  let definition,respond=async()=>read();const calls=[],storage=new Map(),parent={};
  const read=()=>({ok:true,revision:'a'.repeat(32),pending:null,profile:{storeId:'10',staffId:'100',authUid:'fixture-child',name:'子账号示例',phone:'13900001000',status:'ACTIVE'}});
- vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../miniprogram-app/miniprogram/pages/store-subaccount-edit/index.js'),'utf8'),{Page:p=>definition=p,Date,Math,getCurrentPages:()=>[parent,{}],wx:{getStorageSync:k=>storage.get(k),setStorageSync:(k,v)=>storage.set(k,v),removeStorageSync:k=>storage.delete(k),showModal:o=>o.success({confirm:true}),navigateBack(){}},require:n=>n.endsWith('/api')?{callStaff:async(a,p)=>{calls.push({action:a,...p});return respond(a,p);}}:{requireSession:roles=>roles.includes(role)?{uid:'fixture-manager',role}:null}});
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../miniprogram-app/miniprogram/pages/store-subaccount-edit/index.js'),'utf8'),{Page:p=>definition=p,Date,Math,getCurrentPages:()=>[parent,{}],wx:{getStorageSync:k=>storage.get(k),setStorageSync:(k,v)=>storage.set(k,v),removeStorageSync:k=>storage.delete(k),showModal:o=>o.success({confirm:true}),navigateBack(){}},require:n=>n.endsWith("/save-result")?require("../miniprogram-app/miniprogram/services/save-result"):n.endsWith('/api')?{callStaff:async(a,p)=>{calls.push({action:a,...p});return respond(a,p);}}:{requireSession:roles=>roles.includes(role)?{uid:'fixture-manager',role}:null}});
  const p={...definition,data:structuredClone(definition.data),setData(patch){for(const[k,v]of Object.entries(patch)){const parts=k.split('.');if(parts.length===2)this.data[parts[0]][parts[1]]=v;else this.data[k]=v;}}};
  return{p,read,calls,storage,parent,reply:r=>respond=r};
 }
@@ -14,7 +14,7 @@ test('child editing supplies the store and child IDs; server still decides manag
 });
 test('an occupied phone never displays success or silently repeats the save',async()=>{
  const h=setup();await h.p.onLoad({storeId:'10',staffId:'100'});h.p.data.form.phone='13900001999';h.reply(async()=>{throw Object.assign(new Error('该手机号已被占用，本次没有保存'),{code:'CHILD_EDIT_PHONE_TAKEN'});});await h.p.save();assert.equal(h.p.data.error,true);assert.match(h.p.data.message,/没有保存/);const count=h.calls.length;await h.p.save();assert.equal(h.calls.length,count);
- h.reply(async(a,p)=>{assert.equal(a,'recoverStoreSubaccountProfileChange');assert.equal(p.phone,undefined);return{...h.read(),failed:true};});await h.p.recover();assert.equal(h.storage.size,0);assert.equal(h.p.data.pending,false);assert.equal(h.p.data.error,true);
+ h.reply(async(a,p)=>{assert.equal(a,'recoverStoreSubaccountProfileChange');assert.equal(p.phone,undefined);return{...h.read(),failed:true};});await h.p.onShow();assert.equal(h.storage.size,0);assert.equal(h.p.data.pending,false);assert.equal(h.p.data.error,true);
 });
 test('password reset uses the scoped child endpoint and never persists or replays a password',async()=>{
  const h=setup();await h.p.onLoad({storeId:'10',staffId:'100'});h.p.editPassword();h.p.data.newPassword='Aa1!fixture';h.p.data.passwordConfirmation='Aa1!fixture';
@@ -35,4 +35,29 @@ test('returning after store reassignment drops brand edit fields and requires a 
  assert.equal(p.data.error,true);
  await p.save();
  assert.equal(h.calls.length,2);
+});
+
+test("StoreSubaccount save resolves an uncertain response automatically with no duplicate writes", async () => {
+  const h = setup();
+  await h.p.onLoad({storeId:"10",staffId:"100"});
+  let reads = 0;
+  h.reply(async action => {
+    if (action === "saveStoreSubaccountProfile") throw Object.assign(new Error("timeout"), { submissionUncertain: true });
+    if (++reads === 1) return { notFound: true };
+    return { ...h.read(), completed: true };
+  });
+  await Promise.all([h.p.save(), h.p.save(), h.p.onShow()]);
+  const [save, ...lookups] = h.calls.slice(1);
+  assert.equal(save.action, "saveStoreSubaccountProfile");
+  assert.ok(save.clientRequestId);
+  assert.equal(lookups.length, 2);
+  for (const request of lookups) {
+    assert.equal(request.action, "recoverStoreSubaccountProfileChange");
+    assert.equal(request.clientRequestId, save.clientRequestId);
+    assert.deepEqual(Object.keys(request).sort(), ["action","clientRequestId", ...Object.keys({storeId:"10",staffId:"100"})].sort());
+  }
+  assert.equal(h.p.data.pending, false);
+  assert.equal(h.p.data.error, false);
+  assert.equal(h.storage.size, 0);
+  assert.equal(h.parent._needsProfileRefresh, true);
 });

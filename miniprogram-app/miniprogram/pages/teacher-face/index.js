@@ -1,9 +1,10 @@
+const { readSaveResult } = require("../../services/save-result");
 const { callTeacherCreate } = require("../../services/api");
 const { requireSession, waitForStartupSession } = require("../../services/session");
 const { displayDateTimeAny } = require("../../services/query-tools");
 function pendingKey(session) { return `teacherOwnFacePending:${session.uid || session.authUid || session.id}`; }
 Page({
-  data: { loading: true, saving: false, picking: false, enrolled: false, photoUrl: "", updatedAt: "", editing: false,
+  data: { loading: true, saving: false, picking: false, profileKnown: false, enrolled: false, photoUrl: "", updatedAt: "", editing: false,
     captureReady: false, consent: false, pending: false, message: "", error: false },
   async onLoad() {
     await waitForStartupSession();
@@ -17,41 +18,43 @@ Page({
   },
   sameOwner() {
     const session = requireSession(["teacher"]);
-    if (session && session.uid === this._session?.uid) return true;
-    this.setData({ photoUrl: "", editing: false, enrolled: false });
+    if (session && pendingKey(session) === this._key) return true;
+    this.setData({ photoUrl: "", editing: false, profileKnown: false, enrolled: false });
     return false;
   },
   onHide() { this._hidden = true; this._epoch = (this._epoch || 0) + 1; this.setData({ photoUrl: "" }); },
   onShow() {
     this._hidden = false;
     // Returning from the native picker must not destroy the editor or its draft.
-    if (this._key && !this.data.saving && this.sameOwner() && (!this.data.editing || this.data.pending)) this.load();
+    if (this._key && !this.data.saving && this.sameOwner() && (!this.data.editing || this.data.pending)) return this.load();
   },
   onUnload() { this._unloaded = true; this._epoch = (this._epoch || 0) + 1; },
   async load() {
-    if (this.data.picking || !this.sameOwner()) return;
+    if (this._unloaded || this.data.picking || !this.sameOwner()) return;
     const epoch = this._epoch = (this._epoch || 0) + 1;
     this.setData({ loading: true, photoUrl: "", message: "", error: false });
     try {
-      const result = await callTeacherCreate({ action: "getTeacherFaceProfile", clientRequestId: this._requestId || "" });
+      const clientRequestId = this._requestId || "";
+      const current = () => !this._unloaded && !this._hidden && epoch === this._epoch && this.sameOwner();
+      const read = async () => {
+        const profile = await callTeacherCreate({ action: "getTeacherFaceProfile", clientRequestId });
+        if (typeof profile?.enrolled !== "boolean") throw new Error("人脸档案读取失败");
+        return profile;
+      };
+      const result = clientRequestId ? await readSaveResult(read, current, r => r.requestCompleted === true) : await read();
       if (this._unloaded || this._hidden || epoch !== this._epoch || !this.sameOwner()) return;
-      if (result.requestCompleted) { wx.removeStorageSync(this._key); this._requestId = ""; }
-      this.setData({ enrolled: result.enrolled, photoUrl: result.photoUrl || "", updatedAt: displayDateTimeAny(result.updatedAt, ""),
+      if (!result) throw new Error("暂时无法获取保存结果，再次进入时会自动更新");
+      if (clientRequestId) {
+        wx.removeStorageSync(this._key);
+        this._requestId = "";
+        this.setData({ captureReady: false, consent: false });
+      }
+      this.setData({ profileKnown: true, enrolled: result.enrolled, photoUrl: result.photoUrl || "", updatedAt: displayDateTimeAny(result.updatedAt, ""),
         pending: Boolean(this._requestId), editing: !result.enrolled && !this._requestId,
-        message: this._requestId ? "本次录入尚未确认，请重新核对；已保存的档案保持可用。" : "" });
-    } catch (error) { if (!this._unloaded && epoch === this._epoch) this.setData({ message: error.message || "人脸档案读取失败，请重试。", error: true }); }
+        message: result.requestCompleted ? "照片已保存" : clientRequestId ? "暂未查到本次保存记录，已刷新档案" : "",
+        error: Boolean(clientRequestId && !result.requestCompleted) });
+    } catch (error) { if (!this._unloaded && epoch === this._epoch) this.setData({ profileKnown: false, message: error.message || "人脸档案读取失败，请重试。", error: true }); }
     finally { if (!this._unloaded && epoch === this._epoch) this.setData({ loading: false }); }
-  },
-  async restartAfterReview() {
-    if (this.data.loading || this.data.saving || !this.data.pending || !this.sameOwner()) return;
-    await this.load();
-    if (this.data.error || !this.data.pending || !this.sameOwner()) return;
-    const confirm = await new Promise(resolve => wx.showModal({ title: "重新选择本人照片",
-      content: "请先核对上方当前档案。新照片保存成功前，原档案继续有效。",
-      confirmText: "重新选图", success: r => resolve(r.confirm), fail: () => resolve(false) }));
-    if (!confirm || !this.sameOwner()) return;
-    wx.removeStorageSync(this._key); this._requestId = "";
-    this.setData({ pending: false, editing: true, consent: false, captureReady: false, message: "", error: false });
   },
   edit() { if (!this.data.saving && !this.data.pending) this.setData({ editing: true, consent: false, captureReady: false, message: "", error: false }); },
   cancel() {
@@ -70,23 +73,33 @@ Page({
     const camera = this.selectComponent("#own-face-camera"), capture = camera?.getCapture();
     if (!capture?.imageBase64) return this.setData({ message: "请先拍摄或选择本人正脸照片。", error: true });
     const key = `self_face_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
-    this._requestId = key;
-    wx.setStorageSync(this._key, key);
+
     this.setData({ saving: true, message: "正在检测照片并保存人脸档案…", error: false });
     try {
+      wx.setStorageSync(this._key, key);
+      this._requestId = key;
       const result = await callTeacherCreate({ action: "saveOwnTeacherFace", clientRequestId: key, consent: true, imageBase64: capture.imageBase64 });
-      if (result.attendanceFaceEnrolled !== true) throw Object.assign(new Error("保存结果需要核对。"), { submissionUncertain: true });
+      if (this._unloaded || !this.sameOwner()) return;
+      if (result?.attendanceFaceEnrolled !== true) throw Object.assign(new Error(), { submissionUncertain: true });
       wx.removeStorageSync(this._key); this._requestId = "";
       if (this._unloaded || !this.sameOwner()) return;
       camera.reset();
       this.setData({ editing: false, captureReady: false, consent: false });
       if (this._hidden) return;
       await this.load();
-      this.setData({ message: "人脸档案已保存，可以返回打卡。", error: false });
+      if (!this._unloaded && !this._hidden && this.sameOwner()) this.setData({ message: "照片已保存", error: false, profileKnown: true, enrolled: true });
     } catch (error) {
-      const uncertain = error.submissionUncertain || /UNCERTAIN|TIMEOUT/.test(error.code || "");
-      if (!uncertain) { wx.removeStorageSync(this._key); this._requestId = ""; }
-      this.setData({ pending: Boolean(uncertain), message: error.message || "录入失败，请重试。", error: true });
+      if (this._unloaded || !this.sameOwner()) return;
+      const uncertain = this._requestId && (error.submissionUncertain || error.transportUncertain ||
+        /UNCERTAIN|TIMEOUT|BUSINESS_REQUEST_FAILED/.test(error.code || ""));
+      if (uncertain) {
+        this.setData({ pending: true, editing: false, message: "正在保存…", error: false });
+        if (!this._hidden) await this.load();
+      } else {
+        wx.removeStorageSync(this._key);
+        this._requestId = "";
+        this.setData({ pending: false, message: error.code ? error.message : "照片保存失败", error: true });
+      }
     } finally { if (!this._unloaded) this.setData({ saving: false }); }
   },
   back() { if (!this.data.saving) wx.navigateBack(); }
