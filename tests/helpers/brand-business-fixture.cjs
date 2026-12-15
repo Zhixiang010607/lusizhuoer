@@ -409,5 +409,43 @@ module.exports = async function run({db,pool,portal,read,brandId,otherBrandId,as
  check('removed store hidden in brand history',(await context(brand,true)).history,[]);
  check('old menu after removal',await transfer('qa-store2','removed',2,1,restoredRevision),'DENIED');
  check('sole store no destinations',(await context(ownerB)).stores,[]);
+ // Run with the same role and customer scope SQL as the photo editor. The
+ // image service and storage remain local stand-ins, and only the disposable
+ // fixture gets a photo receipt.
+ const albumCustomer = {customerCode:'QA-ALBUM-099'};
+ await query("INSERT INTO customers(id,customer_code,customer_name,created_store_id,created_by_account_id) VALUES(509801,$1,'资料照示例',1,11)",[albumCustomer.customerCode]);
+ for (const [label,api,actor] of [['HQ',hq,1],['store',main,2],['employee',child,8001],['related teacher',teacher,11],['HQ replacement',hq,1]]) {
+   const page = await api.getCustomerProfile(albumCustomer);
+   const before = await api.customerFaceService().get(albumCustomer);
+   check(label+' profile edit permission',page.permissions.canUpdatePhoto,true);
+   check(label+' photo state before save',before.hasProfilePhoto,label!=='HQ');
+   const input = {...albumCustomer,consent:true,expectedFaceVersion:before.faceVersion,clientRequestId:'profile_fixture_'+actor+(label==='HQ replacement'?'_replace':'')};
+   const saved = await editPhoto(api).save(input);
+   check(label+' photo receipt',[saved.completed,saved.replaced],[true,label!=='HQ']);
+   const after = await api.customerFaceService().get(albumCustomer);
+   check(label+' photo becomes current',after.enrolled && before.faceVersion!==after.faceVersion,true);
+   check(label+' repeat returns receipt',(await editPhoto(api).save(input)).idempotentReplay,true);
+   check(label+' recorded actor',await one('SELECT actor_account_id FROM customer_face_enrollment_receipts WHERE customer_id=509801 AND client_request_id=$1',[input.clientRequestId]),String(actor));
+ }
+ const otherCustomer={customerCode:'QA-ALBUM-OTHER'};
+ await query("INSERT INTO customers(id,customer_code,customer_name,created_store_id,created_by_account_id) VALUES(509802,$1,'门店建档示例',1,2)",[otherCustomer.customerCode]);
+ for(const [label,api,target,code] of [
+   ['other store',ownerB,albumCustomer,'CUSTOMER_NOT_FOUND'],
+   ['independent store',free,albumCustomer,'CUSTOMER_NOT_FOUND'],
+   ['unrelated teacher',teacher,otherCustomer,'CUSTOMER_NOT_FOUND'],
+   ['archived employee',roles[3][1],albumCustomer,'ARCHIVED'],
+   ['brand',brand,albumCustomer,'FORBIDDEN']
+ ]) {
+   await denied(label+' cannot enter photo editor',api.customerFaceService().get(target),{code});
+   await denied(label+' cannot save photo',editPhoto(api).save({...target,consent:true}),{code});
+ }
+ const frozen = await hq.customerFaceService().get(albumCustomer);
+ await query("UPDATE customers SET customer_status='ARCHIVED' WHERE id=509801");
+ for(const [label,api] of [['HQ',hq],['store',main],['employee',child],['teacher',teacher]]) {
+   await denied(label+' inactive photo editor',api.customerFaceService().get(albumCustomer),{code:'CUSTOMER_INACTIVE'});
+   await denied(label+' inactive photo save',editPhoto(api).save({...albumCustomer,consent:true,
+     expectedFaceVersion:frozen.faceVersion,clientRequestId:'inactive_photo_fixture'}),{code:'CUSTOMER_INACTIVE'});
+ }
+ check('no additional photo receipts',await one('SELECT count(*) FROM customer_face_enrollment_receipts WHERE customer_id IN (509801,509802)'),'5');
  console.log(JSON.stringify({unique:checks.size,productionWrites:0,checks:[...checks]}));
 };

@@ -2,7 +2,7 @@
   <view class="face-heading"><text class="title">客户照片</text><button class="secondary back" bindtap="back" disabled="{{busy}}">返回</button></view>
   <view class="card">
     <view class="card-title"><text class="face-name">{{customerName || '正在读取客户…'}}</text><text class="badge">{{hasProfilePhoto ? '替换照片' : '补录照片'}}</text></view>
-    <text class="section-note">保存后，正常核销将使用这张照片验证客户身份。</text>
+    <text class="section-note">可现场拍照或从相册选择客户正脸照。保存后，正常核销将使用这张照片验证客户身份。</text>
     <view wx:if="{{profileLoaded && (!pending || captureReady)}}" class="photo-editor">
       <profile-photo-picker id="customerFaceCamera" title="客户正脸照" bindchange="captureChanged"
         locked="{{busy || loading || pending}}" bind:choosing="choosing"></profile-photo-picker>

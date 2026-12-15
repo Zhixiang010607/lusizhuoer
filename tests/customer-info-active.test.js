@@ -25,6 +25,37 @@ function page(name, reply) {
 }
 const profile = {customerName:"示例", customerCode:"C1", birthDateLabel:"1990-01-01", storeId:"2", customerStatus:"ACTIVE"};
 const input = (field, value) => ({currentTarget:{dataset:{field}},detail:{value}});
+test("HQ opens the same camera and album editor for missing and existing customer photos", async () => {
+  const read = file => fs.readFileSync(path.join(mini, file), "utf8");
+  for (const hasProfilePhoto of [false, true]) {
+    const { instance: p, navigations } = page("customer-detail", action => {
+      if (action === "getCustomerProfile") return {
+        customer: { ...profile, hasProfilePhoto }, permissions: { canUpdatePhoto: true },
+        history: Object.fromEntries(["recharges", "refunds", "verifications", "experiences", "productPurchases"]
+          .map(type => [type, { pageSize: 10 }]))
+      };
+      return {};
+    });
+    p.onLoad({ customerCode: profile.customerCode });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(p.data.session.role, "hq");
+    assert.ok(p.data.profile, p.data.message);
+    assert.equal(p.data.profile.hasProfilePhoto, hasProfilePhoto);
+    p.updatePhoto();
+    assert.equal(navigations.length, 1);
+    assert.equal(navigations[0].url, "/pages/customer-face/index?customerCode=C1");
+  }
+  const editor = read("pages/customer-face/index.wxml");
+  assert.match(editor, /<profile-photo-picker id="customerFaceCamera"/);
+  assert.doesNotMatch(editor, /<camera-capture[ >]/);
+  const picker = read("components/profile-photo-picker/index.wxml");
+  for (const method of ["takePhoto", "chooseAlbum"]) {
+    const button = picker.match(new RegExp('<button [^>]*bindtap="' + method + '"[^>]*>'));
+    assert.ok(button);
+    assert.doesNotMatch(button[0], /wx:if|wx:elif|hidden=/);
+  }
+  assert.match(picker, /从相册选择/);
+});
 test("correction only saves changed identity fields once, preserves the lookup and existing history", async () => {
   const {instance:p, calls} = page("customer-detail", (action,args) => ({...args}));
   const history = [{id: "order"}];
