@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-16",
+  "scope": "customer profile photo save",
+  "cause": "Customer photo save referenced photo_captured_at and face_consent_at absent from production customers table. The isolated SQL fixture previously contained those nonexistent columns.",
+  "productionInspectionReadOnly": true,
+  "schemaChanged": false,
+  "sqlExecuted": false,
+  "cloudFunction": {
+    "name": "faceRecognition",
+    "version": "v158",
+    "status": "Active",
+    "configurationUnchanged": true,
+    "healthOK": true,
+    "zipSha256": "015901759b65817a6dfdd334515a8af08deb150094c2ded1ac5b56c8a27b3705",
+    "downloadedMatchingFiles": 10
+  },
+  "oldSourceFailureReproduced": {
+    "postgresError": "42703",
+    "column": "photo_captured_at"
+  },
+  "regressions": {
+    "nodePassed": 1188,
+    "nodeFailed": 0,
+    "isolatedSQLFixturesPassed": 11,
+    "photoSQLChecks": 27,
+    "qualityAndLivenessPreserved": true,
+    "normalAndExperienceRedemptionUnchanged": true,
+    "sharedBackendIndexDiffOnlyRuntimeVersion": true
+  },
+  "miniProgramUpload": "miniprogram-app/releases/0.3.101-verification.json",
+  "physicalDeviceTested": false
+}
