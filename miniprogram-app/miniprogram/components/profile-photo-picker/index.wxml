@@ -1,0 +1,18 @@
+<view class="capture-card ui-view">
+  <view class="capture-heading ui-view">
+    <text class="title ui-text">{{title}}</text>
+    <text class="state {{previewPath ? 'ready' : ''}} ui-text">{{busy ? '处理中' : previewPath ? '已选照片' : '待选照片'}}</text>
+  </view>
+  <image wx:if="{{previewPath}}" class="preview" src="{{previewPath}}" mode="aspectFit"></image>
+  <view wx:else class="placeholder ui-view">
+    <text class="placeholder-title ui-text">请使用本人正脸照片</text>
+    <text class="ui-text">光线均匀、面部无遮挡，照片中只有本人</text>
+  </view>
+  <view class="buttons ui-view">
+    <button class="capture ui-button {{(busy || locked) ? 'is-disabled' : ''}}" type="primary" bindtap="takePhoto" disabled="{{busy || locked}}"><text class="button-label ui-text">{{previewPath ? '重新拍照' : '现场拍照'}}</text></button>
+    <button class="album ui-button {{(busy || locked) ? 'is-disabled' : ''}}" bindtap="chooseAlbum" disabled="{{busy || locked}}"><text class="button-label ui-text">从相册选择</text></button>
+    <button wx:if="{{previewPath}}" class="clear ui-button {{(busy || locked) ? 'is-disabled' : ''}}" bindtap="clearPreview" disabled="{{busy || locked}}"><text class="button-label ui-text">清除</text></button>
+  </view>
+  <text wx:if="{{error}}" class="capture-message error ui-text">{{error}}</text>
+  <canvas type="2d" id="profileCanvas" class="profile-canvas" aria-hidden="true"></canvas>
+</view>

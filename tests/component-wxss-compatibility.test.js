@@ -46,7 +46,7 @@ test('every component stylesheet and recursive import uses component-compatible 
 
 test('presentation classes mirror the actual disabled and row-count bindings without replacing them', () => {
   const files = ['home', 'store-detail', 'teacher-detail', 'team-dashboard'].map(page => `pages/${page}/index.wxml`);
-  for (const component of ['camera-capture', 'verification-camera-capture', 'customer-picker', 'hq-rail', 'project-summary', 'punch-tabs', 'store-search', 'query-customer-search', 'teacher-workspace']) files.push(`components/${component}/index.wxml`);
+  for (const component of ['camera-capture', 'profile-photo-picker', 'verification-camera-capture', 'customer-picker', 'hq-rail', 'project-summary', 'punch-tabs', 'store-search', 'query-customer-search', 'teacher-workspace']) files.push(`components/${component}/index.wxml`);
   let disabled = 0, rowCounts = 0;
   for (const file of files) {
     const source = fs.readFileSync(path.join(mini, file), 'utf8');

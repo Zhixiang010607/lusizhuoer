@@ -1,1 +1,1 @@
-{ "navigationBarTitleText": "露思卓儿", "usingComponents": { "camera-capture": "/components/camera-capture/index" } }
+{ "navigationBarTitleText": "露思卓儿", "usingComponents": { "profile-photo-picker": "/components/profile-photo-picker/index" } }

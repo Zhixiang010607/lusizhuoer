@@ -7,6 +7,6 @@
     "punch-tabs": "/components/punch-tabs/index",
     "teacher-workspace": "/components/teacher-workspace/index",
     "attendance-photo": "/components/attendance-photo/index",
-    "camera-capture": "/components/camera-capture/index"
+    "profile-photo-picker": "/components/profile-photo-picker/index"
   }
 }

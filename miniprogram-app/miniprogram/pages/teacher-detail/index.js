@@ -211,7 +211,7 @@ Page({
     activeSection: "home", workMode: "attendance", workMonth: shanghaiMonth(), workMonthTitle: monthTitle(shanghaiMonth()),
     ...monthNavigationState(shanghaiMonth()), employmentStartDate: "",
     weekdays: ["一", "二", "三", "四", "五", "六", "日"], calendarDays: [], selectedWorkDate: "", selectedWorkDay: null,
-    workLoading: false, workLoadedMonth: "", serverToday: "", faceCaptureReady: false, faceConsent: false,
+    workLoading: false, workLoadedMonth: "", serverToday: "", facePicking: false, faceCaptureReady: false, faceConsent: false,
     faceProfile: null, faceProfileError: "", faceProfileLoading: false,
     faceResultToast: "", faceResultToastError: false
   },
@@ -253,6 +253,9 @@ Page({
     if (!["home", "basic", "configuration", "work"].includes(section) && section !== "personnel") return;
     if(this.data.teamScope&&!["home","work"].includes(section))return;
     if(section==="personnel"&&!this.data.teamLeader)return;
+    if (section !== "basic" && this.data.activeSection === "basic") {
+      this.setData({ facePicking: false, faceCaptureReady: false, faceConsent: false });
+    }
     this.setData({ activeSection: section, message: "", error: false });
     if (section === "work" && this.data.workLoadedMonth !== this.data.workMonth) this.loadWorkMonth();
   },
@@ -443,7 +446,8 @@ Page({
       address: text(record.formattedAddress) || `${record.latitude}, ${record.longitude}`
     });
   },
-  faceCaptureChange(event) { this.setData({ faceCaptureReady: Boolean(event.detail?.ready) }); },
+  faceChoosing(event) { this.setData({ facePicking: event.detail.busy }); },
+  faceCaptureChange(event) { this.setData({ faceCaptureReady: Boolean(event.detail?.ready), faceConsent: false }); },
   faceConsentChange(event) { this.setData({ faceConsent: (event.detail.value || []).includes("consent") }); },
   showFaceResultToast(message, error = false) {
     if (this._faceResultToastTimer) clearTimeout(this._faceResultToastTimer);
@@ -453,21 +457,27 @@ Page({
     }, error ? 4200 : 2800);
   },
   async replaceAttendanceFace() {
-    if (this.data.mutating || this.data.profile.archived || !this.data.faceConsent || !this.data.faceCaptureReady) return;
+    if (this.data.teamScope || !requireSession(["hq"]) || this.data.mutating || this.data.facePicking ||
+        this.data.profile.archived || !this.data.faceConsent || !this.data.faceCaptureReady) return;
+    const teacherId = text(this.data.teacherId);
     const capture = this.selectComponent("#attendance-face-capture")?.getCapture();
-    if (!capture?.imageBase64) return this.setData({ message: "请先现场拍摄老师正面照片。", error: true });
-    if (!await confirm(`确认用本次现场照片覆盖“${this.data.profile.name}”原有的考勤人脸档案？历史打卡不会改变。`, "确认重录")) return;
+    if (!capture?.imageBase64) return this.setData({ message: "请先拍摄或选择老师本人正脸照片。", error: true });
+    if (!await confirm(`确认用这张照片更新“${this.data.profile.name}”的考勤人脸档案？历史打卡不会改变。`, "确认重录")) return;
+    if (this._unloaded || this.data.mutating || this.data.profile.archived || !this.data.faceConsent ||
+        this.data.teamScope || !teacherId || text(this.data.teacherId) !== teacherId || this.data.facePicking ||
+        this.selectComponent("#attendance-face-capture")?.getCapture()?.imageBase64 !== capture.imageBase64 ||
+        !requireSession(["hq"])) return;
     const epoch = bump(this, "_mutationRequestEpoch");
     this.setData({ mutating: "face", message: "正在检查照片并替换考勤人脸…", error: false });
     try {
-      const clientRequestId = faceReplacementRequestId(this.data.teacherId);
+      const clientRequestId = faceReplacementRequestId(teacherId);
       const result = await callTeacherCreate({
-        action: "replaceTeacherAttendanceFace", teacherId: text(this.data.teacherId),
+        action: "replaceTeacherAttendanceFace", teacherId,
         clientRequestId,
         consent: true, imageBase64: capture.imageBase64
       });
       if (!current(this, "_mutationRequestEpoch", epoch)) return;
-      wx.removeStorageSync(faceReplacementKey(this.data.teacherId));
+      wx.removeStorageSync(faceReplacementKey(teacherId));
       this.selectComponent("#attendance-face-capture")?.reset();
       await this.loadFaceProfile();
       this.setData({

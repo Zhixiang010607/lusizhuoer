@@ -29,13 +29,14 @@ test("unapproved entries always request front and cannot switch, and active capt
   c.data.cameraPosition = "back"; await c.takePhoto(); assert.equal(calls[0].camera, "front");
   c.properties.allowSwitch = true; c.data.busy = true; c.switchCamera(); assert.equal(c.data.cameraPosition, "back");
 });
-test("camera switching is enabled only on normal verification and the two customer-photo routes", () => {
+test("only customer creation and normal verification use the original switch, customer photos use the dedicated profile picker", () => {
   const enabled = [];
   for (const name of fs.readdirSync(path.join(mini, "pages"))) {
     const file = path.join(mini, "pages", name, "index.wxml"); if (!fs.existsSync(file)) continue;
     const source = fs.readFileSync(file, "utf8"); if (source.includes("allow-switch=")) enabled.push(name);
   }
-  assert.deepEqual(enabled.sort(), ["customer-create", "customer-face", "verification"]);
+  assert.deepEqual(enabled.sort(), ["customer-create", "verification"]);
+  assert.match(fs.readFileSync(path.join(mini, "pages/customer-face/index.wxml"), "utf8"), /<profile-photo-picker /);
   assert.match(fs.readFileSync(path.join(mini, "pages/verification/index.wxml"), "utf8"), /allow-switch="\{\{!experience && !supplement\}\}"/);
 });
 

@@ -84,3 +84,33 @@ test("unenrolled teacher cannot locate, confirm or submit a new punch", async ()
  await p.prepareCheckIn();p.confirmCheckInContext();await p.clockIn();
  assert.equal(calls.length,0);assert.equal(p.data.checkInStage,"idle");assert.match(p.data.message,/请先录入人脸/);
 });
+
+for (const [punchKind, attendanceType] of [["clockIn", "CLOCK_IN"], ["clockOut", "CLOCK_OUT"]]) {
+  test(`${punchKind} always requires a new camera capture even with an existing profile photo`, async () => {
+    const { p, calls } = pageFixture();
+    Object.assign(p.data, {
+      punchKind, pendingAttendanceType: attendanceType, profilePhoto: "profile-album-image",
+      todayAttendance: { clockIn: punchKind === "clockOut" ? { id: "prior" } : null, completed: false }
+    });
+    const { c, calls: native } = await captureFixture(true);
+    assert.equal(native[0].sourceType.join(","), "camera");
+    assert.equal(native[0].mediaType.join(","), "image");
+    assert.equal(native[0].count, 1);
+    assert.equal(c.chooseAlbum, undefined);
+    p.confirmCheckInContext();
+    p.selectComponent = id => { assert.equal(id, "#attendanceCamera"); return c; };
+    c.reset();
+    await p.clockIn();
+    assert.equal(calls.length, 0);
+    await c.takePhoto();
+    assert.equal(native[1].sourceType.join(","), "camera");
+    const live = c.getCapture().imageBase64;
+    assert.notEqual(live, p.data.profilePhoto);
+    await p.clockIn();
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].action, "clockInTeacherAttendance");
+    assert.equal(calls[0].event.attendanceType, attendanceType);
+    assert.equal(calls[0].event.imageBase64, live);
+    assert.equal(c.getCapture(), null);
+  });
+}

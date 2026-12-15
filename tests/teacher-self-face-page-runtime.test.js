@@ -22,3 +22,47 @@ test("a teacher may start a fresh capture only after explicitly reviewing the cu
  h.respond(async()=>({ok:true,enrolled:true,photoUrl:"current-photo",updatedAt:"current-time",requestCompleted:false}));
  await h.p.restartAfterReview();assert.equal(h.calls.at(-1).action,"getTeacherFaceProfile");assert.equal(h.p.data.pending,false);assert.equal(h.p.data.editing,true);assert.equal(h.p.data.consent,false);assert.equal(h.storage.size,0);
 });
+
+test("returning from the album preserves the teacher editor and a replacement needs fresh consent", async () => {
+  const { p, calls, respond } = fixture();
+  respond(async () => ({ enrolled: true, photoUrl: "current-photo" }));
+  await p.onLoad();
+  p.edit();
+  p.captureChanged({ detail: { ready: true } });
+  p.consentChanged({ detail: { value: ["consent"] } });
+  p.choosing({ detail: { busy: true } });
+  p.onHide();
+  p.onShow();
+  assert.equal(p.data.editing, true);
+  assert.equal(p.data.photoUrl, "");
+  await p.save();
+  assert.equal(calls.length, 1);
+  p.captureChanged({ detail: { ready: true } });
+  p.choosing({ detail: { busy: false } });
+  assert.equal(p.data.consent, false);
+  await p.save();
+  assert.equal(calls.length, 1);
+  p.cancel();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(p.data.editing, false);
+  assert.equal(p.data.photoUrl, "current-photo");
+});
+
+test("a profile save that finishes in the background refreshes on return without resubmitting", async () => {
+  const h = fixture();
+  await h.p.onLoad();
+  h.p.captureChanged({ detail: { ready: true } });
+  h.p.consentChanged({ detail: { value: ["consent"] } });
+  let finish;
+  h.respond(req => req.action === "saveOwnTeacherFace" ? new Promise(resolve => { finish = resolve; }) :
+    { enrolled: true, photoUrl: "new-photo" });
+  const saving = h.p.save();
+  h.p.onHide();
+  finish({ attendanceFaceEnrolled: true });
+  await saving;
+  h.p.onShow();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.p.data.editing, false);
+  assert.equal(h.p.data.photoUrl, "new-photo");
+  assert.equal(h.calls.filter(c => c.action === "saveOwnTeacherFace").length, 1);
+});

@@ -1,0 +1,18 @@
+@import "../camera-capture/index.wxss";
+.capture-heading { align-items: center; }
+.capture-heading .title { min-width: 0; }
+.placeholder, .preview { box-sizing: border-box; display: flex; }
+.placeholder { height: 270rpx; padding: 24rpx; font-size: 24rpx; }
+.preview { display: block; }
+.buttons .ui-button { min-width: 0; padding: 0 6rpx; white-space: nowrap; }
+.buttons .capture { border: 1rpx solid transparent; }
+.buttons .album { background: #fff; color: #74592d; border: 1rpx solid #d8c5a3; }
+.buttons .album::after { border: 0; }
+.buttons .clear { flex: 0 0 100rpx; }
+.buttons .is-disabled { opacity: .65; }
+.profile-canvas { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+@media (min-width: 700px) {
+  .placeholder { height: 150px; padding: 16px; font-size: 14px; }
+  .buttons .ui-button { padding: 0 6px; }
+  .buttons .clear { flex-basis: 88px; }
+}
