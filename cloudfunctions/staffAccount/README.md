@@ -257,7 +257,7 @@ README.md
 
 历史首次升级切换顺序（2026-11-28 v108诊断包不重跑以下SQL、不重发其他函数或客户端）：
 
-1. 在 CloudBase 身份源中配置类型 `WX_MICRO_APP` 并绑定正确小程序 AppID；设置 `On=TRUE`、`AutoSignInWhenPhoneNumberMatch=TRUE`、`TransparentMode=FALSE`、`ReuseUserId=FALSE`，同时保留现有手机号＋密码登录方式。全托管持久身份模式可能固定回显 `AutoSignUpWithProviderUser=TRUE`；这只建立 Auth 身份，业务会话仍只认既有 UID 映射，未绑定身份必须拒绝。
+1. 在 CloudBase 身份源中配置类型 `WX_MICRO_APP` 并绑定正确小程序 AppID；设置 `On=TRUE`、`AutoSignUpWithProviderUser=FALSE`、`AutoSignInWhenPhoneNumberMatch=TRUE`、`TransparentMode=FALSE`、`ReuseUserId=FALSE`，同时保留现有手机号＋密码登录方式及原 UID。2026-12-17 起陌生手机号不得自动建立 Auth 身份，旧的允许自动注册 Auth、仅拒绝业务会话的配置已退役。业务会话仍只认既有 UID 映射，未绑定身份必须拒绝；发布前从仓库根执行只读 `node scripts/check-auth-login-policy.cjs --live`。此为外部身份源配置修正，staffAccount 运行代码及版本未变。
 2. 核对既有迁移 060—090 已执行，不重复执行历史破坏性迁移。完整备份后执行并验收 [091 组长迁移](../../database/cloudbase-console/091-README.md)，再部署 v107。091 不删除或改写现有人员及业务记录，也不自动任命任何老师。既有培训私有桶 `training-materials` 保持原配置。打包上传 `staffAccount-v111.zip`，使用 Node.js 20，保留上述环境变量和已登录非匿名用户安全规则。v81 的精确充值工单详情和统一产品查询继续读取 061 中不可变的赠品明细，并通过 062 的独立函数审核产品购买单。
 3. 联动部署 `customerRating v10`，保留 `verificationPhoto v14`、`teacherCreate v9` 及其私有桶、密钥和定时任务；本轮客户运营补充包含组长本人，并新增组长专用评价只读接口；照片与老师创建函数无需重复部署。`staffAccount v107` 不签发或写入客户评价。
 4. 删除 `staffAccount` 上的旧人脸补偿 Timer，只保留月度额度 Timer。
