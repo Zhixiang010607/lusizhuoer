@@ -1,0 +1,27 @@
+{
+  "nodeTestsPassed": 1306,
+  "nodeTestsFailed": 0,
+  "newRegressionCases": 13,
+  "database": {
+    "db-current": {
+      "checks": 698,
+      "productionWrites": 0,
+      "checksSHA256": "0be8c3330bfa239a70b5e46d580111b9f8469517e9544db8b057814d42b57874"
+    },
+    "db-legacy": {
+      "checks": 698,
+      "productionWrites": 0,
+      "checksSHA256": "0be8c3330bfa239a70b5e46d580111b9f8469517e9544db8b057814d42b57874"
+    }
+  },
+  "registeredRoutes": 49,
+  "productionWrites": 0,
+  "changedRuntimeFiles": [
+    "miniprogram-app/miniprogram/pages/customers/index.js",
+    "miniprogram-app/miniprogram/pages/records/index.js"
+  ],
+  "redemptionSourceUnchanged": true,
+  "cloudFunctionSourceUnchanged": true,
+  "productionCleanupCandidates": 0,
+  "physicalDeviceTested": false
+}

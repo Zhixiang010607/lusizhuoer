@@ -140,6 +140,8 @@ Page({
   },
 
   async load(page = 1) {
+    this._exportPayload = null;
+    this.setData({ exportReady: false });
     if (this.data.mode === "manual" && ((["hq", "distributor"].includes(this.data.session.role) && !this.data.queryStoreId) || !String(this.data.customerName || "").trim())) {
       this.setData({ loading: false, message: ["hq", "distributor"].includes(this.data.session.role) && !this.data.queryStoreId ? "请先选择门店" : "请选择客户姓名", error: true });
       return;
@@ -177,7 +179,9 @@ Page({
       }, () => this.resetTableScroll());
     } catch (error) {
       if (epoch !== this._requestEpoch) return;
+      this._exportPayload = null;
       this.setData({
+        exportReady: false,
         records: [], summary: { ...EMPTY_SUMMARY }, page: 1, pageJump: "1", total: 0, totalPages: 1,
         tableScrollLeft: 0,
         message: error.message || `${noun}查询失败`, error: true

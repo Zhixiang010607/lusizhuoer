@@ -117,11 +117,11 @@ Page({
     if (epoch !== this._requestEpoch) return false;
     if (result.hasMore && result.nextCursor) stack[targetPage] = result.nextCursor;
     else stack.splice(targetPage);
-    this._exportPayload = {...basePayload}; this.setData({exportReady:true});
     const summary = result.summary || {};
     const total = Number(summary.selectedTotal || 0);
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     if (targetPage > totalPages && total > 0) throw new Error(`请输入 1 到 ${totalPages} 的有效页码`);
+    this._exportPayload = {...basePayload}; this.setData({exportReady:true});
     this.setData({
       customers: customerRows(result.customers || []), summary, total, totalPages,
       page: targetPage, pageJump: String(targetPage), hasMore: result.hasMore === true,
@@ -131,6 +131,8 @@ Page({
   },
 
   async load(page = 1) {
+    this._exportPayload = null;
+    this.setData({ exportReady: false });
     if (this.data.mode === "manual" && ((["hq", "distributor"].includes(this.data.session.role) && !this.data.queryStoreId) || !String(this.data.name || "").trim())) {
       this.setData({ loading: false, message: ["hq", "distributor"].includes(this.data.session.role) && !this.data.queryStoreId ? "请先选择门店" : "请选择客户姓名", error: true });
       return;
@@ -144,7 +146,9 @@ Page({
       await this.loadScopedPage(targetPage, epoch, basePayload);
     } catch (error) {
       if (epoch !== this._requestEpoch) return;
+      this._exportPayload = null;
       this.setData({
+        exportReady: false,
         customers: [], page: 1, pageJump: "1", total: 0, totalPages: 1, hasMore: false,
         cursorStack: [null], nextCursor: null, summary: { ...EMPTY_SUMMARY }, tableScrollLeft: 0,
         message: error.message || "客户读取失败", error: true
