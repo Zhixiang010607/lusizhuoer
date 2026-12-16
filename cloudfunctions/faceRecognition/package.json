@@ -1,6 +1,6 @@
 {
   "name": "lusizhuoer-face-recognition",
-  "version": "161.0.0",
+  "version": "162.0.0",
   "private": true,
   "main": "index.js",
   "engines": {

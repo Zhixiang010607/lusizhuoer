@@ -2,9 +2,11 @@
 
 本文件与current-cloud-versions.json是当前跨函数部署基线；各旧ZIP内README的日期矩阵是该包发布时的历史快照，不为更新矩阵而重新上传未变更函数。
 
-交付目标：staffAccount v117；distributorPortal v3；faceRecognition v161；verificationPhoto v15（共享实现v14）；customerRating v11；teacherCreate v11。
+交付目标：staffAccount v117；distributorPortal v3；faceRecognition v162；verificationPhoto v15（共享实现v14）；customerRating v11；teacherCreate v11。
 
-本轮 SQL 119 追加开放实时绑定本店的活跃子账号转店，取代 SQL 118 和 v161 发布说明当时禁止子账号的边界；目标仍为当前品牌商其他活跃门店。完整备份后执行 SQL 119，再独立验收。云函数 v161、小程序 0.3.102 已使用统一数据库权限，无代码变化，无须重部署或上传。
+当前v162只修正客户建档的失败清理和提交后结果回读，先部署v162、核对health／配置／下载字节，再上传0.3.106。无新SQL，不改变原核销链路；SQL118／119历史转店授权保持，禁止为本轮修复重跑旧迁移。
+
+此前 SQL 119 追加开放实时绑定本店的活跃子账号转店，取代 SQL 118 和 v161 发布说明当时禁止子账号的边界；目标仍为当前品牌商其他活跃门店。完整备份后执行 SQL 119，再独立验收。云函数 v161、小程序 0.3.102 已使用统一数据库权限，无代码变化，无须重部署或上传。
 
 上一轮总部及有维护权老师同品牌转店：完整备份 → SQL 118 → 独立只读验收 → faceRecognition v161 部署、health 及下载源码比对。现有 0.3.102 客户端由服务端权限自动显示入口；无需重新上传。只扩展转店角色，历史工单和核销链路保持。
 

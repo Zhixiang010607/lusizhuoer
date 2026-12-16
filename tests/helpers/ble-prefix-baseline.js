@@ -1,6 +1,8 @@
 // Revert only the user-approved identity envelope and runtime stamp. Freeze all
 // other bytes against f967d29; never normalize authorization or scan lifecycle.
 module.exports = function restorePrefixBaseline(source) {
+  const enrollment = require('../fixtures/customer-enrollment-cleanup-delta.json');
+  source = source.replace(enrollment.current, () => enrollment.previous);
   // Reverse only exact SQL 117 balance projections, guard messages and limits.
   // Any change in these strings or elsewhere still breaks the historical digest.
   if (source.includes('async function createRechargeApplication(event)')) {
@@ -33,5 +35,5 @@ module.exports = function restorePrefixBaseline(source) {
     .replaceAll('${normalized.slice(0, 2)}-', 'LA-')
     .replaceAll('(?:[A-Z]{2}|NCM)', '(?:LA|NCM)')
     .replaceAll('当前 HC-08 项目须使用两位字母开头的14位设备编号。', '魔法柔肤必须使用 LA 设备，其他项目不能使用 LA 设备。')
-    .replace('PHOTO_ONLY_FUNCTION ? "v14" : "v161"', 'PHOTO_ONLY_FUNCTION ? "v14" : "v152"');
+    .replace('PHOTO_ONLY_FUNCTION ? "v14" : "v162"', 'PHOTO_ONLY_FUNCTION ? "v14" : "v152"');
 };

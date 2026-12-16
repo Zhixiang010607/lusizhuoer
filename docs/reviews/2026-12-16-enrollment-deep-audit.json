@@ -1,0 +1,19 @@
+{
+  "nodePassed": 1333,
+  "nodeFailed": 0,
+  "newClientOperationScenarios": 24,
+  "newServerCleanupScenarios": 3,
+  "postgresConcurrentRequests": 128,
+  "postgresChecks": 16,
+  "postgresCreatedCustomers": 11,
+  "destructiveCleanupCalls": 0,
+  "productionWrites": 0,
+  "scopeChecksPerDatabaseLayout": 698,
+  "databaseLayouts": 2,
+  "redemptionSourceUnchanged": true,
+  "archive": "deployments/faceRecognition-v162.zip",
+  "archiveSha256": "50ff8d98a63b882ef5dc7e1257b70a7a7cc40ee04ed3c89ac10be009a3e8f0de",
+  "cloudTarget": "v162",
+  "miniTarget": "0.3.106",
+  "physicalDeviceTested": false
+}

@@ -119,7 +119,7 @@ function pageHarness(prepare) {
     require(name) {
       if (name.endsWith('/customer-capture-photo')) return { prepareCustomerCapture: prepare };
       if (name.endsWith('/query-tools')) return { businessToday: () => '2026-12-05' };
-      if (name.endsWith('/session')) return {};
+      if (name.endsWith('/session')) return { requireSession: () => ({ uid: 'qa-owner', role: 'store', storeId: '1' }) };
       if (name.endsWith('/api')) return { callFace: async (action, data) => {
         calls.push({ action, data });
         if (action === 'registerCustomer') return { customer: { customerCode: 'QA', facePersonId: 'QA', photoFileId: 'QA' } };
@@ -129,7 +129,7 @@ function pageHarness(prepare) {
     }
   };
   vm.runInNewContext(PAGE, context);
-  const page = { ...definition, data: { ...definition.data, store: { id: '1' }, name: '测试', birthDate: '2000-01-01', consent: true },
+  const page = { ...definition, data: { ...definition.data, session: { uid: 'qa-owner', role: 'store', storeId: '1' }, store: { id: '1' }, name: '测试', birthDate: '2000-01-01', consent: true },
     setData(value) { Object.assign(this.data, value); }, selectComponent() { return component; } };
   return { page, calls, routes };
 }

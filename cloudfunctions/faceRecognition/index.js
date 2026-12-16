@@ -7,7 +7,7 @@ const https = require("https");
 const { parseTeacherLookup, lookupCustomerCondition } = require("./teacher-customer-lookup");
 
 const PHOTO_ONLY_FUNCTION = String(process.env.VERIFICATION_PHOTO_ONLY_FUNCTION || "").trim() === "1";
-const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v161";
+const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v162";
 const OPERATIONAL_EXPORT_MAX_ROWS = 1000;
 const CLEANUP_TIMER_TRIGGER_NAME = PHOTO_ONLY_FUNCTION
   ? "cleanup-verification-photo-uploads-hourly"
@@ -6477,42 +6477,43 @@ async function registerCustomer(event) {
   if (notes.length > 500) fail("Notes must not exceed 500 characters.");
 
   let personId = customerCode(caller.storeId, clientRequestId);
+  function replayCustomer(existing) {
+    const sameRequestData = String(existing.created_store_id) === String(caller.storeId)
+      && String(existing.created_by_account_id) === String(caller.staffId)
+      && String(existing.customer_name) === name
+      && String(existing.birth_date || "").slice(0, 10) === birthDate
+      && String(existing.notes || "") === notes;
+    if (!sameRequestData) fail("同一个 clientRequestId 已用于另一份客户资料，请重新发起建档。", "IDEMPOTENCY_CONFLICT");
+    if (hasPhoto && (!existing.face_person_id || !existing.profile_photo_file_id)) {
+      fail("该请求已完成无照片建档，请到客户主页拍照补录。", "IDEMPOTENCY_CONFLICT");
+    }
+    return {
+      ok: true,
+      idempotentReplay: true,
+      customer: {
+        id: String(existing.id),
+        customerCode: existing.customer_code,
+        customerName: existing.customer_name,
+        birthDate: String(existing.birth_date || "").slice(0, 10),
+        notes: existing.notes || "",
+        photoFileId: existing.profile_photo_file_id,
+        facePersonId: existing.face_person_id,
+        faceId: "",
+        customerStatus: existing.customer_status,
+        customerProcessStatus: existing.customer_process_status,
+        totalRechargeCount: Number(existing.total_recharge_count || 0),
+        totalVerificationCount: Number(existing.total_verification_count || 0),
+        totalExperienceCount: Number(existing.total_experience_count || 0),
+        storeId: String(existing.created_store_id),
+        captureQuality: null,
+        liveness: null,
+        createdAt: existing.created_at
+      }
+    };
+  }
   if (clientRequestId) {
     const existing = await findCustomerByCode(personId);
-    if (existing) {
-      const sameRequestData = String(existing.created_store_id) === String(caller.storeId)
-        && String(existing.created_by_account_id) === String(caller.staffId)
-        && String(existing.customer_name) === name
-        && String(existing.birth_date || "").slice(0, 10) === birthDate
-        && String(existing.notes || "") === notes;
-      if (!sameRequestData) fail("同一个 clientRequestId 已用于另一份客户资料，请重新发起建档。", "IDEMPOTENCY_CONFLICT");
-      if (hasPhoto && (!existing.face_person_id || !existing.profile_photo_file_id)) {
-        fail("该请求已完成无照片建档，请到客户主页拍照补录。", "IDEMPOTENCY_CONFLICT");
-      }
-      return {
-        ok: true,
-        idempotentReplay: true,
-        customer: {
-          id: String(existing.id),
-          customerCode: existing.customer_code,
-          customerName: existing.customer_name,
-          birthDate: String(existing.birth_date || "").slice(0, 10),
-          notes: existing.notes || "",
-          photoFileId: existing.profile_photo_file_id,
-          facePersonId: existing.face_person_id,
-          faceId: "",
-          customerStatus: existing.customer_status,
-          customerProcessStatus: existing.customer_process_status,
-          totalRechargeCount: Number(existing.total_recharge_count || 0),
-          totalVerificationCount: Number(existing.total_verification_count || 0),
-          totalExperienceCount: Number(existing.total_experience_count || 0),
-          storeId: String(existing.created_store_id),
-          captureQuality: null,
-          liveness: null,
-          createdAt: existing.created_at
-        }
-      };
-    }
+    if (existing) return replayCustomer(existing);
   }
 
   if (!hasPhoto) {
@@ -6541,9 +6542,12 @@ async function registerCustomer(event) {
   const api = faceClient();
   let storedPhoto = null;
   let personCreated = false;
+  let createPersonStarted = false;
+  let databaseWriteStarted = false;
   try {
     const quality = await inspectFaceImage(api, base64);
     const liveness = await inspectLiveness(api, base64);
+    createPersonStarted = true;
     const faceResult = await api.CreatePerson({
       GroupId: groupId,
       PersonId: personId,
@@ -6561,6 +6565,7 @@ async function registerCustomer(event) {
     if (!faceResult?.FaceId) fail("人脸服务没有返回有效 FaceId，客户档案未创建。", "FACE_ENROLLMENT_INCOMPLETE");
     storedPhoto = await uploadCustomerPhoto(caller.storeId, personId, buffer);
     const fileID = storedPhoto.reference;
+    databaseWriteStarted = true;
     const saved = await executeSql(
       `INSERT INTO public.customers
         (customer_code, customer_name, birth_date, notes, profile_photo_file_id,
@@ -6603,9 +6608,20 @@ async function registerCustomer(event) {
       }
     };
   } catch (error) {
-    await deleteCustomerRecord(caller.storeId, personId);
-    await deleteUploadedFile(storedPhoto);
-    if (personCreated) await deleteFacePerson(api, groupId, personId);
+    // A timed-out INSERT may already have committed. A failed CreatePerson
+    // may also be the losing twin of the same request. Neither owns a right
+    // to delete the completed customer's row, photo or face.
+    if (databaseWriteStarted || (createPersonStarted && !personCreated)) {
+      let committed = null;
+      try { committed = await findCustomerByCode(personId); } catch (_) { /* preserve uncertain resources */ }
+      if (committed) return replayCustomer(committed);
+      fail("客户保存结果暂时无法确认，请保留原资料并稍后重试。", "CUSTOMER_SAVE_RESULT_UNCERTAIN");
+    }
+    // Only this attempt's pre-database resources are eligible for cleanup.
+    if (personCreated) {
+      await deleteUploadedFile(storedPhoto);
+      await deleteFacePerson(api, groupId, personId);
+    }
     throw error;
   }
 }

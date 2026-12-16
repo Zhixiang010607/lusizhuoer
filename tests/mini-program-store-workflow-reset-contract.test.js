@@ -181,7 +181,7 @@ function customerCreatePage(registerResult, redirects) {
     getCapture: () => ({ imageBase64: "data:image/jpeg;base64,ZmFrZQ==" }),
     reset() {}
   };
-  return instantiate("pages/customer-create/index.js", {
+  const page = instantiate("pages/customer-create/index.js", {
     "../../services/api": {
       async callFace(action) {
         if (action === "validateCapture") return { ok: true };
@@ -189,12 +189,14 @@ function customerCreatePage(registerResult, redirects) {
         throw new Error(`unexpected action ${action}`);
       }
     },
-    "../../services/session": { requireSession: () => null, getSelectedStore: () => null },
+    "../../services/session": { requireSession: () => ({ uid: "qa-owner", role: "store", storeId: "7" }), getSelectedStore: () => null },
     "../../services/query-tools": { businessToday: () => "2026-08-25" },
     "../../services/customer-capture-photo": { prepareCustomerCapture: async capture => capture },
     selectComponent: () => camera,
     wx: { redirectTo({ url }) { redirects.push(url); }, reLaunch() {} }
   });
+  page.data.session = { uid: "qa-owner", role: "store", storeId: "7" };
+  return page;
 }
 
 test("customer creation never redirects without all three persisted readback fields", async () => {
