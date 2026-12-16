@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-16",
+  "sourceCommit": "c131e4f8862a20d4b5e6472e53b5c7bf161c0384",
+  "scope": "active store subaccounts may transfer customers of their live bound store within the current brand",
+  "supersedes": "SQL118 delivery restriction denying store subaccounts",
+  "sql": {
+    "file": "database/cloudbase-console/119-01-customer-transfer-subaccounts.sql",
+    "executed": true,
+    "verificationFile": "database/cloudbase-console/119-readonly-verify.sql",
+    "verificationExecuted": true,
+    "backupVerified": true,
+    "tableCount": 58,
+    "sourceRows": 2068,
+    "backupRows": 2068,
+    "mismatchedTables": 0
+  },
+  "databaseVerification": {
+    "changedExistingFunctions": [
+      "can_transfer_customer_v118(text,bigint,bigint,bigint)"
+    ],
+    "unchangedExistingFunctions": 144,
+    "unchangedTriggers": 114,
+    "existingTransferWriterUnchanged": true,
+    "allPriorTransferRecordsPreserved": true,
+    "readonlyVerification": {
+      "bound_subaccount_scope_ready": true,
+      "existing_writer_uses_scope": true,
+      "client_execute_blocked": true,
+      "existing_order_guards_preserved": true
+    },
+    "existingCloudFunctionHealthVersion": "v161"
+  },
+  "regressions": {
+    "nodePassed": 1211,
+    "nodeFailed": 0,
+    "nodeSkipped": 0,
+    "isolatedPostgresUniqueChecksPerLayout": [
+      698,
+      698
+    ],
+    "ownStoreSubaccountAllowed": true,
+    "otherStoreAndBrandDenied": true,
+    "archivedSubaccountDenied": true,
+    "actualSubaccountIdAndNameRecorded": true,
+    "eightWayMixedRoleTransferOneWinner": true,
+    "historyCollapsedUntilOpened": true
+  },
+  "miniProgram": {
+    "compatibleVersion": "0.3.102",
+    "runtimeSourceUnchanged": true,
+    "newUploadPerformed": false
+  },
+  "cloudFunction": {
+    "compatibleVersion": "v161",
+    "sourceUnchanged": true,
+    "redeployed": false,
+    "healthVerified": true
+  },
+  "webChanged": false,
+  "redemptionImplementationChanged": false,
+  "productionCustomerTransferredForTesting": false,
+  "physicalDeviceTested": false
+}
