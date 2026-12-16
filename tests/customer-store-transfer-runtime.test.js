@@ -15,7 +15,7 @@ function fixture(role = "store") {
   vm.runInNewContext(pageSource, {
     require: id => id.endsWith("/api") ? api : {},
     Page: p => { page = p; },
-    wx: { showModal: options => dialogs.push(options), showToast() {}, reLaunch: r => routes.push(r.url) }
+    wx: { showModal: options => dialogs.push(options), showToast() {}, navigateTo:r=>routes.push(r.url), reLaunch: r => routes.push(r.url) }
   });
   page.setData = changes => Object.assign(page.data, changes);
   page._profileEpoch = 1;
@@ -104,4 +104,12 @@ test('a store subaccount uses the existing explicit transfer confirmation and re
  assert.equal(dialogs.length,1);assert.equal(calls.length,0);
  await dialogs[0].success({confirm:true});
  assert.equal(calls[0].action,'transferCustomerStore');assert.deepEqual(routes,['/pages/home/index']);
+});
+
+test('return from an order refreshes the customer while preserving an unfinished information correction',async()=>{
+ const {page,routes}=fixture('hq');let reads=0;page.load=async()=>{reads++;};
+ page.openOrder({currentTarget:{dataset:{id:'8',code:'RC-8'}}});assert.equal(routes.length,1);
+ await page.onShow();assert.equal(reads,1);await page.onShow();assert.equal(reads,1);
+ page.data.correction={name:'未保存'};page._orderNeedsRefresh=true;await page.onShow();assert.equal(reads,1);assert.equal(page.data.correction.name,'未保存');
+ page.data.correction=null;await page.onShow();assert.equal(reads,2);
 });

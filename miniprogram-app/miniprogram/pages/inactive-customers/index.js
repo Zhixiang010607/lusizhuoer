@@ -83,7 +83,7 @@ Page({
     if (["hq", "distributor"].includes(session.role)) await this.loadStores();
   },
 
-  async onShow(){if(this.data.teamScope&&this.data.session.role==="teacher"){this.clearResults();try{await requireTeamAccess();}catch(error){this.setData({message:error.message,error:true});}}},
+  async onShow(){if(this.data.teamScope&&this.data.session.role==="teacher"){this.clearResults();try{await requireTeamAccess();}catch(error){this.setData({message:error.message,error:true});}}else if(this._needsCustomerRefresh){this._needsCustomerRefresh=false;if(this.data.searched)return this.loadBoth();}},
 
   onPullDownRefresh() {
     if (this.data.exporting) { wx.stopPullDownRefresh(); return; }
@@ -368,6 +368,6 @@ Page({
   openCustomer(event) {
     if(this.data.teamScope)return;
     const code = String(event.currentTarget.dataset.code || "");
-    if (code) wx.navigateTo({ url: `/pages/customer-detail/index?customerCode=${encodeURIComponent(code)}` });
+    if (code) { this._needsCustomerRefresh = true; wx.navigateTo({ url: `/pages/customer-detail/index?customerCode=${encodeURIComponent(code)}` }); }
   }
 });

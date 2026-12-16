@@ -76,7 +76,7 @@ Page({
     wx.setNavigationBarTitle({ title: "露思卓儿" });
     this.load();
   },
-  onShow() { if (this._needsProfileRefresh) { this._needsProfileRefresh = false; this.load(); } },
+  onShow() { if (this._needsProfileRefresh) { this._needsProfileRefresh = false; return this.load(); } },
   manageSubaccounts() { if (this.data.storeId && !this.data.statusLoading) wx.navigateTo({ url: `/pages/store-subaccounts/index?storeId=${encodeURIComponent(this.data.storeId)}` }); },
   editProfile() {
     if (this.data.storeHero?.archived) return wx.showToast({title:"非活跃状态，无法修改",icon:"none"});
@@ -345,10 +345,11 @@ Page({
     }
     return this.loadCustomerPage(status, page);
   },
-  openCustomer(event) { const code = String(event.currentTarget.dataset.code || ""); if (code) wx.navigateTo({ url: `/pages/customer-detail/index?customerCode=${encodeURIComponent(code)}` }); },
+  openCustomer(event) { const code = String(event.currentTarget.dataset.code || ""); if (code) { this._needsProfileRefresh = true; wx.navigateTo({ url: `/pages/customer-detail/index?customerCode=${encodeURIComponent(code)}` }); } },
   openOrder(event) {
     const id = String(event.currentTarget.dataset.id || "");
     if (!id) return;
+    this._needsProfileRefresh = true;
     const category = this.data.businessType;
     const baseType = ["RECHARGE", "REFUND"].includes(category) ? "recharge" : "verification";
     wx.navigateTo({ url: `/pages/order-detail/index?type=${baseType}&category=${category}&recordId=${encodeURIComponent(id)}&recordCode=${encodeURIComponent(event.currentTarget.dataset.code || "")}` });

@@ -131,7 +131,7 @@ Page({
   }finally{this._confirmingRemoval=false;}
  },
  openAccount(event){if(!this.sameOwner())return;const id=event.currentTarget.dataset.id;if(this.data.session.role==="hq"&&id){this._refreshAfterEdit=true;wx.navigateTo({url:`/pages/distributors/index?view=detail&staffId=${encodeURIComponent(id)}`});}},
- openStore(event){if(!this.sameOwner())return;const id=event.currentTarget.dataset.id;if(this.data.stores.some(s=>s.id===id))wx.navigateTo({url:`/pages/store-detail/index?storeRef=${encodeURIComponent(id)}`});},
+ openStore(event){if(!this.sameOwner())return;const id=event.currentTarget.dataset.id;if(this.data.stores.some(s=>s.id===id)){this._refreshAfterEdit=true;wx.navigateTo({url:`/pages/store-detail/index?storeRef=${encodeURIComponent(id)}`});}},
  navigate(event){
   if(!this.sameOwner())return;
   const view=event.currentTarget.dataset.view;

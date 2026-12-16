@@ -70,6 +70,7 @@ Page({
     await this.load(1);
   },
 
+  onShow() { if (this._needsCustomerRefresh && !this._unloaded) { this._needsCustomerRefresh = false; return this.load(1); } },
   onPullDownRefresh() { this.load(1).finally(() => wx.stopPullDownRefresh()); },
   onUnload() { this._unloaded = true; this._exportPayload = null;
     this._requestEpoch = Number(this._requestEpoch || 0) + 1;
@@ -244,7 +245,7 @@ Page({
   },
   openCustomer(event) {
     const code = String(event.currentTarget.dataset.code || "");
-    if (code) wx.navigateTo({ url: `/pages/customer-detail/index?customerCode=${encodeURIComponent(code)}` });
+    if (code) { this._needsCustomerRefresh = true; wx.navigateTo({ url: `/pages/customer-detail/index?customerCode=${encodeURIComponent(code)}` }); }
   },
   openRecord(event) {
     const id = String(event.currentTarget.dataset.id || "");
@@ -252,6 +253,7 @@ Page({
     const code = String(event.currentTarget.dataset.code || "");
     const originalType = String(event.currentTarget.dataset.category || "").toUpperCase();
     const sourceType = String(event.currentTarget.dataset.source || "").toUpperCase();
+    if (id || detailId) this._needsCustomerRefresh = true;
     if (this.data.recordType === "PRODUCT_PURCHASE") {
       if (sourceType === "GIFT" && detailId) {
         wx.navigateTo({ url: `/pages/order-detail/index?type=recharge&category=RECHARGE&recordId=${encodeURIComponent(detailId)}&recordCode=${encodeURIComponent(code)}` });

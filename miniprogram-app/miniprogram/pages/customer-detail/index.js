@@ -185,7 +185,7 @@ Page({
     });
     void this.load();
   },
-  onShow() { if (this._photoNeedsRefresh) { this._photoNeedsRefresh = false; void this.load(); } },
+  onShow() { if (this._photoNeedsRefresh || (this._orderNeedsRefresh && !this.data.correction && !this.data.notesChanged && !this.data.savingInfo && !this.data.savingNotes && !this.data.messageSubmitting)) { this._photoNeedsRefresh = false; this._orderNeedsRefresh = false; return this.load(); } },
   allowEdit() {
     if (this.data.profile?.customerStatus === "ACTIVE") return true;
     wx.showToast({ title: "非活跃状态，无法修改", icon: "none" });
@@ -504,6 +504,7 @@ Page({
     const historyType = clean(this.data.historyType || "RECHARGE").toUpperCase();
     if (historyType === "PRODUCT_PURCHASE") {
       if (!["hq", "distributor"].includes(this.data.session.role) && !this._teacherLookup) return;
+      this._orderNeedsRefresh = true;
       wx.navigateTo({ url: `/pages/product-purchase-detail/index?recordId=${encodeURIComponent(id)}&recordCode=${encodeURIComponent(code)}${this.lookupSuffix()}` });
       return;
     }
@@ -512,6 +513,7 @@ Page({
       ? (originalType === "REFUND" ? "REFUND" : originalType === "VOID" ? "VOID" : "RECHARGE")
       : (originalType === "EXPERIENCE" ? "EXPERIENCE" : originalType === "SUPPLEMENT" ? "SUPPLEMENT" : "VERIFICATION");
     const baseType = ["RECHARGE", "REFUND", "VOID"].includes(category) ? "recharge" : "verification";
+    this._orderNeedsRefresh = true;
     wx.navigateTo({
       url: `/pages/order-detail/index?type=${baseType}&category=${category}&recordId=${encodeURIComponent(id)}&recordCode=${encodeURIComponent(code)}${this.lookupSuffix()}`
     });
