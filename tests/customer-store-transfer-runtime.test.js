@@ -98,3 +98,10 @@ for(const role of ['hq','teacher','store','distributor'])test(role+' transfer hi
  const template=fs.readFileSync(require.resolve('../miniprogram-app/miniprogram/pages/customer-detail/index.wxml'),'utf8');
  assert.match(template,/wx:if="\{\{transferOpen && transfer.history.length\}\}"/);
 });
+test('a store subaccount uses the existing explicit transfer confirmation and returns to its own home',async()=>{
+ const {page,dialogs,calls,routes}=fixture('store');page.data.session.isPrimary=false;
+ page.toggleTransfer();choose(page);page.confirmTransfer();
+ assert.equal(dialogs.length,1);assert.equal(calls.length,0);
+ await dialogs[0].success({confirm:true});
+ assert.equal(calls[0].action,'transferCustomerStore');assert.deepEqual(routes,['/pages/home/index']);
+});

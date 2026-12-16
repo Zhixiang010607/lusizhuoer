@@ -65,6 +65,7 @@ module.exports = async function run({db,pool,portal,read,brandId,otherBrandId,as
  check('only transfer guards',await query(read('database/cloudbase-console/115-readonly-verify.sql')),
   [{order_guards:'4',history_rls:true,client_execute:false,transfer_count:'0'}]);
  await db.query(read('database/migrations/118_customer_transfer_roles.sql'));
+ await db.query(read('database/migrations/119_customer_transfer_subaccounts.sql'));
  // 102/104 subaccount guards run in the separate full subaccount scenario.
  const cascade=read('database/migrations/111_store_archive_subaccounts.sql');
  await db.query(slice(cascade,'CREATE TABLE public.store_child_archive_events_v111','-- Keep the existing'));
@@ -258,10 +259,10 @@ module.exports = async function run({db,pool,portal,read,brandId,otherBrandId,as
  }
  check('owner targets',ctx.stores.map(x=>x.id),['1']);
  check('brand targets',(await context(brand,true)).stores.map(x=>x.id),['1']);
- check('child sees no targets',(await context(roles[3][1])).stores,[]);
+ check('child sees same brand targets',(await context(roles[3][1])).stores.map(s=>s.id),['1']);
  check('HQ sees same brand targets',(await context(hq)).stores.map(x=>x.id),['1']);
  await require('./customer-transfer-roles-db.cjs')({query,one,check,db,pool,brandId,otherBrandId,faceFor});
- for(const uid of ['free','qa-store','child-a','child-b','third'])check(uid+' cannot move',await transfer(uid,uid),'DENIED');
+ for(const uid of ['free','qa-store','child-a','third'])check(uid+' cannot move',await transfer(uid,uid),'DENIED');
  for(const id of [2,3,4,5,999])check('target '+id,await transfer('qa-store2',id,2,id),id===2?'INVALID':'DENIED');
  check('foreign brand',await transfer('qa-store2','foreign',2,1,0,otherBrandId),'DENIED');
  await query("UPDATE customers SET face_person_id='CF-before',profile_photo_file_id='pg://fixture/2/old',notes='备注',care_plan='计划',operation_steps='流程' WHERE id=500");
