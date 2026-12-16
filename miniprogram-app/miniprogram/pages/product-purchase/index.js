@@ -41,13 +41,19 @@ Page({
       this.recoverPending();
     }
   },
-  onUnload() { this._storeEpoch = Number(this._storeEpoch || 0) + 1; this._productEpoch = Number(this._productEpoch || 0) + 1; this._teacherEpoch = Number(this._teacherEpoch || 0) + 1; },
+  onUnload() { this._businessTeacher = null; this._storeEpoch = Number(this._storeEpoch || 0) + 1; this._productEpoch = Number(this._productEpoch || 0) + 1; this._teacherEpoch = Number(this._teacherEpoch || 0) + 1; },
   async loadTeacherStores() {
     const epoch = Number(this._storeEpoch || 0) + 1; this._storeEpoch = epoch;
-    this.setData({ loadingStores: true, stores: [], storeLabels: ["请选择门店"], storeIndex: 0, store: {} });
+    this._businessTeacher = null;
+    this.setData({ loadingStores: true, stores: [], storeLabels: ["请选择门店"], storeIndex: 0, store: {}, selectedTeacher: null, teacherOptionsReady: false, ready: false });
     try {
       const result = await callFace("getTeacherBusinessContext");
       if (epoch !== this._storeEpoch) return;
+      const mine = teacher(result.teacher || {});
+      if (!mine.teacherId || mine.teacherId !== String(this.data.session.teacherId || "")) {
+        throw new Error("当前老师身份未能确认，请退出并重新登录");
+      }
+      this._businessTeacher = mine;
       const stores = (result.stores || []).map(store).filter((item) => item.id && item.name);
       this.setData({ stores, storeLabels: ["请选择门店", ...stores.map((item) => item.name || "未命名门店")] });
     } catch (error) {
@@ -79,42 +85,31 @@ Page({
     const storeId = String(this.data.store.id || ""); if (!storeId) return;
     const epoch = Number(this._teacherEpoch || 0) + 1; this._teacherEpoch = epoch;
     this.setData({ loadingTeachers: true, teacherOptionsReady: false });
+    if (this.data.session.role === "teacher") {
+      const mine = this._businessTeacher;
+      const confirmed = Boolean(mine && mine.teacherId === String(this.data.session.teacherId || ""));
+      this.setData({
+        teachers: confirmed ? [mine] : [], teacherLabels: confirmed ? [mine.displayName] : [],
+        selectedTeacher: confirmed ? mine : null, teacherIndex: confirmed ? 0 : -1,
+        teacherOptionsReady: true, loadingTeachers: false,
+        ...(!confirmed ? { message: "当前老师身份尚未确认，请重新进入办理页面", error: true } : {})
+      });
+      this.syncReady();
+      return;
+    }
     try {
       const result = await callFace("listActiveTeachers", { storeId });
       if (epoch !== this._teacherEpoch || String(this.data.store.id || "") !== storeId) return;
       const activeTeachers = (result.teachers || []).map(teacher).filter((item) => item.teacherId);
-      if (this.data.session.role === "teacher") {
-        const selectedIndex = activeTeachers.findIndex((item) => item.teacherId === String(this.data.session.teacherId || ""));
-        const selectedTeacher = selectedIndex >= 0 ? activeTeachers[selectedIndex] : null;
-        this.setData({
-          teachers: activeTeachers,
-          teacherLabels: activeTeachers.map((item) => item.displayName),
-          teacherIndex: Math.max(0, selectedIndex), selectedTeacher, teacherOptionsReady: true
-        });
-        if (!selectedTeacher) this.setData({ message: "当前老师不在该门店的可办理老师名单中，已禁止提交", error: true });
-      } else {
-        const options = [{ teacherId: "", teacherCode: "", teacherName: "不指定业务老师", teacherPhone: "", displayName: "不指定业务老师" }, ...activeTeachers];
-        this.setData({
-          teachers: options,
-          teacherLabels: options.map((item) => item.displayName),
-          teacherIndex: 0, selectedTeacher: options[0], teacherOptionsReady: true
-        });
-      }
+      const options = [{ teacherId: "", teacherCode: "", teacherName: "不指定业务老师", teacherPhone: "", displayName: "不指定业务老师" }, ...activeTeachers];
+      this.setData({ teachers: options, teacherLabels: options.map((item) => item.displayName),
+        teacherIndex: 0, selectedTeacher: options[0], teacherOptionsReady: true });
     } catch (error) {
       if (epoch === this._teacherEpoch && String(this.data.store.id || "") === storeId) {
-        if (this.data.session.role === "store") {
-          const blankTeacher = { teacherId: "", teacherCode: "", teacherName: "不指定业务老师", teacherPhone: "", displayName: "不指定业务老师" };
-          this.setData({
-            teachers: [blankTeacher], teacherLabels: [blankTeacher.teacherName], teacherIndex: 0,
-            selectedTeacher: blankTeacher, teacherOptionsReady: true,
-            message: error.message || "老师列表读取失败；仍可不指定老师办理", error: true
-          });
-        } else {
-          this.setData({
-            teachers: [], teacherLabels: [], teacherIndex: 0, selectedTeacher: null,
-            teacherOptionsReady: true, message: error.message || "当前老师信息读取失败，已禁止提交", error: true
-          });
-        }
+        const blankTeacher = { teacherId: "", teacherCode: "", teacherName: "不指定业务老师", teacherPhone: "", displayName: "不指定业务老师" };
+        this.setData({ teachers: [blankTeacher], teacherLabels: [blankTeacher.teacherName], teacherIndex: 0,
+          selectedTeacher: blankTeacher, teacherOptionsReady: true,
+          message: error.message || "老师列表读取失败；仍可不指定老师办理", error: true });
       }
     } finally {
       if (epoch === this._teacherEpoch) { this.setData({ loadingTeachers: false }); this.syncReady(); }

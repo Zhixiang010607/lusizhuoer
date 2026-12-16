@@ -41,6 +41,10 @@ Page({
     try {
       const result = await callFace("getTeacherBusinessContext");
       if (requestEpoch !== this._storeRequestEpoch) return;
+      const teacherId = String(result.teacher?.teacherId || "");
+      if (!teacherId || teacherId !== String(this.data.session.teacherId || "")) {
+        throw new Error("当前老师身份未能确认，请退出并重新登录");
+      }
       const stores = (result.stores || []).map(businessStore).filter((item) => item.id && item.name);
       this.setData({
         stores,

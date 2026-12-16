@@ -422,13 +422,8 @@ test("business pages fail closed when the signed-in teacher identity is unconfir
     assert.equal(page.data.teacherOptionsReady, true);
     assert.equal(page.data.selectedTeacher, null);
     assert.equal(page.data.error, true);
-    if (file === "verification") {
-      assert.match(page.data.message, /当前老师不在该门店/);
-      assert.match(page.data.message, /禁止/);
-    } else {
-      assert.match(page.data.message, /当前老师身份尚未确认/);
-      assert.doesNotMatch(page.data.message, /门店.*名单/);
-    }
+    assert.match(page.data.message, /当前老师身份尚未确认/);
+    assert.doesNotMatch(page.data.message, /门店.*名单/);
   }
 });
 

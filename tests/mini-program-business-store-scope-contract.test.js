@@ -258,7 +258,8 @@ test("teacher NORMAL verification selects its store inside the page", async () =
   page.onLoad({ mode: "NORMAL" });
   await selectFirstTeacherStore(page, calls);
   await page.customerConfirmed({ detail: { customer: { customerCode: "C0001", customerName: "测试客户" } } });
-  assertScopedCalls(calls, ["listActiveTeachers", "getCustomerProductBalances"], "NORMAL verification");
+  assertScopedCalls(calls, ["getCustomerProductBalances"], "NORMAL verification");
+  assert.equal(calls.some(call => call.action === "listActiveTeachers"), false);
 });
 
 test("teacher EXPERIENCE verification selects its store inside the page", async () => {
@@ -266,7 +267,8 @@ test("teacher EXPERIENCE verification selects its store inside the page", async 
   page.onLoad({ mode: "EXPERIENCE" });
   await selectFirstTeacherStore(page, calls);
   await page.customerConfirmed({ detail: { customer: { customerCode: "C0001", customerName: "测试客户" } } });
-  assertScopedCalls(calls, ["listActiveTeachers", "getTeacherExperienceEntitlements"], "EXPERIENCE verification");
+  assertScopedCalls(calls, ["getTeacherExperienceEntitlements"], "EXPERIENCE verification");
+  assert.equal(calls.some(call => call.action === "listActiveTeachers"), false);
 });
 
 test("teacher customer creation selects and persists its store inside the page and clears old form state", async () => {
@@ -316,7 +318,7 @@ test("switching a teacher business page store clears every old-store customer, o
   verificationHarness.page.selectStore({ detail: { value: 2 } });
   assert.equal(verificationHarness.page.data.store.id, "84");
   assert.equal(verificationHarness.page.data.customer, null);
-  assert.equal(verificationHarness.page.data.selectedTeacher, null);
+  assert.equal(verificationHarness.page.data.selectedTeacher.teacherId, teacherSession.teacherId);
   assert.equal(verificationHarness.page.data.selectedProduct, null);
   assert.equal(verificationHarness.page.data.note, "");
   assert.equal(verificationHarness.page.data.captureReady, false);
@@ -354,6 +356,84 @@ const sevenEntries = [
   ["产品购买", "product-purchase", {}], ["退费申请", "recharge", { mode: "REFUND" }],
   ...["NORMAL", "SUPPLEMENT", "EXPERIENCE"].map(mode => [mode, "verification", { mode }])
 ];
+test("all mini-program teacher-roster callers are covered by the teacher/store business-entry matrix", () => {
+  const callers = [];
+  for (const directory of fs.readdirSync(path.join(mini, "pages"))) {
+    const file = path.join(mini, "pages", directory, "index.js");
+    if (fs.existsSync(file) && fs.readFileSync(file, "utf8").includes('callFace("listActiveTeachers"')) callers.push(directory);
+  }
+  assert.deepEqual(callers.sort(), ["product-purchase", "recharge", "verification"]);
+  for (const directory of [...callers, "customer-create"]) {
+    const source = fs.readFileSync(path.join(mini, "pages", directory, "index.js"), "utf8");
+    assert.doesNotMatch(source, /当前老师不在该门店|可办理老师名单/);
+  }
+});
+for (const [label, name, options] of sevenEntries) {
+  test(`${label}: independent teacher uses confirmed self and can choose either active store without a roster read`, async () => {
+    const { page, calls } = loadPage(`pages/${name}/index.js`, teacherSession, {}, action => {
+      assert.notEqual(action, "listActiveTeachers");
+      return responseFor(action);
+    });
+    page.onLoad(options);
+    await selectFirstTeacherStore(page, calls);
+    page.selectStore({ detail: { value: 2 } });
+    await settlePageTasks();
+    assert.equal(page.data.store.id, "84");
+    if (name !== "customer-create") assert.equal(page.data.selectedTeacher.teacherId, teacherSession.teacherId);
+    assert.doesNotMatch(page.data.message, /老师.*名单/);
+  });
+
+  for (const failure of ["missing", "mismatch", "ARCHIVED", "UNAUTHENTICATED", "NETWORK"]) {
+    test(`${label}: ${failure} teacher context never exposes stores or enables business`, async () => {
+      const { page } = loadPage(`pages/${name}/index.js`, teacherSession, {}, action => {
+        assert.equal(action, "getTeacherBusinessContext");
+        if (!["missing", "mismatch"].includes(failure)) throw Object.assign(Error(failure), { code: failure });
+        return { ...responseFor(action), teacher: failure === "missing" ? undefined : { teacherId: "other-person" } };
+      });
+      page.onLoad(options);
+      await settlePageTasks();
+      assert.equal(page.data.stores.length, 0);
+      assert.equal(page.data.store.id, undefined);
+      assert.equal(page.data.error, true);
+      assert.notEqual(page.data.ready, true);
+      assert.doesNotMatch(page.data.message, /老师.*名单/);
+    });
+  }
+
+  for (const isPrimary of [true, false]) {
+    test(`${label}: store ${isPrimary ? "primary" : "subaccount"} remains fixed to its bound store`, async () => {
+      const { page, calls } = loadPage(`pages/${name}/index.js`, { ...storeSession, canManageStoreSubaccounts: isPrimary });
+      page.onLoad(options);
+      await settlePageTasks();
+      if (options.mode === "EXPERIENCE") {
+        assert.equal(calls.length, 0, "store EXPERIENCE entry remains forbidden");
+        return;
+      }
+      const before = calls.length;
+      page.selectStore({ detail: { value: 2 } });
+      assert.equal(page.data.store.id, selectedStore.id);
+      assert.equal(calls.length, before);
+      assert.equal(calls.some(call => call.action === "getTeacherBusinessContext"), false);
+      for (const call of calls) assert.equal(call.payload?.storeId, selectedStore.id);
+    });
+  }
+
+  if (name !== "customer-create" && options.mode !== "EXPERIENCE") {
+    test(`${label}: a store's optional-teacher read failure does not invent a mandatory teacher restriction`, async () => {
+      const { page, calls } = loadPage(`pages/${name}/index.js`, storeSession, {}, action => {
+        if (action === "listActiveTeachers") throw Error("示例网络中断");
+        return responseFor(action);
+      });
+      page.onLoad(options);
+      await settlePageTasks();
+      assert.equal(page.data.store.id, selectedStore.id);
+      assert.equal(page.data.teacherOptionsReady, true);
+      assert.equal(page.data.selectedTeacher.teacherId, "");
+      assert.doesNotMatch(page.data.message, /老师.*名单|禁止核销|禁止提交/);
+      assert.equal(calls.some(call => call.action === "getTeacherBusinessContext"), false);
+    });
+  }
+}
 test("supplement recovery read failure keeps lock and hides technical database details", async () => {
   let clears = 0;
   const { page } = loadPage("pages/verification/index.js", teacherSession, {

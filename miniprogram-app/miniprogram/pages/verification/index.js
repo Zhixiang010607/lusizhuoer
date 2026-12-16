@@ -108,6 +108,7 @@ Page({
     }
   },
   onUnload() {
+    this._businessTeacher = null;
     this._bleStartEpoch = (this._bleStartEpoch || 0) + 1;
     this._bleStartGuard = false;
     this._storeRequestEpoch = (this._storeRequestEpoch || 0) + 1;
@@ -121,10 +122,17 @@ Page({
   async loadTeacherStores() {
     const requestEpoch = (this._storeRequestEpoch || 0) + 1;
     this._storeRequestEpoch = requestEpoch;
-    this.setData({ loadingStores: true, stores: [], storeLabels: ["请选择门店"], storeIndex: 0, store: {}, message: "", error: false });
+    this._businessTeacher = null;
+    this.setData({ loadingStores: true, stores: [], storeLabels: ["请选择门店"], storeIndex: 0, store: {},
+      selectedTeacher: null, teacherOptionsReady: false, teacherReady: false, ready: false, message: "", error: false });
     try {
       const result = await callFace("getTeacherBusinessContext");
       if (requestEpoch !== this._storeRequestEpoch) return;
+      const mine = teacher(result.teacher || {});
+      if (!mine.teacherId || mine.teacherId !== String(this.data.session.teacherId || "")) {
+        throw new Error("当前老师身份未能确认，请退出并重新登录");
+      }
+      this._businessTeacher = mine;
       const stores = (result.stores || []).map(businessStore).filter((item) => item.id && item.name);
       this.setData({
         stores,
@@ -182,7 +190,7 @@ Page({
     this.resetBusinessSelection({ resetTeacher: this.data.session.role === "store", clearNote: true });
     await this.loadProducts();
     if (this.data.session.role === "teacher" && this.data.teacherOptionsReady && !this.data.selectedTeacher) {
-      this.setData({ message: "当前老师不在该门店的可办理老师名单中，已禁止核销", error: true });
+      this.setData({ message: "当前老师身份尚未确认，请重新进入办理页面", error: true });
     }
   },
   async loadTeachers() {
@@ -191,17 +199,26 @@ Page({
     const requestEpoch = (this._teacherRequestEpoch || 0) + 1;
     this._teacherRequestEpoch = requestEpoch;
     this.setData({ teacherOptionsReady: false });
+    if (this.data.session.role === "teacher") {
+      const mine = this._businessTeacher;
+      const confirmed = Boolean(mine && mine.teacherId === String(this.data.session.teacherId || ""));
+      this.setData({
+        teachers: confirmed ? [mine] : [], teacherLabels: confirmed ? [mine.displayName] : [],
+        selectedTeacher: confirmed ? mine : null, teacherIndex: confirmed ? 0 : -1,
+        teacherOptionsReady: true,
+        ...(!confirmed ? { message: "当前老师身份尚未确认，请重新进入办理页面", error: true } : {})
+      });
+      if (confirmed && this.data.customer && this.data.experience) await this.loadProducts();
+      this.syncReady();
+      return;
+    }
     try {
       const result = await callFace("listActiveTeachers", { storeId });
       if (requestEpoch !== this._teacherRequestEpoch || String(this.data.store.id || "") !== storeId) return;
       const activeTeachers = (result.teachers || []).map(teacher).filter((item) => item.teacherId);
-      const values = this.data.session.role === "store"
-        ? [{ teacherId: "", teacherCode: "", teacherName: "不指定业务老师", teacherPhone: "", displayName: "不指定业务老师" }, ...activeTeachers]
-        : activeTeachers;
-      const mineIndex = this.data.session.role === "teacher"
-        ? values.findIndex((item) => item.teacherId === String(this.data.session.teacherId || ""))
-        : 0;
-      const mine = mineIndex >= 0 ? values[mineIndex] : null;
+      const values = [{ teacherId: "", teacherCode: "", teacherName: "不指定业务老师", teacherPhone: "", displayName: "不指定业务老师" }, ...activeTeachers];
+      const mineIndex = 0;
+      const mine = values[0];
       this.setData({
         teachers: values,
         teacherLabels: values.map((item) => item.displayName),
@@ -209,23 +226,18 @@ Page({
         teacherIndex: mineIndex,
         teacherOptionsReady: true
       });
-      if (this.data.session.role === "teacher" && !mine) {
-        this.setData({ message: "当前老师不在该门店的可办理老师名单中，已禁止核销", error: true });
-      }
       if (this.data.customer && this.data.experience) await this.loadProducts();
       this.syncReady();
     } catch (error) {
       if (requestEpoch === this._teacherRequestEpoch && String(this.data.store.id || "") === storeId) {
-        const storeBlank = this.data.session.role === "store"
-          ? [{ teacherId: "", teacherCode: "", teacherName: "不指定业务老师", teacherPhone: "", displayName: "不指定业务老师" }]
-          : [];
+        const storeBlank = [{ teacherId: "", teacherCode: "", teacherName: "不指定业务老师", teacherPhone: "", displayName: "不指定业务老师" }];
         this.setData({
           teachers: storeBlank,
           teacherLabels: storeBlank.map((item) => item.teacherName),
           teacherIndex: storeBlank.length ? 0 : -1,
           selectedTeacher: storeBlank[0] || null,
           teacherOptionsReady: true,
-          message: error.message || (this.data.session.role === "teacher" ? "当前老师信息读取失败，已禁止核销" : "老师列表读取失败；仍可不指定老师办理"),
+          message: error.message || "老师列表读取失败；仍可不指定老师办理",
           error: true
         });
         this.syncReady();
