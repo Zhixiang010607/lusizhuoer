@@ -1,0 +1,50 @@
+{
+  "sourceCommit": "c80318d8805558fd2979c17d4e1498c0ef76bfd4",
+  "faceRecognition": {
+    "name": "faceRecognition",
+    "version": "v162",
+    "status": "Active",
+    "configurationUnchanged": true,
+    "healthOK": true,
+    "zipSha256": "50ff8d98a63b882ef5dc7e1257b70a7a7cc40ee04ed3c89ac10be009a3e8f0de",
+    "downloadedMatchingFiles": 10
+  },
+  "additionalVerification": {
+    "dependencyPackagesBefore": 284,
+    "dependencyPackagesAfter": 284,
+    "dependencyVersionDifferences": 0,
+    "timersUnchanged": true,
+    "imageProbeUnchanged": true,
+    "imageRuntime": {
+      "ready": true,
+      "node": "18.15.0",
+      "platform": "linux",
+      "arch": "x64",
+      "sharp": "0.34.5",
+      "jpegBytes": [
+        10514,
+        10480
+      ]
+    },
+    "dependencyFilesByteIdentical": 13263
+  },
+  "productionSQLExecuted": false,
+  "productionDataRepaired": false,
+  "otherCloudFunctionsDeployed": false,
+  "redemptionImplementationUnchanged": true,
+  "legacyMiniProgramContractPreserved": true,
+  "tests": {
+    "nodePassed": 1333,
+    "newClientBoundaryCases": 24,
+    "newServerBoundaryCases": 3,
+    "isolatedPostgresChecks": 16,
+    "isolatedConcurrentEnrollmentRequests": 128,
+    "scopeChecksPerLayout": 698,
+    "scopeLayouts": 2,
+    "productionWrites": 0
+  },
+  "miniProgramTarget": "0.3.106",
+  "miniProgramUploadVerified": true,
+  "miniProgramVersion": "0.3.106",
+  "miniProgramSourceCommit": "c80318d8805558fd2979c17d4e1498c0ef76bfd4"
+}
