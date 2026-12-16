@@ -1,0 +1,68 @@
+{
+  "date": "2026-12-16",
+  "sourceCommit": "7800f8772ae2c250ab087eacae0cf34f9084d1d1",
+  "scope": "customer transfers within current brand; HQ and related independent teachers added",
+  "sql": {
+    "file": "database/cloudbase-console/118-01-customer-transfer-roles.sql",
+    "executed": true,
+    "verificationFile": "database/cloudbase-console/118-readonly-verify.sql",
+    "verificationExecuted": true,
+    "backupVerified": true,
+    "tableCount": 58,
+    "sourceRows": 2067,
+    "backupRows": 2067,
+    "mismatchedTables": 0
+  },
+  "databaseVerification": {
+    "changedExistingFunctions": [
+      "transfer_customer_store_v115(text,text,bigint,bigint,bigint,bigint,text)"
+    ],
+    "addedFunctions": [
+      "can_transfer_customer_v118(text,bigint,bigint,bigint)"
+    ],
+    "unchangedExistingFunctions": 143,
+    "unchangedTriggers": 114,
+    "auditHistoryCountUnchanged": true,
+    "readonlyVerification": {
+      "scope_ready": true,
+      "audit_roles_ready": true,
+      "client_execute_blocked": true,
+      "existing_order_guards_preserved": true
+    }
+  },
+  "cloudFunction": {
+    "name": "faceRecognition",
+    "version": "v161",
+    "status": "Active",
+    "configurationUnchanged": true,
+    "healthOK": true,
+    "zipSha256": "c8cd0b4ea960868f8bc3069f011bdbe0a7e30c3586e3def433e40d0c7321f835",
+    "downloadedMatchingFiles": 10
+  },
+  "regressions": {
+    "nodePassed": 1209,
+    "nodeFailed": 0,
+    "nodeSkipped": 0,
+    "isolatedPostgresUniqueChecksPerLayout": [
+      676,
+      676
+    ],
+    "transferPageAndContractChecks": 14,
+    "hqTeacherEightWayTransferOneWinner": true,
+    "teacherMaintenanceScopePreserved": true,
+    "unrelatedTeacherAndStoreSubaccountDenied": true,
+    "oldOrdersAndBalancesPreserved": true,
+    "existingTransfersPreserved": true,
+    "historyCollapsedUntilOpened": true
+  },
+  "miniProgram": {
+    "compatibleVersion": "0.3.102",
+    "runtimeSourceByteIdentical": true,
+    "newUploadRequired": false,
+    "newUploadPerformed": false
+  },
+  "webChanged": false,
+  "redemptionImplementationChanged": false,
+  "productionCustomerTransferredForTesting": false,
+  "physicalDeviceTested": false
+}
