@@ -1,0 +1,143 @@
+{
+  "version": "0.3.105",
+  "previousVersion": "0.3.104",
+  "sourceCommit": "86cd91e49b8fe8469ef4354adad3ae6c8e7b258a",
+  "trackedClientFiles": 307,
+  "stagedFiles": 333,
+  "runtimeFilesChanged": [
+    "miniprogram/pages/customers/index.js",
+    "miniprogram/pages/records/index.js"
+  ],
+  "protectedFilesByteIdentical": [
+    "miniprogram/components/verification-camera-capture/index.js",
+    "miniprogram/components/verification-camera-capture/index.json",
+    "miniprogram/components/verification-camera-capture/index.wxml",
+    "miniprogram/components/verification-camera-capture/index.wxss",
+    "miniprogram/pages/attendance/index.js",
+    "miniprogram/pages/attendance/index.json",
+    "miniprogram/pages/attendance/index.wxml",
+    "miniprogram/pages/attendance/index.wxss",
+    "miniprogram/pages/customer-create/index.js",
+    "miniprogram/pages/product-purchase/index.js",
+    "miniprogram/pages/product-purchase/index.json",
+    "miniprogram/pages/product-purchase/index.wxml",
+    "miniprogram/pages/product-purchase/index.wxss",
+    "miniprogram/pages/recharge/index.js",
+    "miniprogram/pages/recharge/index.json",
+    "miniprogram/pages/recharge/index.wxml",
+    "miniprogram/pages/recharge/index.wxss",
+    "miniprogram/pages/verification/index.js",
+    "miniprogram/pages/verification/index.json",
+    "miniprogram/pages/verification/index.wxml",
+    "miniprogram/pages/verification/index.wxss",
+    "miniprogram/services/ble-verification.js",
+    "miniprogram/services/order-receipt.js",
+    "miniprogram/services/submission.js",
+    "miniprogram/services/verification-capture-photo.js",
+    "miniprogram/services/verification-photo-upload-queue.js"
+  ],
+  "cloudFunctionsChanged": false,
+  "databaseChanged": false,
+  "sqlExecuted": false,
+  "redemptionAndBusinessEntryControllersByteIdentical": true,
+  "officialFinalSuccess": true,
+  "officialReceipt": "WeChat DevTools CLI",
+  "cliSuccessLineReceived": true,
+  "exitCode": 0,
+  "completedAtSydney": "2026-12-16T18:19:02.718000+11:00",
+  "mainPackageBytes": 2030956,
+  "totalPackageBytes": 4144857,
+  "subpackageCount": 42,
+  "subpackageBytes": {
+    "/packages/report-font/": 764275,
+    "/pages/attendance-tracking/": 25266,
+    "/pages/attendance/": 46896,
+    "/pages/customer-create/": 9992,
+    "/pages/customer-detail/": 66806,
+    "/pages/customer-face/": 11849,
+    "/pages/customers/": 23548,
+    "/pages/daily-report-tracking/": 21994,
+    "/pages/daily-report/": 17973,
+    "/pages/distributors/": 82942,
+    "/pages/hq-directory/": 31345,
+    "/pages/hq-sms-settings/": 7087,
+    "/pages/inactive-customers/": 31426,
+    "/pages/low-balance-customers/": 33799,
+    "/pages/order-detail/": 89218,
+    "/pages/product-create/": 6301,
+    "/pages/product-detail/": 40012,
+    "/pages/product-management/": 7152,
+    "/pages/product-purchase-detail/": 9361,
+    "/pages/product-purchase/": 16176,
+    "/pages/project-intro/": 213131,
+    "/pages/rating-analysis/": 43233,
+    "/pages/recharge/": 29503,
+    "/pages/records/": 29225,
+    "/pages/retail-product-create/": 5647,
+    "/pages/retail-product-management/": 9991,
+    "/pages/reviews/": 33949,
+    "/pages/store-create/": 6346,
+    "/pages/store-detail/": 34382,
+    "/pages/store-edit/": 19078,
+    "/pages/store-subaccount-edit/": 19205,
+    "/pages/store-subaccounts/": 24639,
+    "/pages/teacher-customer-query/": 13950,
+    "/pages/teacher-customers/": 11831,
+    "/pages/teacher-detail/": 94927,
+    "/pages/teacher-edit/": 17859,
+    "/pages/teacher-face/": 11837,
+    "/pages/team-dashboard/": 27181,
+    "/pages/team-operations/": 10998,
+    "/pages/training-materials/": 36748,
+    "/pages/verification/": 55450,
+    "/pages/work-calendar/": 21373
+  },
+  "stagingManifestSHA256": "3d6a6b5012e523026353d7a1baebd6ded45bfe44c4296009019f742723e3032b",
+  "postUploadBytesEqual": true,
+  "tests": {
+    "passed": 1306,
+    "failed": 0,
+    "skipped": 0,
+    "newExportRefreshRegressionCases": 13,
+    "databaseLayouts": {
+      "db-current": {
+        "checks": 698,
+        "productionWrites": 0,
+        "checksSHA256": "0be8c3330bfa239a70b5e46d580111b9f8469517e9544db8b057814d42b57874"
+      },
+      "db-legacy": {
+        "checks": 698,
+        "productionWrites": 0,
+        "checksSHA256": "0be8c3330bfa239a70b5e46d580111b9f8469517e9544db8b057814d42b57874"
+      }
+    },
+    "registeredRoutes": 49,
+    "roles": [
+      "hq",
+      "store",
+      "distributor"
+    ],
+    "historicalCoreDigestsPreserved": true,
+    "physicalDeviceTested": false
+  },
+  "productionInspectionReadOnly": true,
+  "cloudFunctionsDeployed": false,
+  "webPublished": false,
+  "experienceVersionConfirmed": false,
+  "reviewSubmitted": false,
+  "formalRelease": false,
+  "backendEvents": [
+    {
+      "timestamp": "2026-12-16T15:16:27.730+08:00",
+      "event": "progressStart"
+    },
+    {
+      "timestamp": "2026-12-16T15:19:02.718+08:00",
+      "event": "progressSuccess"
+    },
+    {
+      "timestamp": "2026-12-16T15:19:02.718+08:00",
+      "event": "reportNewRemoteDebug"
+    }
+  ]
+}
