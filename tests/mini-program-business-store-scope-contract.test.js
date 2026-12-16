@@ -20,7 +20,7 @@ const scopedLoadActions = new Set([
 
 function responseFor(action) {
   if (action === "getTeacherBusinessContext") {
-    return { stores: [
+    return { teacher: { teacherId: "9", teacherCode: "T0009", teacherName: "测试老师" }, stores: [
       { storeId: "42", storeCode: "S0042", storeName: "测试门店" },
       { storeId: "84", storeCode: "S0084", storeName: "第二门店" }
     ] };
@@ -147,7 +147,9 @@ test("teacher recharge selects its store inside the page before loading scoped o
   const { page, calls } = loadPage("pages/recharge/index.js");
   page.onLoad({ mode: "NEW" });
   await selectFirstTeacherStore(page, calls);
-  assertScopedCalls(calls, ["listActiveTeachers", "listActiveProducts"], "recharge");
+  assertScopedCalls(calls, ["listActiveProducts"], "recharge");
+  assert.equal(calls.some(call => call.action === "listActiveTeachers"), false);
+  assert.equal(page.data.selectedTeacher.teacherId, teacherSession.teacherId);
 });
 
 test("teacher refund selects its store inside the page before loading scoped options", async () => {
@@ -155,7 +157,100 @@ test("teacher refund selects its store inside the page before loading scoped opt
   page.onLoad({ mode: "REFUND" });
   await selectFirstTeacherStore(page, calls);
   await page.customerConfirmed({ detail: { customer: { customerCode: "C0001", customerName: "测试客户" } } });
-  assertScopedCalls(calls, ["listActiveTeachers", "getCustomerProductBalances"], "refund");
+  assertScopedCalls(calls, ["getCustomerProductBalances"], "refund");
+  assert.equal(calls.some(call => call.action === "listActiveTeachers"), false);
+  assert.equal(page.data.selectedTeacher.teacherId, teacherSession.teacherId);
+});
+
+test("teacher recharge and refund bind the authenticated self at every offered store without a store teacher roster", async () => {
+  for (const mode of ["NEW", "REFUND"]) {
+    const { page, calls } = loadPage("pages/recharge/index.js", teacherSession, {}, action => {
+      assert.notEqual(action, "listActiveTeachers", "teacher identity must not depend on a second parallel roster read");
+      return responseFor(action);
+    });
+    page.onLoad({ mode });
+    await selectFirstTeacherStore(page, calls);
+    for (const storeIndex of [1, 2, 1]) {
+      page.selectStore({ detail: { value: storeIndex } });
+      await settlePageTasks();
+      await page.customerConfirmed({ detail: { customer: { customerCode: "QA-CUSTOMER", customerName: "示例客户" } } });
+      page.setData({ selectedProduct: { productId: "6", usableCount: 3 } });
+      page.inputCount({ detail: { value: "1" } });
+      assert.equal(page.data.ready, true);
+      assert.equal(page.data.selectedTeacher.teacherId, teacherSession.teacherId);
+      assert.equal(page.data.store.id, storeIndex === 1 ? "42" : "84");
+      assert.doesNotMatch(page.data.message, /老师.*名单/);
+    }
+  }
+});
+
+test("recharge rejects missing or different authenticated teacher identity before offering stores", async () => {
+  for (const authenticatedTeacher of [undefined, { teacherId: "" }, { teacherId: "other-teacher" }]) {
+    const { page } = loadPage("pages/recharge/index.js", teacherSession, {}, action => {
+      assert.equal(action, "getTeacherBusinessContext");
+      return { ...responseFor(action), teacher: authenticatedTeacher };
+    });
+    page.onLoad({ mode: "NEW" });
+    await settlePageTasks();
+    assert.equal(page.data.stores.length, 0);
+    assert.equal(page.data.selectedTeacher, null);
+    assert.equal(page.data.ready, false);
+    assert.match(page.data.message, /退出并重新登录/);
+  }
+});
+
+test("archived teacher or failed context cannot reuse a previously confirmed recharge identity", async () => {
+  for (const code of ["ARCHIVED", "UNAUTHENTICATED", "FUNCTION_INVOCATION_FAILED"]) {
+    let failed = false;
+    const { page, calls } = loadPage("pages/recharge/index.js", teacherSession, {}, action => {
+      if (action === "getTeacherBusinessContext" && failed) throw Object.assign(Error(code), { code });
+      return responseFor(action);
+    });
+    page.onLoad({ mode: "NEW" });
+    await selectFirstTeacherStore(page, calls);
+    assert.equal(page.data.selectedTeacher.teacherId, teacherSession.teacherId);
+    failed = true;
+    await page.loadTeacherStores();
+    assert.equal(page.data.stores.length, 0);
+    assert.equal(page.data.selectedTeacher, null);
+    assert.equal(page.data.ready, false);
+    assert.equal(page._businessTeacher, null);
+    assert.equal(page.data.message, code);
+  }
+});
+
+test("late recharge teacher contexts and unloaded pages cannot replace a newer identity", async () => {
+  const pending = [];
+  const { page } = loadPage("pages/recharge/index.js", teacherSession, {}, action => {
+    assert.equal(action, "getTeacherBusinessContext");
+    return new Promise(resolve => pending.push(resolve));
+  });
+  page.setData({ session: teacherSession });
+  const first = page.loadTeacherStores();
+  const second = page.loadTeacherStores();
+  pending[1](responseFor("getTeacherBusinessContext"));
+  await second;
+  pending[0]({ teacher: { teacherId: "unrelated" }, stores: [] });
+  await first;
+  assert.equal(page._businessTeacher.teacherId, teacherSession.teacherId);
+  assert.equal(page.data.stores.length, 2);
+  const third = page.loadTeacherStores();
+  page.onUnload();
+  pending[2](responseFor("getTeacherBusinessContext"));
+  await third;
+  assert.equal(page._businessTeacher, null);
+  assert.equal(page.data.ready, false);
+});
+
+test("simultaneous recharge pages keep teacher identities independent", async () => {
+  const pages = ["9", "10"].map(id => loadPage("pages/recharge/index.js", { ...teacherSession, teacherId: id, uid: "qa-" + id }, {}, action => ({
+    ...responseFor(action), ...(action === "getTeacherBusinessContext" ? { teacher: { teacherId: id, teacherName: "示例老师" } } : {})
+  })));
+  pages.forEach(({ page }) => page.onLoad({ mode: "NEW" }));
+  await settlePageTasks();
+  pages.forEach(({ page }) => page.selectStore({ detail: { value: 1 } }));
+  await settlePageTasks();
+  assert.deepEqual(pages.map(({ page }) => page.data.selectedTeacher.teacherId), ["9", "10"]);
 });
 
 test("teacher NORMAL verification selects its store inside the page", async () => {
@@ -203,7 +298,8 @@ test("switching a teacher business page store clears every old-store customer, o
   rechargeHarness.page.selectStore({ detail: { value: 2 } });
   assert.equal(rechargeHarness.page.data.store.id, "84");
   assert.equal(rechargeHarness.page.data.customer, null);
-  assert.equal(rechargeHarness.page.data.selectedTeacher, null);
+  assert.equal(rechargeHarness.page.data.selectedTeacher.teacherId, teacherSession.teacherId,
+    "switching stores preserves only the same server-confirmed self, never a store-scoped teacher choice");
   assert.equal(rechargeHarness.page.data.selectedProduct, null);
   assert.equal(rechargeHarness.page.data.unitCount, "");
   assert.equal(rechargeHarness.page.data.note, "");

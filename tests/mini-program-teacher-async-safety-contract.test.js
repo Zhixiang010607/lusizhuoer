@@ -409,7 +409,7 @@ test("refund balance requests cannot overwrite the newly selected customer", asy
   assert.doesNotMatch(page.data.message, /请从充值查询进入/);
 });
 
-test("recharge and verification explain when the signed-in teacher is not eligible at the store", async () => {
+test("business pages fail closed when the signed-in teacher identity is unconfirmed", async () => {
   for (const file of ["recharge", "verification"]) {
     const definition = loadBusinessPage(file, async (action) => {
       assert.equal(action, "listActiveTeachers");
@@ -422,8 +422,13 @@ test("recharge and verification explain when the signed-in teacher is not eligib
     assert.equal(page.data.teacherOptionsReady, true);
     assert.equal(page.data.selectedTeacher, null);
     assert.equal(page.data.error, true);
-    assert.match(page.data.message, /当前老师不在该门店/);
-    assert.match(page.data.message, /禁止/);
+    if (file === "verification") {
+      assert.match(page.data.message, /当前老师不在该门店/);
+      assert.match(page.data.message, /禁止/);
+    } else {
+      assert.match(page.data.message, /当前老师身份尚未确认/);
+      assert.doesNotMatch(page.data.message, /门店.*名单/);
+    }
   }
 });
 
