@@ -37,7 +37,7 @@ async function customerTransfer(action,event,ctx) {
      SELECT c.id,s.id AS source_id,x.distributor_id,
        COALESCE(c.customer_status='ACTIVE' AND s.store_status='ACTIVE' AND brand.account_status='ACTIVE'
          AND brand.role_code='distributor' AND
-         ((a.role_code='store' AND s.store_account_id=a.id) OR (a.role_code='distributor' AND a.id=x.distributor_id))
+         public.can_transfer_customer_v118(${q(uid)},c.id,s.id,x.distributor_id)
          AND NOT EXISTS(SELECT 1 FROM public.distributor_operations op WHERE op.target_staff_id=x.distributor_id
            AND op.kind IN ('STATUS','ASSIGN') AND op.state IN ('PREPARED','APPLYING')),false) AS allowed
        FROM public.customers c JOIN public.stores s ON s.id=c.created_store_id

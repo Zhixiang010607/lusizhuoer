@@ -43,7 +43,7 @@ test("transfer requires a separate target and confirmation, cancel or clear does
   assert.equal(dialogs.length, 1);
   assert.equal(calls.length, 0);
 });
-for (const role of ["store", "distributor"]) {
+for (const role of ["store", "distributor", "hq", "teacher"]) {
   test(role + " sends exactly one transfer, then discards the former profile", async () => {
     const { page, dialogs, calls, routes } = fixture(role);
     page.load = async () => routes.push("reload");
@@ -87,4 +87,14 @@ test("former store order stays readable as a summary without opening another sto
   page.data.visibleHistory = [{id:"8", recordCode:"RC-8", orderStoreId:"2", orderStoreCode:"S002", orderStoreName:"乙店"}];
   page.openOrder({currentTarget:{dataset:{id:"8",code:"RC-8"}}});
   assert.match(dialogs[0].content,/乙店\n门店编号 S002/);
+});
+for(const role of ['hq','teacher','store','distributor'])test(role+' transfer history remains collapsed until explicitly opened',()=>{
+ const {page}=fixture(role);
+ page.data.transfer.history=[{from:'甲店',to:'乙店',actor:'操作人',at:'2026-12-16 11:00'}];
+ assert.equal(page.data.transferOpen,false);
+ page.toggleTransfer();assert.equal(page.data.transferOpen,true);
+ page.toggleTransfer();assert.equal(page.data.transferOpen,false);
+ assert.equal(page.data.transfer.history[0].actor,'操作人');
+ const template=fs.readFileSync(require.resolve('../miniprogram-app/miniprogram/pages/customer-detail/index.wxml'),'utf8');
+ assert.match(template,/wx:if="\{\{transferOpen && transfer.history.length\}\}"/);
 });

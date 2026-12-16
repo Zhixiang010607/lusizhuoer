@@ -1,6 +1,14 @@
+# faceRecognition v161 同品牌客户转店权限
+
+当前版本：`v161`，交付包 `faceRecognition-v161.zip`。完整备份并执行 SQL 118、独立验收后部署本函数，核对 health、配置及下载源码。现有小程序 0.3.102 按服务端权限显示入口，无需改客户端。staffAccount v117 与其他版本见 docs/releases/current-cloud-versions.json。
+
+总部和对该客户具有既有维护权限的独立老师可使用现有变更门店入口，只能转入客户当前品牌商名下其他活跃门店。老师精确查询他人客户仍只读，门店子账号仍不能转店。SQL 118 仅扩展转店授权及审计角色，保留原 API、锁序、幂等、原店校验、版本和核销进行中阻断。不改历史工单、余次、人脸、照片或核销链路。
+
+## 历史版本
+
 # faceRecognition v160 照片并发与请求重放
 
-当前版本：`v160`，交付包 `faceRecognition-v160.zip`。沿用现有表结构与 SQL 117，无需执行 SQL。与 staffAccount v117 共同支持小程序 0.3.102，先核对 health、配置及下载源码。其余函数沿用 docs/releases/current-cloud-versions.json。
+历史版本：`v160`，交付包 `faceRecognition-v160.zip`。沿用现有表结构与 SQL 117，无需执行 SQL。与 staffAccount v117 共同支持小程序 0.3.102，先核对 health、配置及下载源码。其余函数沿用 docs/releases/current-cloud-versions.json。
 
 包含 v159 的明确并发冲突处理。同一请求在处理中重复到达、另一个尝试已提交时，零行写入后按原请求凭证返回同一成功结果，清理当前未入库尝试的资源并保留赢家。不同请求冲突返回稍后重试，传输未知继续回读凭证。照片质量、活体、权限和核销链路保持原实现。
 
