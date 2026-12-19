@@ -29,7 +29,12 @@ function createReviewIM({executeSql, env=process.env, request=globalThis.fetch,
       {method:"POST",headers:{"Content-Type":"application/json"},redirect:"error",signal,body:JSON.stringify(body)});
     if (!response.ok) throw Error("IM transport unavailable");
     const result=await response.json();
-    if (result.ActionStatus!=="OK" || result.ErrorCode!==0) throw Error("IM request rejected");
+    // Tencent returns SomeError when one platform has never logged in (70107).
+    // Only presence queries can use partial results, never a send or a probe.
+    const partialPresence=path==="query_online_status" && !body.To_Account.includes(ADMIN) &&
+      result.ActionStatus==="SomeError" && Array.isArray(result.QueryResult) &&
+      Array.isArray(result.ErrorList) && result.ErrorList.length>0;
+    if (result.ErrorCode!==0 || (result.ActionStatus!=="OK" && !partialPresence)) throw Error("IM request rejected");
     return result;
   }
   async function bounded(operation) {
@@ -53,7 +58,9 @@ function createReviewIM({executeSql, env=process.env, request=globalThis.fetch,
       const recipients=[...new Set(rows.flatMap(row=>["mini","web"].map(platform=>identity(row.staff_id,platform))))];
       // Query IM presence only on a committed change. Do not create offline users.
       const status=await api("query_online_status",{To_Account:recipients},signal);
-      const online=(status.QueryResult||[]).filter(x=>x.Status==="Online" && recipients.includes(x.To_Account)).map(x=>x.To_Account);
+      const failed=new Set((status.ErrorList||[]).map(x=>x.To_Account));
+      const online=[...new Set((status.QueryResult||[]).filter(x=>x.Status==="Online" &&
+        recipients.includes(x.To_Account) && !failed.has(x.To_Account)).map(x=>x.To_Account))];
       if (!online.length) return true;
       const result=await api("batchsendmsg",{SyncOtherMachine:2,OnlineOnlyFlag:1,To_Account:online,
         MsgRandom:crypto.randomInt(1,0xffffffff),MsgBody:[{MsgType:"TIMCustomElem",

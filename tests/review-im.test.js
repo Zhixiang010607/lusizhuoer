@@ -128,3 +128,33 @@ for(const platform of ["mini","web"])test(platform+" IM filters unrelated messag
   stop();await flush();f.emit("message",[msg]);assert.equal(changes,3);
   assert.equal(f.destroyed(),1);assert.equal(errors,0);
 });
+
+test("real IM partial presence: a never-used platform (70107) must not silence the signed-in platform",async()=>{
+  for(const platform of ["mini","web"]){
+    const targets=[];
+    const im=createReviewIM({env,sign,executeSql:async()=>[{staff_id:17}],request:async(url,opts)=>{
+      const body=JSON.parse(opts.body);
+      if(url.includes("/query_online_status?")){
+        const yes=body.To_Account[platform==="mini"?0:1], no=body.To_Account[platform==="mini"?1:0];
+        return respond({ActionStatus:"SomeError",QueryResult:[yes,yes,no,"unknown"].map(To_Account=>({To_Account,Status:"Online"})),
+          ErrorList:[{To_Account:no,ErrorCode:70107}]});
+      }
+      targets.push(...body.To_Account);
+      return respond({});
+    }});
+    assert.equal(await im.notify(),true);
+    assert.deepEqual(targets,[im.ticket(employee,platform).userID]);
+  }
+});
+
+test("IM partial response is never accepted as a successful health probe, send, or failed query",async()=>{
+  for(const mode of ["probe","query","send"]){
+    const im=createReviewIM({env,sign,warn:()=>{},executeSql:async()=>[{staff_id:17}],request:async(url,opts)=>{
+      const [To_Account,other]=JSON.parse(opts.body).To_Account;
+      const QueryResult=[{To_Account,Status:"Online"}];
+      if(mode==="send" && url.includes("/query_online_status?"))return respond({QueryResult});
+      return respond({ActionStatus:"SomeError",ErrorCode:mode==="query"?6100:0,QueryResult,ErrorList:[{To_Account:other,ErrorCode:70107}]});
+    }});
+    assert.equal(await (mode==="probe"?im.probe():im.notify()),false);
+  }
+});
