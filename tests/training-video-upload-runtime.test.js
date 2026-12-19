@@ -18,12 +18,13 @@ const fixture = (bytes, options = {}) => {
   const video = { name: "test.mp4", mimeType: "video/mp4", bytes, path: "temporary" };
   const db = options.storage || new Map();
   const wx = {
+    createOffscreenCanvas: options.canvas, createVideoDecoder: options.decoder,
     getStorageSync: key => db.get(key), setStorageSync: (key,val) => db.set(key,structuredClone(val)),
     removeStorageSync: key => db.delete(key),
     chooseMedia(args) {
       assert.equal(args.sourceType.join(), "album");
       assert.equal(args.mediaType.join(), "video");
-      args.success({ tempFiles: [{ tempFilePath: video.path, size: bytes }] });
+      args.success({ tempFiles: [{ tempFilePath: video.path, thumbTempFilePath: options.thumb, size: bytes }] });
     },
     arrayBufferToBase64: data => Buffer.from(data).toString("base64"),
     getFileSystemManager: () => ({
@@ -71,6 +72,7 @@ const fixture = (bytes, options = {}) => {
   };
   const callStaff = async (action, data) => {
     calls.push(action);
+    options.inspect?.(action,data);
     assert.equal(data.clientRequestId, id);
     if (action === "beginTrainingVideoUpload") return { token: "qa-only", reference: "pg://training-videos/training-videos/7/" + id + ".mp4" };
     assert.equal(action, "confirmTrainingVideoUpload");
@@ -171,4 +173,52 @@ test("a cold restart after lost publication response recovers without a local vi
   assert.deepEqual(second.calls, ["confirmTrainingVideoUpload"]);
   assert.equal(second.published.length, 1);
   assert.equal(storage.size, 0);
+});
+
+test("only final video confirmation carries the resized cover, never a path, progress or cold-start receipt", async () => {
+  const storage = new Map(), payloads=[];
+  const canvas = {
+    createImage:()=>({width:1920,height:1080,set src(value){assert.equal(value,"frame.jpg");this.onload();}}),
+    getContext:()=>({drawImage:(_image,x,y,width,height)=>assert.deepEqual([x,y,width,height],[0,0,320,180])}),
+    toDataURL:()=> "data:image/jpeg;base64,/9j/frame"
+  };
+  const h=fixture(MB,{storage,canvas:()=>canvas,thumb:"frame.jpg",uncertain:true,inspect:(_action,input)=>payloads.push(input)});
+  await h.api.start(h.owner,await h.api.choose(),title,id);
+  assert.equal(payloads[0].coverJpeg,undefined);assert.equal(payloads[1].coverJpeg,"/9j/frame");
+  assert.doesNotMatch(JSON.stringify([...storage,h.progress]),/frame\.jpg|\/9j\//);
+  assert.equal(storage.size,1);
+});
+test("missing thumbnail, bad canvas and oversized frames cannot fail a video upload",async()=>{
+  for (const thumb of ["", "frame.jpg"]) {
+    const h=fixture(MB,{thumb,canvas:()=>({createImage:()=>({width:1,height:1,set src(v){this.onload()}}),
+      getContext:()=>({drawImage(){}}),toDataURL:()=>"data:image/jpeg;base64,/9j/"+ "x".repeat(90000)}),
+      inspect:(_action,input)=>assert(!input.coverJpeg)});
+    await h.api.start(h.owner,await h.api.choose(),title,id);
+    assert.equal(h.published.length,1);
+  }
+});
+
+test("no album thumbnail decodes at most one local frame, releases decoder and never blocks on failure", async () => {
+  for(const failure of [false,true]){
+    let frameReads=0, removed=0, captured;
+    const decoder={
+      async start(options){assert.equal(options.source,"temporary");},
+      async getFrameData(){
+        frameReads++;
+        if(failure) throw new Error("unsupported");
+        return {width:2,height:1,data:new Uint8Array([22,33,44,255,55,66,77,255]).buffer};
+      },
+      async remove(){removed++;}
+    };
+    const canvas={getContext:()=>({
+      createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+      putImageData:image=>{captured=[...image.data]}
+    }),toDataURL:()=>"data:image/jpeg;base64,/9j/first"};
+    const payloads=[];
+    const h=fixture(MB,{canvas:()=>canvas,decoder:()=>decoder,inspect:(action,input)=>payloads.push(input)});
+    await h.start();
+    assert.equal(removed,1);assert.equal(frameReads,1);assert.equal(h.published.length,1);
+    assert.equal(payloads[1].coverJpeg,failure?undefined:"/9j/first");
+    if(!failure) assert.deepEqual(captured,[22,33,44,255,55,66,77,255]);
+  }
 });

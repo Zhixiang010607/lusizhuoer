@@ -41,6 +41,7 @@ function harness({ bytes = 280 * 1024, savedStorage = null } = {}) {
     clearTimeout: (id) => timers.delete(id),
     require: (name) => name.endsWith("training-material-cache") ? { store: async (file) => { caches.push(file); if (faults.cache) await faults.cache(); } } : ({ callStaff: async (action, payload) => {
       calls.push(action);
+      if (action === "prepareTrainingPdfCover") return faults.cover(payload);
       if (action === "beginTrainingMaterialUpload") {
         if (faults.begin) await faults.begin(payload);
         return { reference: "test-private-reference", upload: { url: "https://example.invalid/private", method: "PUT" } };
@@ -832,4 +833,24 @@ test("a PDF reference that cannot be persisted blocks the PUT until local storag
   await h.flush();
   assert(!h.calls.includes("PUT"));
   assert(!h.calls.includes("confirmTrainingMaterialUpload"));
+});
+
+test("chat PDF starts one cover job after publication, even without the learning page", async () => {
+  const h = harness();
+  let complete;
+  h.faults.material = { id: "71", status: "PUBLISHED", kind: "PDF" };
+  h.faults.cover = ({materialId}) => {
+    assert.equal(materialId,"71");
+    return new Promise(resolve=>{complete=resolve});
+  };
+  h.queue.enqueue(h.input()); await h.flush();
+  assert.equal(h.queue.allTasks().length,0,"thumbnail should not delay the queue");
+  const pending = h.queue.pdfCover("71","test-owner",false);
+  assert(pending);
+  assert.equal(h.queue.pdfCover("71","test-owner",true),pending);
+  assert.equal(h.queue.pdfCover("71","other",true),undefined);
+  assert.equal(h.calls.filter(x=>x==="prepareTrainingPdfCover").length,1);
+  h.data.session.loginAt = "another-login";
+  complete({jpeg:"/9j/fixture"});assert.equal(await pending,"");
+  assert(!JSON.stringify([...h.storage]).includes("/9j/"));
 });

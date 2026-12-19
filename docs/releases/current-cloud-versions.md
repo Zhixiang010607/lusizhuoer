@@ -2,9 +2,11 @@
 
 本文件与current-cloud-versions.json是当前跨函数部署基线；各旧ZIP内README的日期矩阵是该包发布时的历史快照，不为更新矩阵而重新上传未变更函数。
 
-交付目标为 staffAccount v121、distributorPortal v6、faceRecognition v166、verificationPhoto v15（共享实现 v14）、customerRating v11、teacherCreate v11。
+交付目标为 staffAccount v122、distributorPortal v6、faceRecognition v166、verificationPhoto v15（共享实现 v14）、customerRating v11、teacherCreate v11。
 
-培训学习已按 [SQL 122 指引](../../database/cloudbase-console/122-README.md) 预检、备份、迁移并独立核验，已部署 staffAccount v121，核对运行版本、配置与下载文件。内嵌页单独发布并回读。微信开发版 0.3.112 已上传，未提审。手机本地文件入口待微信业务域名校验，聊天 PDF 和相册视频可先试用。其他云函数、审核短信和核销保持原状。[部署记录](2026-12-20-training-122.json)
+本次培训封面待部署。先按 [SQL 123 指引](../../database/cloudbase-console/123-README.md) 预检、备份、迁移和独立核验，再部署 staffAccount v122 完整包，保留现有配置，核对 health、IM 和回下载代码。单独更新 training-picker 两个静态文件并回读，最后上传小程序开发版。无需部署其他云函数。
+
+前一版培训学习已按 [SQL 122 指引](../../database/cloudbase-console/122-README.md) 预检、备份、迁移并独立核验，已部署 staffAccount v121，核对运行版本、配置与下载文件。内嵌页单独发布并回读。微信开发版 0.3.112 已上传，未提审。手机本地文件入口待微信业务域名校验，聊天 PDF 和相册视频可先试用。其他云函数、审核短信和核销保持原状。[部署记录](2026-12-20-training-122.json)
 
 上轮在已验收的 SQL 121 和审核短信关闭状态上部署 staffAccount v120 与 faceRecognition v166，无新 SQL。两个函数使用同一免费 IM 体验版的服务端配置，依次验证运行版本、代码回下载和 reviewIMProbe。不开启短信发送或分钟任务。两函数已验收，Web 已部署并回读。小程序 0.3.111 开发者工具后台已报告成功，公众平台版本、合法域名和真机收发待核对。详见[交付记录](2026-12-20-review-im-verification.json)。
 

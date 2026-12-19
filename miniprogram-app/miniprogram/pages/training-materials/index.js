@@ -111,7 +111,7 @@ function sameReader(session) {
 
 Page({
   data: {
-    kind: "PDF", player: null, videoTask: null, localRetry: false,
+    kind: "PDF", covers: {}, player: null, videoTask: null, localRetry: false,
     session: {}, isHq: false, loading: true, busy: false, openingId: "", keyword: "",
     title: "", selectedFile: null, materials: [], pendingTasks: [], failedTasks: [], cancellingId: "",
     message: "", error: false
@@ -152,9 +152,10 @@ Page({
       void this.loadMaterials({ background: true });
     }
   },
-  onHide() { this.closeVideo(); this._visible = false; this._refreshOnShow = true; this.stopProgressTicker(); },
+  onHide() { this.stopCovers(); this.setData({ covers: {} }); this.closeVideo(); this._visible = false; this._refreshOnShow = true; this.stopProgressTicker(); },
   onUnload() {
     this._unloaded = true;
+    this.stopCovers();
     this._visible = false;
     this.stopProgressTicker();
     this._downloadTask?.abort?.();
@@ -164,6 +165,76 @@ Page({
     this._unsubscribe?.();
     this._unsubscribe = null;
   },
+  stopCovers() {
+    if (this._coverBatch) clearTimeout(this._coverBatch.timer);
+    this._coverBatch = null;
+    this._moreCovers = null;
+    this._observer?.disconnect();
+    this._observer = null;
+  },
+  onReachBottom() { this._moreCovers?.(); },
+  coverError(event) {
+    const id = event.currentTarget.dataset.id;
+    if (/^[1-9]\d*$/.test(id)) this.setData({ [`covers.m${id}`]: "" });
+  },
+  watchCovers(epoch) {
+    if (!this._visible || this._unloaded || this._epoch !== epoch || !sameReader(this.data.session)) return;
+    this.stopCovers();
+    const ids = this.data.materials.filter(row => row.status === "PUBLISHED" && /^[1-9]\d*$/.test(row.id)).map(row => row.id);
+    if (!ids.length) return;
+    const batch = { owner: { ...this.data.session }, remaining: new Set(ids), waiting: [] };
+    this._coverBatch = batch;
+    const schedule = id => {
+      if (this._coverBatch !== batch || !batch.remaining.delete(id)) return;
+      batch.waiting.push(id);
+      if (!batch.timer && !batch.busy) batch.timer = setTimeout(() => this.readCovers(batch), 40);
+    };
+    // Always include the newest publication, even when the form fills the screen.
+    ids.slice(0, 6).forEach(schedule);
+    if (ids.length <= 6) return;
+    try {
+      this._observer = wx.createIntersectionObserver(this, { observeAll: true });
+      this._observer.relativeToViewport({ bottom: 240, top: 120 }).observe(".material-preview", entry => {
+        if (entry.intersectionRatio > 0) schedule(String(entry.dataset?.id || entry.id?.slice(6) || ""));
+      });
+    } catch (_) {
+      this._moreCovers = () => [...batch.remaining].slice(0, 8).forEach(schedule);
+    }
+  },
+  async readCovers(batch) {
+    const current = () => this._coverBatch === batch && this._visible && sameReader(batch.owner);
+    if (!current()) return;
+    batch.busy = true;
+    const ids = batch.waiting.splice(0, 8);
+    // A render can finish between the DB snapshot and receipt of its response.
+    const pending = new Map();
+    if (batch.owner.role === "hq" && this.data.kind === "PDF") {
+      for (const id of ids) pending.set(id, uploadQueue.pdfCover(id, batch.owner.staffId, false));
+    }
+    try {
+      const result = await callStaff("getTrainingMaterialCovers", { materialIds: ids });
+      if (!current()) return;
+      for (const { id, jpeg, canPrepare } of result.covers || []) {
+        if (!ids.includes(id)) continue;
+        if (jpeg) this.showCover(id, jpeg);
+        else if (batch.owner.role === "hq" && this.data.kind === "PDF") {
+          const job = pending.get(id) || uploadQueue.pdfCover(id, batch.owner.staffId, canPrepare);
+          job?.then(image => { if (current()) this.showCover(id, image); });
+        }
+      }
+    } catch (_) {
+      // A missing preview must not replace a successful publication with an error.
+    } finally {
+      batch.timer = null;
+      batch.busy = false;
+      if (current() && batch.waiting.length) void this.readCovers(batch);
+    }
+  },
+  showCover(id, jpeg) {
+    if (typeof jpeg !== "string" || jpeg.length > 32768 || !jpeg.startsWith("/9j/") ||
+        !this.data.materials.some(row => row.id === id && row.status === "PUBLISHED")) return;
+    this.setData({ [`covers.m${id}`]: "data:image/jpeg;base64," + jpeg });
+  },
   syncPendingTasks() {
     const now = Date.now();
     const tasks = uploadQueue.allTasks().filter((task) => task.ownerStaffId === String(this.data.session.staffId || "") && task.state !== "COMMITTED").map((task) => {
@@ -171,13 +242,18 @@ Page({
       const seconds = Math.max(0, Math.floor((now - Number(task.phaseStartedAt || now)) / 1000));
       const retrySeconds = Math.max(0, Math.ceil((Number(task.nextAttemptAt || 0) - now) / 1000));
       const publicationOnly = task.bytes > 0 && task.uploadedBytes === task.bytes;
+      const percent = publicationOnly ? 100 : task.bytes > 0 && task.uploadedBytes > 0
+        ? Math.min(99, Math.floor(100 * task.uploadedBytes / task.bytes)) : 0;
+      // A single wx.request PUT has no byte events. Never interpolate by time.
+      const indeterminate = task.state === "UPLOADING" && !percent;
+      const progressLabel = percent ? percent + "%" : task.state === "QUEUED" ? "排队中"
+        : task.state === "FAILED" ? "未完成" : stage;
       return {
-        ...task, publicationOnly, sizeLabel: readableBytes(task.bytes),
+        ...task, publicationOnly, percent, indeterminate, progressLabel, sizeLabel: readableBytes(task.bytes),
         stateLabel: task.state === "FAILED" ? (retrySeconds ? `${retrySeconds} 秒后重试` : "可重试或移除")
           : task.state === "UPLOADING" ? stage : "等待上传",
         elapsedLabel: task.state === "UPLOADING" ? `已等待 ${seconds} 秒` : "",
         transferLabel: task.state === "UPLOADING" && task.uploadedBytes > 0 ? `已传 ${readableBytes(task.uploadedBytes)} / ${readableBytes(task.bytes)}` : "",
-        phaseIndex: task.phase === "TRANSFERRING" ? 1 : ["VERIFYING", "RECOVERING"].includes(task.phase) ? 2 : 0,
         error: task.error ? userFacingError({ message: task.error }, "上传失败，请重试") : ""
       };
     });
@@ -223,6 +299,7 @@ Page({
     if (this._unloaded || !sameReader(this.data.session)) return;
     const epoch = Number(this._epoch || 0) + 1;
     this._epoch = epoch;
+    this.stopCovers();
     const owner = { ...this.data.session };
     const keyword = String(this.data.keyword || "").trim();
     const background = options.background === true;
@@ -238,13 +315,15 @@ Page({
       // snapshot. Later searches/returns still use the current server list.
       const confirmed = options.confirmedMaterial;
       if (confirmed?.id && !rows.some((item) => item.id === confirmed.id)) rows.unshift(confirmed);
-      this.setData({ materials: rows });
+      this.setData({ materials: rows, covers: {} });
     } catch (error) {
       if (isCurrent()) this.setData({ message: options.confirmedMaterial
         ? "上传已成功，资料列表刷新失败，请点搜索重试。"
         : userFacingError(error, "培训资料读取失败，请稍后重试"), error: true });
     } finally {
-      if (!this._unloaded && epoch === this._epoch && sameReader(owner)) this.setData({ loading: false });
+      if (!this._unloaded && epoch === this._epoch && sameReader(owner)) {
+        this.setData({ loading: false }, () => this.watchCovers(epoch));
+      }
     }
   },
   inputTitle(event) {
@@ -265,7 +344,7 @@ Page({
     this._drafts = this._drafts || {};
     const { title, selectedFile, keyword } = this.data;
     this._drafts[this.data.kind] = { title, selectedFile, keyword };
-    this.setData({ kind, materials: [], title: "", selectedFile: null, keyword: "", ...this._drafts[kind] });
+    this.setData({ kind, materials: [], covers: {}, title: "", selectedFile: null, keyword: "", ...this._drafts[kind] });
     void this.loadMaterials();
   },
   publishRow(material) {
@@ -371,6 +450,7 @@ Page({
       if (!/^[1-9]\d*$/.test(row?.id) || row.status !== "PUBLISHED" || row.kind !== "PDF" || row.title !== title) throw new Error();
       this.clearLocal();
       this.setData({ title: "", selectedFile: null });
+      void uploadQueue.pdfCover(row.id, this.data.session.staffId, true);
       this.publishRow(row);
     } catch (error) {
       if (this._unloaded || !sameReader(this.data.session)) return;
@@ -626,7 +706,12 @@ Page({
       if (result.material?.id !== id || result.material?.deleted !== true) throw new Error("删除结果未确认，请重试");
       if (material.kind !== "VIDEO") await materialCache.invalidate(id).catch(() => {});
       this._epoch = Number(this._epoch || 0) + 1;
-      if (!this._unloaded) this.setData({ materials: this.data.materials.filter((item) => item.id !== id), loading: false, message: "资料已删除。", error: false });
+      if (!this._unloaded) {
+        const epoch = this._epoch;
+        this.stopCovers();
+        this.setData({ materials: this.data.materials.filter(item => item.id !== id), [`covers.m${id}`]: "",
+          loading: false, message: "资料已删除。", error: false }, () => this.watchCovers(epoch));
+      }
     } catch (error) {
       if (!this._unloaded) {
         await this.loadMaterials();

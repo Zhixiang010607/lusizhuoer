@@ -17,9 +17,19 @@
     button{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin:12px 0 0;font:inherit;font-weight:600;border:1px solid #d8bc8c;border-radius:9px;color:#74592d;background:white}
     button.primary{background:#75552c;color:white;border-color:#75552c}
     button:disabled{color:#675b4b;background:#e7ddce;border-color:#e7ddce}
-    progress{width:100%;margin-top:14px;accent-color:#75552c}
+    #summary{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+    #name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#302a22;margin:0}
+    #percent{flex:none;border-radius:20px;padding:3px 9px;color:#74592d;background:#f4e7d0;font-size:14px;font-weight:700}
+    progress{display:block;appearance:none;width:100%;height:6px;margin:12px 0;border:0;background:#eee4d6;accent-color:#7c5a2b}
+    progress::-webkit-progress-bar{background:#eee4d6}
+    progress::-webkit-progress-value{background:#7c5a2b}
+    progress::-moz-progress-bar{background:#7c5a2b}
+    progress:indeterminate{background:linear-gradient(#7c5a2b,#7c5a2b) left / 36% 100% no-repeat #eee4d6;animation:transfer 1.5s ease-in-out infinite alternate}
+    progress:indeterminate::-webkit-progress-bar{background:transparent}
+    @keyframes transfer{to{background-position:right}}
     #status{color:#4f664f;margin-bottom:0}#status.error{color:#8b3f35}
-    [hidden],:empty:not(progress,input,script){display:none}
+    [hidden]{display:none!important}
+    :empty:not(progress,input,script){display:none}
   </style>
   <script defer src="picker.js"></script>
 </head>
@@ -31,8 +41,8 @@
       <p>从手机「文件」或「下载」中选择一份 PDF，最大 100 MB。</p>
       <input id="input" hidden type="file" accept=".pdf,application/pdf">
       <button id="select" disabled>打开文件夹</button>
-      <p id="name"></p>
-      <progress id="progress" hidden max="100" value="0"></progress>
+      <div id="summary" hidden><p id="name"></p><span id="percent"></span></div>
+      <progress aria-label="文件上传进度" id="progress" hidden max="100" value="0"></progress>
       <button id="upload" disabled class="primary">上传并发布</button>
       <p role="status" id="status"></p>
     </section>

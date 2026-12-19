@@ -72,9 +72,62 @@ async function choose() {
       (!mov && !/^(isom|iso[2-9]|mp4[12]|avc1|M4V |MSNV|hvc1|hev1)$/.test(fourCC(8)))) {
     throw issue("请选择 MP4 或 MOV 视频", "FILE");
   }
-  return { kind: "VIDEO", bytes, path, name: mov ? "相册视频.mov" : "相册视频.mp4",
+  return { kind: "VIDEO", bytes, path, thumbnail: file.thumbTempFilePath || "", name: mov ? "相册视频.mov" : "相册视频.mp4",
     mimeType: mov ? "video/quicktime" : "video/mp4" };
 }
+// Resize only WeChat's local thumbnail. Never read the full movie to make a cover.
+async function albumCover(path) {
+  if (!path) return "";
+  const canvas = wx.createOffscreenCanvas({ type: "2d", width: 1, height: 1 });
+  const image = canvas.createImage();
+  await new Promise((resolve, reject) => {
+    image.onload = resolve;
+    image.onerror = reject;
+    image.src = path;
+  });
+  if (!image.width || !image.height) return "";
+  const ratio = Math.min(1, 320 / Math.max(image.width, image.height));
+  canvas.width = Math.max(1, Math.round(image.width * ratio));
+  canvas.height = Math.max(1, Math.round(image.height * ratio));
+  canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+  return encodePreview(canvas);
+}
+
+function encodePreview(canvas) {
+  const jpeg = canvas.toDataURL("image/jpeg", 0.8).split(",")[1];
+  return jpeg?.startsWith("/9j/") && jpeg.length <= 87384 ? jpeg : "";
+}
+
+// Some album providers omit the thumbnail. Decode one local frame only,
+// with no network requests or full-resolution canvas allocation.
+async function videoPreview(file) {
+  const preview = await bounded(albumCover(file.thumbnail), 1000).catch(() => "");
+  if (preview || !wx.createVideoDecoder || !wx.createOffscreenCanvas) return preview;
+  const decoder = wx.createVideoDecoder();
+  try {
+    const frame = await bounded(Promise.resolve(decoder.start({ source: file.path, mode: 1 }))
+      .then(() => decoder.getFrameData()), 1200);
+    const { width, height, data } = frame || {};
+    if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 ||
+        width * height > 4096 * 2160 || data?.byteLength !== width * height * 4) return "";
+    const scale = Math.min(1, 320 / Math.max(width, height));
+    const w = Math.max(1, Math.round(width * scale)), h = Math.max(1, Math.round(height * scale));
+    const canvas = wx.createOffscreenCanvas({ type: "2d", width: w, height: h });
+    const ctx = canvas.getContext("2d");
+    const image = ctx.createImageData(w, h);
+    const pixels = new Uint32Array(data);
+    const dst = new Uint32Array(image.data.buffer);
+    for (let y = 0; y < h; y++) {
+      const row = Math.floor(y * height / h) * width;
+      for (let x = 0; x < w; x++) dst[y*w+x] = pixels[row + Math.floor(x * width / w)];
+    }
+    ctx.putImageData(image, 0, 0);
+    return encodePreview(canvas);
+  } finally {
+    Promise.resolve(decoder.remove()).catch(() => {});
+  }
+}
+
 function metadata(input, name) {
   const fields = { bucketName: "training-videos", objectName: name, contentType: input.mimeType, cacheControl: "0" };
   return Object.keys(fields).map(key => {
@@ -165,7 +218,11 @@ async function confirm(job) {
   }
   job.stage = "正在发布";
   emit(job);
-  const result = await bounded(callStaff("confirmTrainingVideoUpload", { ...job.input, reference: job.reference }), 45000);
+  const coverJpeg = await job.preview;
+  guard(job);
+  const result = await bounded(callStaff("confirmTrainingVideoUpload", {
+    ...job.input, reference: job.reference, ...(coverJpeg ? { coverJpeg } : {})
+  }), 45000);
   guard(job);
   const row = result?.material;
   if (!/^[1-9]\d*$/.test(String(row?.id)) || row.status !== "PUBLISHED" || row.kind !== "VIDEO" ||
@@ -265,7 +322,8 @@ function start(owner, file, title, clientRequestId) {
   if (!current(owner) || jobs.has(key) || !file.path || !title.trim() || !Number.isSafeInteger(file.bytes)
       || file.bytes < 16 || file.bytes > MAX) throw issue("请先处理当前上传任务", "BUSY");
   const job = { owner: { ...owner }, key, input: { title, clientRequestId, bytes: file.bytes, mimeType: file.mimeType },
-    path: file.path, offset: 0 };
+    path: file.path, offset: 0,
+    preview: videoPreview(file).catch(() => "") };
   jobs.set(key, job);
   return run(job);
 }

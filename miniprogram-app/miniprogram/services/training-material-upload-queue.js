@@ -110,7 +110,35 @@ function updateTask(task, changes) {
 function removeTask(task) { writeTasks(readTasks().filter((item) => item.id !== task.id)); }
 function snapshot(task) { return task ? { ...task } : null; }
 
+// Share a single in-flight render with the library, even if the upload
+// completes while its page is closed. No image bytes go into task storage.
+const coverJobs = new Map();
+let coverTail = Promise.resolve();
+function pdfCover(materialId, ownerStaffId, prepare) {
+  const id = clean(materialId);
+  if (!/^[1-9]\d*$/.test(id) || !ownerStaffId || currentOwnerStaffId() !== clean(ownerStaffId)) return;
+  const owner = { ...getApp().globalData.session };
+  const key = JSON.stringify([owner.uid, owner.staffId, owner.loginAt, id]);
+  if (coverJobs.has(key)) return coverJobs.get(key);
+  if (!prepare) return;
+  const current = () => {
+    const now = getApp().globalData.session;
+    return currentOwnerStaffId() === clean(ownerStaffId) && now?.uid === owner.uid && now?.loginAt === owner.loginAt;
+  };
+  const job = coverTail.then(async () => {
+    if (!current()) return "";
+    const response = await boundedStep(callStaff("prepareTrainingPdfCover", { materialId: id }), "封面生成超时");
+    return current() ? response.jpeg : "";
+  }).catch(() => "").finally(() => coverJobs.delete(key));
+  coverJobs.set(key, job);
+  coverTail = job.then(() => {});
+  return job;
+}
+
 async function emit(event) {
+  if (event.type === "committed" && event.material?.kind === "PDF" && event.material.status === "PUBLISHED") {
+    void pdfCover(event.material.id, event.task.ownerStaffId, true);
+  }
   const pending = Array.from(listeners).map((listener) => {
     try { return Promise.resolve(listener({ ...event, task: snapshot(event.task) })); }
     catch (error) { return Promise.reject(error); }
@@ -587,4 +615,4 @@ async function dismissFailed(taskId) {
   return true;
 }
 
-module.exports = { STORAGE_KEY, enqueue, resume, retry, cancel, dismissFailed, subscribe, allTasks };
+module.exports = { STORAGE_KEY, enqueue, resume, retry, cancel, dismissFailed, subscribe, allTasks, pdfCover };

@@ -13,7 +13,7 @@ const tap = kind => ({ currentTarget: { dataset: { kind } } });
 const fixture = (opts = {}) => {
   const globalData = { startupReady: true, session: { uid: "qa", staffId: "9", role: opts.role || "hq", loginAt: "a" } };
   const calls = [], saved = new Map();
-  const queue = { allTasks: () => [], resume: async () => {}, subscribe: () => () => {} };
+  const queue = { pdfCover: opts.pdfCover || (() => {}), allTasks: () => [], resume: async () => {}, subscribe: () => () => {} };
   const wx = {
     showActionSheet: options => options.success({ tapIndex: 1 }),
     getStorageSync: key => saved.get(key), setStorageSync: (key,value) => saved.set(key,value),
@@ -26,6 +26,7 @@ const fixture = (opts = {}) => {
       if (!input.kind && opts.list) return opts.list;
       return { materials: [pdf, video] };
     }
+    if (action === "getTrainingMaterialCovers") return opts.covers(input);
     if (action === "getTrainingMaterialAccess") return opts.access || { access: { material: video, url: domain + "v1/storages/object/sign/training-videos/fixture" } };
     if (action === "beginTrainingLocalPdfUpload") {
       const reference = "pg://training-materials/training-materials/2026/local-9-" + input.clientRequestId + ".pdf";
@@ -44,7 +45,13 @@ const fixture = (opts = {}) => {
         mod.endsWith("/session") ? { requireSession: roles => roles.includes(globalData.session.role) && globalData.session } :
         mod.endsWith("upload-queue") ? queue : {}
     });
-    page.setData = change => Object.assign(page.data, change);
+    page.setData = (change, callback) => {
+      for (const [key,value] of Object.entries(change)) {
+        if (key.startsWith("covers.")) page.data.covers[key.slice(7)] = value;
+        else page.data[key] = value;
+      }
+      if (opts.covers) callback?.();
+    };
     pages.push(page);
     page.onLoad(); page.onShow();
     return page;
@@ -81,7 +88,8 @@ test("teacher uses signed video player only, clears on hide and rejects late res
   await ready.page.selectPdfSource();assert(!ready.calls.includes("beginTrainingLocalPdfUpload"));
 });
 test("HQ folder upload keeps the credential out of routes and storage and publishes once on return",async()=>{
-  const h=fixture(); await tick();
+  const ready = [];
+  const h=fixture({pdfCover: (...args) => ready.push(args)}); await tick();
   h.page.setData({title:pdf.title});
   await h.page.selectPdfSource();
   assert.equal(h.calls.at(-1),"/pages/training-materials/local-pdf");
@@ -91,6 +99,7 @@ test("HQ folder upload keeps the credential out of routes and storage and publis
   assert.equal(h.page.takeLocalUpload(h.globalData.session),null);
   h.page.onShow();h.page.onShow();await tick();
   assert.equal(h.calls.filter(a=>a==="confirmTrainingLocalPdfUpload").length,1);
+  assert.deepEqual(ready, [[pdf.id,"9",true]]);
   assert.equal(h.saved.size,0);
   assert.equal(h.page.data.materials[0].id,pdf.id);
 });
@@ -102,4 +111,69 @@ test("local selection never embeds an upload credential for a different session"
   assert.equal(child.data.src,"");
   h.page.onShow();await tick();
   assert(!h.calls.includes("confirmTrainingLocalPdfUpload"));
+});
+
+const image = "/9j/fixture";
+const afterBatch = () => new Promise(resolve => setTimeout(resolve, 80));
+test("covers load in small batches and ignore foreign, archived and oversized responses", async () => {
+  const requests = [];
+  const list = Array.from({length: 16}, (_,i) => ({ ...pdf, id: String(i+1) }));
+  list[1].status = "ARCHIVED";
+  const h = fixture({ list: { materials: list }, covers: input => {
+    requests.push(Array.from(input.materialIds));
+    return { covers: [
+      ...input.materialIds.map(id => ({id,jpeg:id === "3" ? image.repeat(4096) : image})),
+      {id:"2",jpeg:image},{id:"99",jpeg:image}
+    ] };
+  }});
+  await afterBatch();
+  assert.deepEqual(requests, [["1","3","4","5","6","7"]]);
+  assert.deepEqual(Object.keys(h.page.data.covers), ["m1","m4","m5","m6","m7"]);
+  h.page.onReachBottom(); await afterBatch();
+  assert.equal(requests[1].length,8);
+  assert.equal(h.page.data.covers.m8,"data:image/jpeg;base64," + image);
+  h.page.coverError({currentTarget:{dataset:{id:"8"}}});
+  assert.equal(h.page.data.covers.m8,"");
+  h.page.onHide();
+  assert.equal(Object.keys(h.page.data.covers).length,0);
+  assert.equal(h.saved.size,0);
+  assert(!h.calls.includes("getTrainingMaterialAccess"));
+});
+test("only HQ starts missing renders, and a late rendering cannot reappear after logout", async () => {
+  for (const role of ["hq","teacher"]) {
+    let done, renders = 0;
+    const h = fixture({role, covers: () => ({covers: [{id:pdf.id,canPrepare:true}]}),
+      pdfCover: (key,owner,prepare) => {
+        assert.equal(key,pdf.id);assert.equal(owner,"9");
+        if (prepare) { renders++; return new Promise(r => {done=r}); }
+      }
+    });
+    await afterBatch();
+    assert.equal(renders,role === "hq" ? 1 : 0);
+    h.globalData.session = {...h.globalData.session,loginAt:"changed"};
+    done?.(image); await tick();
+    assert.equal(Object.keys(h.page.data.covers).length,0);
+    h.page.onUnload();
+  }
+});
+test("a slow cover response cannot re-enter a hidden page or replace another tab", async () => {
+  for(const hide of [true,false]){
+    let send;
+    const h=fixture({role:"teacher",covers: ({materialIds}) => materialIds.includes(pdf.id)
+      ? new Promise(resolve=>{send=resolve}) : {covers:[{id:video.id,jpeg:image}]}});
+    await afterBatch();
+    if(hide) h.page.onHide();
+    else h.page.switchLearning(tap("VIDEO"));
+    send({covers:[{id:pdf.id,jpeg:image}]}); await afterBatch();
+    assert.equal(h.page.data.covers.m12,undefined);
+    if(!hide)assert.equal(h.page.data.covers.m71,"data:image/jpeg;base64,"+image);
+    h.page.onUnload();
+  }
+});
+test("cover generation completing during metadata transfer still appears without refreshing", async () => {
+  let resolve,respond,job=new Promise(r=>{resolve=r});
+  const h=fixture({covers:()=>new Promise(r=>{respond=r}),pdfCover:()=>job});
+  await afterBatch(); resolve(image);job=undefined;
+  respond({covers:[{id:pdf.id,jpeg:"",canPrepare:false}]}); await tick();
+  assert.equal(h.page.data.covers.m12,"data:image/jpeg;base64,"+image);
 });

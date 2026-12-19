@@ -28,6 +28,7 @@
     if (sending || !chosen) return;
     upload.disabled = true;
     file = null;
+    get("summary").hidden = true;
     get("name").textContent = "";
     if (!/\.pdf$/i.test(chosen.name) || chosen.size < 8 || chosen.size > 104857600) {
       say("请选择不超过 100 MB 的 PDF。", true);
@@ -37,6 +38,7 @@
       if (await chosen.slice(0, 5).text() !== "%PDF-") throw new Error();
       if (input.files[0] !== chosen) return;
       file = chosen;
+      get("summary").hidden = false;
       get("name").textContent = file.name + " · " + (file.size / 1048576).toFixed(2) + " MB";
       say("");
       upload.disabled = false;
@@ -45,6 +47,9 @@
   function finish(ok) {
     target = "";
     upload.hidden = select.hidden = true;
+    if (ok) bar.value = 100;
+    else bar.hidden = true;
+    get("percent").textContent = ok ? "100%" : "待确认";
     say(ok ? "文件已上传，正在返回小程序发布。若未自动返回，请点左上角返回。"
       : "上传结果待确认，请点左上角返回，小程序会自动检查。", !ok);
     if (!ok) return;
@@ -58,6 +63,9 @@
   upload.onclick = () => {
     if (!file || sending) return;
     sending = select.disabled = upload.disabled = true;
+    upload.hidden = select.hidden = true;
+    get("percent").textContent = "上传中";
+    bar.removeAttribute("value");
     bar.hidden = false;
     say("正在上传，请保持本页打开。");
     const xhr = new XMLHttpRequest();
@@ -67,7 +75,8 @@
     xhr.upload.onprogress = e => {
       if (!e.lengthComputable || !e.total) return;
       bar.value = Math.floor(100 * e.loaded / e.total);
-      say(bar.value === 100 ? "等待云端确认…" : "正在上传 " + bar.value + "%");
+      get("percent").textContent = bar.value + "%";
+      if (bar.value === 100) say("等待云端确认…");
     };
     xhr.onloadend = () => finish(xhr.status >= 200 && xhr.status < 300);
     try { xhr.send(file); } catch (_) { finish(false); }

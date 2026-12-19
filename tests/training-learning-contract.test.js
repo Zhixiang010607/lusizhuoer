@@ -31,6 +31,10 @@ function fixture() {
     async deleteObject(input) { logs.push(input.bucketId); }
   };
   const sandbox = {
+    require: name => {
+      assert.equal(name, "./training-cover");
+      return { renderCover: (kind, data) => opts.render(kind, data) };
+    },
     Buffer, URL, trainingMaterialSchemaReady: null, TRAINING_MATERIAL_MAX_BYTES: 104857600,
     manager: () => ({ storage }),
     trainingMaterialStorageSettings: () => ({ bucketId: "training-materials", envId: "qa", accessToken: "not-for-clients" }),
@@ -39,6 +43,11 @@ function fixture() {
     asDatabaseError(e) { throw e; },
     async executeSql(sql) {
       logs.push(sql);
+      if (sql.includes("encode(cover_jpeg")) return opts.covers || [];
+      if (sql.includes("SET cover_jpeg")) {
+        if (opts.previewFailure) throw new Error("unavailable");
+        return [{ id: 7 }];
+      }
       if (sql.includes("information_schema.columns")) return [{ column_count: 12 }];
       if (sql.includes("to_regprocedure")) return [{ ready: true }];
       if (sql.includes("finalize_training_material_deletion")) { row = null; opts.tombstone = true; return []; }
@@ -80,12 +89,12 @@ test("migration 122 is standalone, private, and raises the limit only for video 
 test("store, subaccount, brand and archived teacher cannot list, access or publish training materials", async () => {
   const h = fixture();
   for (const actor of blocked) {
-    for (const action of ["listTrainingMaterials","getTrainingMaterialAccess"]) {
+    for (const action of ["listTrainingMaterials","getTrainingMaterialAccess","getTrainingMaterialCovers"]) {
       await assert.rejects(h.call(actor, action, { kind: "VIDEO", materialId: 7 }), { code: "FORBIDDEN" });
     }
   }
   for (const actor of [...blocked,teacher]) {
-    for (const action of ["beginTrainingVideoUpload","confirmTrainingVideoUpload","beginTrainingLocalPdfUpload","confirmTrainingLocalPdfUpload","setTrainingMaterialStatus"]) {
+    for (const action of ["prepareTrainingPdfCover","beginTrainingVideoUpload","confirmTrainingVideoUpload","beginTrainingLocalPdfUpload","confirmTrainingLocalPdfUpload","setTrainingMaterialStatus"]) {
       await assert.rejects(h.call(actor, action, video), { code: "FORBIDDEN" });
     }
   }
@@ -148,4 +157,44 @@ test("folder PDF publication measures its own bytes, never trusts web-view messa
   assert.equal(row.material.kind,"PDF");
   assert.equal(row.material.bytes,opts.bytes);
   await assert.rejects(call(hq,"confirmTrainingMaterialUpload",input),{code:"TRAINING_MATERIAL_REFERENCE_INVALID"});
+});
+
+test("123 keeps bounded previews on the private training row, without new grants or changing publication", () => {
+  const sql = fs.readFileSync("database/migrations/123_training_covers.sql", "utf8");
+  assert.equal(sql, fs.readFileSync("database/cloudbase-console/123-01-training-covers.sql","utf8"));
+  assert.match(sql,/cover_jpeg bytea/);
+  assert.match(sql,/octet_length\(cover_jpeg\) BETWEEN 32 AND 24576/);
+  assert.match(sql,/relrowsecurity/);
+  assert.doesNotMatch(sql,/GRANT |DELETE FROM |UPDATE public\.|INSERT INTO |ALTER TABLE (?!public\.training_materials)/);
+});
+test("cover batch accepts only bounded numeric ids, only published rows and no private paths",async()=>{
+  const h=fixture();
+  for (const materialIds of [null,[],[0],["1.0"],["x"],Array(9).fill(2)]) {
+    await assert.rejects(h.call(hq,"getTrainingMaterialCovers",{materialIds}),{code:"BAD_REQUEST"});
+  }
+  assert.equal(h.logs.length,0);
+  h.opts.covers = [{id:7,jpeg:"/9j/\nx",can_prepare:false,file_reference:"private"},
+    {id:8,jpeg:null,can_prepare:true,file_reference:"private"}];
+  for (const role of [hq,teacher]) {
+    const {covers}=await h.call(role,"getTrainingMaterialCovers",{materialIds:["7",7,8]});
+    assert.match(h.logs.at(-1),/WHERE material_status = 'PUBLISHED' AND id IN \(7,8\)/);
+    assert.equal(covers[0].jpeg,"/9j/x");
+    assert.equal(covers[1].canPrepare,role===hq);
+    assert.doesNotMatch(JSON.stringify(covers),/private|file_reference|https:|token/);
+  }
+});
+test("video preview storage is conditional on original publication, status and reference and remains best effort",async()=>{
+  const {logs,opts,call}=fixture();
+  opts.reference=(await call(hq,"beginTrainingVideoUpload",video)).reference;
+  const payload={...video,reference:opts.reference,coverJpeg:"/9j/AAAA"};
+  opts.render=(kind,bytes)=>{assert.equal(kind,"VIDEO");assert(Buffer.isBuffer(bytes));return "/9j/output"};
+  opts.previewFailure=true;
+  const result=await call(hq,"confirmTrainingVideoUpload",payload);
+  assert.equal(result.material.status,"PUBLISHED");
+  assert.match(logs.at(-1),/id = 7 AND file_reference = 'pg:\/\/training-videos\/[\s\S]+material_status = 'PUBLISHED' AND cover_jpeg IS NULL/);
+  assert(!JSON.stringify(result).includes("/9j/"));
+  for(const coverJpeg of [null,"data:foobar","/9j/"+"x".repeat(88000),{}]){
+    await call(hq,"confirmTrainingVideoUpload",{...payload,coverJpeg});
+  }
+  assert.equal(logs.filter(sql=>sql.includes("SET cover_jpeg")).length,1);
 });

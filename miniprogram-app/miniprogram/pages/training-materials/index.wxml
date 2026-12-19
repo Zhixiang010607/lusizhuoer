@@ -9,6 +9,39 @@
     <button class="{{kind === 'VIDEO' ? 'active' : ''}}" data-kind="VIDEO" bindtap="switchLearning">视频学习</button>
   </view>
 
+  <view wx:if="{{isHq && kind === 'VIDEO' && videoTask}}" class="card upload-progress">
+    <view class="card-title"><text class="pending-title">{{videoTask.title}}</text><text class="badge">{{videoTask.percent}}%</text></view>
+    <progress percent="{{videoTask.percent}}" activeColor="#7c5a2b" backgroundColor="#eee4d6" />
+    <text wx:if="{{videoTask.error}}" class="pending-error">{{videoTask.error}}</text>
+    <text wx:else class="material-meta">{{videoTask.stage}} · 请保持小程序在前台</text>
+    <view class="button-row" wx:if="{{!videoTask.publishing}}">
+      <button wx:if="{{videoTask.error}}" class="primary" bindtap="retryVideo">{{videoTask.percent === 100 ? '重试发布' : '继续上传'}}</button>
+      <button class="ghost" bindtap="cancelVideo">{{videoTask.error ? '移除任务' : '停止上传'}}</button>
+    </view>
+  </view>
+
+  <block wx:if="{{isHq && kind === 'PDF'}}">
+    <view wx:for="{{pendingTasks}}" wx:key="id" class="card upload-progress">
+      <view class="card-title"><text class="pending-title">{{item.title}}</text><text class="badge">{{item.progressLabel}}</text></view>
+      <view wx:if="{{item.indeterminate}}" class="transfer-track"><view class="transfer-pulse"></view></view>
+      <progress wx:else percent="{{item.percent}}" activeColor="#7c5a2b" backgroundColor="#eee4d6" />
+      <text class="material-meta"><text wx:if="{{!item.indeterminate}}">{{item.stateLabel}} · </text>{{item.transferLabel || item.sizeLabel}}<text wx:if="{{item.elapsedLabel}}"> · {{item.elapsedLabel}}</text></text>
+      <view class="button-row">
+        <button class="ghost" data-id="{{item.id}}" bindtap="cancelUpload" disabled="{{cancellingId === item.id}}">{{cancellingId === item.id ? '取消中' : item.state === 'QUEUED' ? '取消排队' : '取消上传'}}</button>
+      </view>
+    </view>
+    <view wx:for="{{failedTasks}}" wx:key="id" class="card upload-progress">
+      <view class="card-title"><text class="pending-title">{{item.title}}</text><text class="badge">{{item.progressLabel}}</text></view>
+      <progress percent="{{item.percent}}" activeColor="#7c5a2b" backgroundColor="#eee4d6" />
+      <text class="material-meta">{{item.sizeLabel}} · {{item.stateLabel}}</text>
+      <text wx:if="{{item.error}}" class="pending-error">{{item.error}}</text>
+      <view class="button-row">
+        <button class="primary" data-id="{{item.id}}" bindtap="retryUpload">{{item.publicationOnly ? '重试发布' : '立即重试'}}</button>
+        <button class="ghost" data-id="{{item.id}}" bindtap="removeFailedUpload">移除任务</button>
+      </view>
+    </view>
+  </block>
+
   <view wx:if="{{isHq && !(kind === 'VIDEO' && videoTask)}}" class="card upload-card">
     <view class="card-title"><text>{{kind === 'VIDEO' ? '发布视频' : '发布资料'}}</text><text class="badge">{{kind === 'VIDEO' ? 'MP4 / MOV · 最大 500 MB' : 'PDF · 最大 100 MB'}}</text></view>
     <view class="upload-grid">
@@ -23,40 +56,6 @@
   <view wx:if="{{message}}" class="message {{error ? 'error' : 'success'}}">{{message}}</view>
 
   <button wx:if="{{isHq && localRetry && kind === 'PDF'}}" class="secondary local-retry" bindtap="finishLocalUpload">重试发布</button>
-  <view wx:if="{{isHq && kind === 'VIDEO' && videoTask}}" class="card video-progress">
-    <view class="card-title"><text class="pending-title">{{videoTask.title}}</text><text class="badge">{{videoTask.percent}}%</text></view>
-    <progress percent="{{videoTask.percent}}" activeColor="#7c5a2b" backgroundColor="#eee4d6" />
-    <text wx:if="{{videoTask.error}}" class="pending-error">{{videoTask.error}}</text>
-    <text wx:else class="material-meta">{{videoTask.stage}} · 请保持小程序在前台</text>
-    <view class="button-row" wx:if="{{!videoTask.publishing}}">
-      <button wx:if="{{videoTask.error}}" class="primary" bindtap="retryVideo">{{videoTask.percent === 100 ? '重试发布' : '继续上传'}}</button>
-      <button class="ghost" bindtap="cancelVideo">{{videoTask.error ? '移除任务' : '停止上传'}}</button>
-    </view>
-  </view>
-
-  <view wx:if="{{isHq && kind === 'PDF' && pendingTasks.length}}" class="card pending-card">
-    <view class="card-title"><text>上传进度</text><text class="badge">{{pendingTasks.length}} 个</text></view>
-    <view wx:for="{{pendingTasks}}" wx:key="id" class="pending-row">
-      <view class="pending-summary">
-        <view class="pending-info"><text class="pending-title">{{item.title}}</text><text class="material-meta">{{item.sizeLabel}} · {{item.stateLabel}}<text wx:if="{{item.elapsedLabel}}"> · {{item.elapsedLabel}}</text></text>
-          <text wx:if="{{item.transferLabel}}" class="material-meta">{{item.transferLabel}}</text>
-        </view>
-        <button class="retry-button cancel-upload-button" data-id="{{item.id}}" bindtap="cancelUpload" disabled="{{cancellingId === item.id}}">{{cancellingId === item.id ? '取消中' : item.state === 'QUEUED' ? '取消排队' : '取消上传'}}</button>
-      </view>
-      <view wx:if="{{item.state === 'UPLOADING'}}" class="upload-stages">
-          <text class="upload-stage {{item.phaseIndex === 0 ? 'current' : ''}}">准备</text><text class="upload-stage {{item.phaseIndex === 1 ? 'current' : ''}}">上传</text><text class="upload-stage {{item.phaseIndex === 2 ? 'current' : ''}}">发布</text>
-      </view>
-    </view>
-  </view>
-
-  <view wx:if="{{isHq && kind === 'PDF' && failedTasks.length}}" class="card failed-card">
-    <view class="card-title"><text>待处理任务</text><text class="badge">{{failedTasks.length}} 个</text></view>
-    <view wx:for="{{failedTasks}}" wx:key="id" class="pending-row has-retry">
-      <view><text class="pending-title">{{item.title}}</text><text class="material-meta">{{item.sizeLabel}} · {{item.stateLabel}}</text><text wx:if="{{item.error}}" class="pending-error">{{item.error}}</text></view>
-      <view class="failed-actions"><button class="retry-button" data-id="{{item.id}}" bindtap="retryUpload">{{item.publicationOnly ? '重试发布' : '立即重试'}}</button><button class="retry-button remove-task-button" data-id="{{item.id}}" bindtap="removeFailedUpload">移除</button></view>
-    </view>
-  </view>
-
   <view class="card search-card">
     <view class="search-row"><input class="input" maxlength="80" value="{{keyword}}" bindinput="inputKeyword" bindconfirm="searchByTitle" confirm-type="search" placeholder="按标题搜索" /><button class="primary" bindtap="searchByTitle" disabled="{{loading}}">搜索</button></view>
   </view>
@@ -67,6 +66,11 @@
     <view wx:elif="{{materials.length}}" class="material-list">
       <block wx:for="{{materials}}" wx:key="id">
       <view class="material-row">
+        <view id="cover-{{item.id}}" class="material-preview {{item.kind === 'VIDEO' ? 'video-preview' : 'pdf-preview'}}" data-id="{{item.id}}" bindtap="openMaterial">
+          <image wx:if="{{item.status === 'PUBLISHED' && covers['m' + item.id]}}" class="cover-image" mode="aspectFit" src="{{covers['m' + item.id]}}" data-id="{{item.id}}" binderror="coverError" />
+          <view wx:elif="{{item.kind === 'PDF'}}" class="cover-paper">PDF</view>
+          <view wx:if="{{item.kind === 'VIDEO'}}" class="cover-play"><view class="cover-triangle"></view></view>
+        </view>
         <view class="material-main" data-id="{{item.id}}" bindtap="openMaterial">
           <view class="material-title-row"><text class="material-title">{{item.title}}</text></view>
           <text class="material-meta">{{item.dateLabel}} · {{item.sizeLabel}}</text>

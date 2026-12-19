@@ -10,7 +10,7 @@ const crypto = require("node:crypto");
 const ROLES = new Set(["hq", "store", "teacher", "distributor"]);
 // Change this whenever the function contract changes. It is intentionally
 // non-sensitive and lets the CloudBase console confirm the deployed source.
-const FUNCTION_VERSION = "v121";
+const FUNCTION_VERSION = "v122";
 // Keep every synchronous dashboard response well below CloudBase's 6 MB
 // response-body limit.  The overview returns summary metrics and these small
 // chart samples; the ranking endpoint returns one bounded page at a time.
@@ -5540,6 +5540,64 @@ async function listTrainingMaterials(caller, event = {}) {
   return { materials: (rows || []).map(trainingMaterialPayload), canManage: role === "hq" };
 }
 
+// Keep previews out of the original metadata response (up to 200 records).
+// SQL 123 stores them on the private row, so 087 also removes the preview.
+async function getTrainingMaterialCovers(caller, event) {
+  const role = requireTrainingReader(caller);
+  const ids = event.materialIds;
+  if (!Array.isArray(ids) || !ids.length || ids.length > 8 || ids.some(id => !/^[1-9]\d{0,15}$/.test(String(id)))) {
+    fail("请选择 1 至 8 份资料", "BAD_REQUEST");
+  }
+  const keys = [...new Set(ids.map(id => numericId(id, "资料编号")))];
+  const rows = await executeSql(`SELECT id, encode(cover_jpeg,'base64') AS jpeg,
+      (cover_jpeg IS NULL AND file_reference LIKE 'pg://training-materials/%'
+        AND (cover_claimed_at IS NULL OR cover_claimed_at < NOW() - INTERVAL '10 minutes')) AS can_prepare
+    FROM public.training_materials
+    WHERE material_status = 'PUBLISHED' AND id IN (${keys.join(",")})`);
+  return (rows || []).map(row => ({
+    id: String(row.id), jpeg: String(row.jpeg || "").replace(/\s/g, ""),
+    canPrepare: role === "hq" && databaseBoolean(row.can_prepare)
+  }));
+}
+
+async function saveTrainingCover(id, reference, kind, source) {
+  const jpeg = await require("./training-cover").renderCover(kind, source);
+  if (!jpeg) return "";
+  const saved = await executeSql(`UPDATE public.training_materials
+       SET cover_jpeg = decode(${sqlText(jpeg)}, 'base64'), cover_claimed_at = NULL
+     WHERE id = ${id} AND file_reference = ${sqlText(reference)}
+       AND material_status = 'PUBLISHED' AND cover_jpeg IS NULL RETURNING id`);
+  return saved?.[0]?.id ? jpeg : "";
+}
+
+async function prepareTrainingPdfCover(caller, event) {
+  requireHq(caller);
+  const id = numericId(event.materialId, "资料编号");
+  // Two HQ screens may see the same missing thumbnail. Claim once and never
+  // hold a database transaction while streaming or rendering a private PDF.
+  const rows = await executeSql(`UPDATE public.training_materials SET cover_claimed_at = NOW()
+    WHERE id = ${id} AND material_status = 'PUBLISHED' AND cover_jpeg IS NULL
+      AND file_reference LIKE 'pg://training-materials/%' AND file_bytes BETWEEN 8 AND ${TRAINING_MATERIAL_MAX_BYTES}
+      AND (cover_claimed_at IS NULL OR cover_claimed_at < NOW() - INTERVAL '10 minutes')
+    RETURNING file_reference, file_bytes`);
+  if (!rows?.length) return "";
+  const reference = parseTrainingMaterialReference(rows[0].file_reference);
+  const storage = trainingMaterialStorageSettings();
+  validateTrainingMaterialReference(reference, storage);
+  const size = Number(rows[0].file_bytes);
+  try {
+    const response = await manager().storage.downloadAuthenticatedObject({
+      ...storage, objectName: reference.objectName, method: "GET"
+    });
+    const bytes = await productLogoResponseBuffer(response, size);
+    if (bytes.length !== size || bytes.toString("ascii", 0, 5) !== "%PDF-") return "";
+    return await saveTrainingCover(id, reference.reference, "PDF", bytes);
+  } catch (_) {
+    // A bad/encrypted PDF or a transient storage issue never unpublishes a file.
+    return "";
+  }
+}
+
 async function confirmTrainingMaterialUpload(caller, event, kind = "PDF") {
   await requireTrainingMaterialSchema();
   const video = kind === "VIDEO";
@@ -5810,6 +5868,12 @@ async function main(event = {}, context = {}) {
   if (action === "listTrainingMaterials") {
     return { ok: true, ...(await listTrainingMaterials(caller, event)) };
   }
+  if (action === "getTrainingMaterialCovers") {
+    return { ok: true, covers: await getTrainingMaterialCovers(caller, event) };
+  }
+  if (action === "prepareTrainingPdfCover") {
+    return { ok: true, jpeg: await prepareTrainingPdfCover(caller, event) };
+  }
   if (action === "getTrainingMaterialAccess") {
     return { ok: true, access: await getTrainingMaterialAccess(caller, event) };
   }
@@ -5820,7 +5884,15 @@ async function main(event = {}, context = {}) {
   if (action === "confirmTrainingVideoUpload" || action === "confirmTrainingLocalPdfUpload") {
     requireHq(caller);
     const kind = action === "confirmTrainingVideoUpload" ? "VIDEO" : "LOCAL_PDF";
-    return { ok: true, material: await confirmTrainingMaterialUpload(caller, event, kind) };
+    const material = await confirmTrainingMaterialUpload(caller, event, kind);
+    const cover = event.coverJpeg;
+    if (kind === "VIDEO" && typeof cover === "string" && cover.length <= 87384 && cover.startsWith("/9j/")) {
+      // This only runs after the exact request, owner, path and publication
+      // have been checked. A missing preview cannot roll back publication.
+      await saveTrainingCover(numericId(material.id, "资料编号"), event.reference, "VIDEO",
+        Buffer.from(cover, "base64")).catch(() => {});
+    }
+    return { ok: true, material };
   }
   if (action === "beginTrainingMaterialUpload") {
     requireHq(caller);

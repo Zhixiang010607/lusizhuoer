@@ -27,28 +27,28 @@ page { min-height: 100%; background: #f3ede2; color: #302a22; }
 .search-row { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 128rpx; gap: 10rpx; margin-bottom: 16rpx; box-sizing: border-box; }
 .search-row button { width: 100% !important; height: 82rpx; min-height: 82rpx; margin: 0; padding: 0 8rpx; box-sizing: border-box; color: #fff; background: #7c5a2b; border-radius: 14rpx; font-size: 24rpx; font-weight: 750; line-height: 82rpx; text-align: center; }
 .search-card .search-row { margin-bottom: 0; }
-.pending-row { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 14rpx; padding: 14rpx 0; border-top: 1rpx solid #eadfce; box-sizing: border-box; }
-.pending-row.has-retry { grid-template-columns: minmax(0, 1fr) 132rpx; }
-.pending-summary { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 132rpx; gap: 14rpx; align-items: center; box-sizing: border-box; }
-.pending-info { min-width: 0; }
-.pending-row .cancel-upload-button { color: #934b40; border-color: #e4bdb4; background: #fff3ef; }
-.failed-actions { width: 100%; min-width: 0; display: grid; gap: 10rpx; }
-.pending-row .retry-button.remove-task-button { color: #934b40; border-color: #e4bdb4; background: #fff3ef; }
-.upload-stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8rpx; margin-top: 12rpx; }
-.upload-stage { min-width: 0; padding: 10rpx 4rpx; border: 1rpx solid #dfcfb4; border-radius: 10rpx; color: #7c7062; background: #fff; font-size: 24rpx; line-height: 1; text-align: center; }
-.upload-stage.current { color: #fff; background: #7c5a2b; border-color: #7c5a2b; }
-.pending-row:first-of-type { border-top: 0; }
-.pending-row > view { min-width: 0; flex: 1; }
 .pending-title { display: block; overflow: hidden; font-size: 26rpx; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
 .pending-error { display: block; min-width: 0; margin-top: 6rpx; color: #8b3f35; font-size: 24rpx; line-height: 1.4; overflow-wrap: anywhere; word-break: break-word; }
-.pending-row .retry-button { width: 100% !important; min-width: 0; max-width: 100%; height: 82rpx; min-height: 82rpx; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0 12rpx; box-sizing: border-box; color: #74592d; background: #fff; border: 1rpx solid #d8c5a3; border-radius: 10rpx; font-size: 24rpx; line-height: 1; white-space: nowrap; }
+.transfer-track { height: 6px; overflow: hidden; background: #eee4d6; }
+.transfer-pulse { height: 100%; width: 36%; background: #7c5a2b; animation: transfer 1.5s ease-in-out infinite alternate; }
+@keyframes transfer { from { transform: translateX(0); } to { transform: translateX(177%); } }
+.upload-progress .material-meta { white-space: normal; line-height: 1.55; }
+.upload-progress .button-row { display: flex; gap: 14rpx; }
+.upload-progress .button-row button { flex: 1; width: 0 !important; min-width: 0; max-width: 100%; display: flex; align-items: center; justify-content: center; box-sizing: border-box; margin: 0; min-height: 82rpx; line-height: 1; white-space: nowrap; }
+.material-preview { flex: none; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 10rpx; }
+.pdf-preview { width: 112rpx; height: 150rpx; background: #f6f0e5; }
+.video-preview { width: 184rpx; height: 116rpx; background: #342e26; }
+.cover-image { width: 100%; height: 100%; }
+.cover-play { position: absolute; width: 46rpx; height: 46rpx; border-radius: 50%; background: rgba(20,16,12,.55); display: flex; align-items: center; justify-content: center; }
+.cover-triangle { margin-left: 4rpx; border-left: 15rpx solid white; border-top: 10rpx solid transparent; border-bottom: 10rpx solid transparent; }
+.cover-paper { font-weight: 800; font-size: 24rpx; padding: 18rpx 8rpx; color: #8b503d; background: #fff; border: 1px solid #dfcfb4; border-radius: 4px; }
 .material-list { overflow: hidden; border: 1rpx solid #eadfce; border-radius: 18rpx; }
 .material-row { display: flex; align-items: center; gap: 14rpx; min-height: 118rpx; padding: 18rpx 20rpx; background: #fff; border-top: 1rpx solid #eadfce; }
 .material-row:first-child { border-top: 0; }
 .material-row.archived { background: #f7f1e8; opacity: .72; }
 .material-main { min-width: 0; flex: 1; }
 .material-title-row { display: flex; align-items: center; gap: 10rpx; min-width: 0; }
-.material-title { min-width: 0; overflow: hidden; font-size: 30rpx; font-weight: 850; text-overflow: ellipsis; white-space: nowrap; }
+.material-title { min-width: 0; overflow: hidden; font-size: 30rpx; font-weight: 850; text-overflow: ellipsis; line-height: 1.4; word-break: break-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .material-meta { display: block; margin-top: 7rpx; overflow: hidden; color: #7c7062; font-size: 24rpx; text-overflow: ellipsis; white-space: nowrap; }
 .material-actions { flex: none; display: flex; align-items: center; gap: 8rpx; }
 .material-actions button { width: auto; min-height: 64rpx; margin: 0; padding: 0 16rpx; border-radius: 12rpx; font-size: 24rpx; font-weight: 750; line-height: 1; }
@@ -61,6 +61,10 @@ page { min-height: 100%; background: #f3ede2; color: #302a22; }
 .safe-bottom { height: calc(24rpx + env(safe-area-inset-bottom)); }
 
 @media (max-width: 699px) {
+  .material-row { padding: 20rpx 14rpx; gap: 14rpx; }
+  .material-actions { flex-direction: column; gap: 12rpx; }
+  .material-actions .read-button, .material-actions .status-button { width: 132rpx !important; padding: 0 6rpx; }
+  .material-main .material-meta { white-space: normal; line-height: 1.45; }
   .page-heading { gap: 14rpx; padding: 10rpx 12rpx 10rpx 20rpx; }
   .title { font-size: 36rpx; }
   .back { width: 164rpx !important; padding: 0 10rpx; }
@@ -93,15 +97,14 @@ page { min-height: 100%; background: #f3ede2; color: #302a22; }
   .message { margin-bottom: 14px; padding: 12px 14px; border-width: 1px; border-radius: 11px; font-size: 14px; }
   .search-row { grid-template-columns: minmax(0, 1fr) 90px; gap: 10px; margin-bottom: 14px; }
   .search-row button { height: 48px; min-height: 48px; border-radius: 11px; font-size: 14px; line-height: 48px; }
-  .pending-row { gap: 14px; padding: 12px 0; border-width: 1px; }
-  .pending-row.has-retry { grid-template-columns: minmax(0, 1fr) 96px; }
-  .pending-summary { grid-template-columns: minmax(0, 1fr) 96px; gap: 14px; }
-  .failed-actions { gap: 8px; }
-  .upload-stages { gap: 8px; margin-top: 10px; }
-  .upload-stage { padding: 9px 4px; border-width: 1px; border-radius: 8px; font-size: 14px; }
+  .upload-progress .button-row button { min-height: 48px; font-size: 15px; }
+  .pdf-preview { width: 88px; height: 116px; border-radius: 7px; }
+  .video-preview { width: 168px; height: 96px; border-radius: 7px; }
+  .cover-play { width: 32px; height: 32px; }
+  .cover-triangle { margin-left: 3px; border-left-width: 11px; border-top-width: 7px; border-bottom-width: 7px; }
+  .cover-paper { font-size: 15px; padding: 12px 6px; }
   .pending-title { font-size: 17px; }
   .pending-error { margin-top: 4px; font-size: 14px; }
-  .pending-row .retry-button { height: 48px; min-height: 48px; padding: 0 13px; border-width: 1px; border-radius: 9px; font-size: 14px; }
   .material-list { border-width: 1px; border-radius: 14px; }
   .material-row { min-height: 94px; gap: 16px; padding: 16px 18px; border-width: 1px; }
   .material-title-row { gap: 9px; }
@@ -122,12 +125,12 @@ page { min-height: 100%; background: #f3ede2; color: #302a22; }
 .learning-tabs button { min-width: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; }
 .learning-tabs button.active { color: #fff; background: #805f2d; box-shadow: none; }
 .training-video { display: block; width: 100%; height: 370rpx; background: #181511; }
-.video-progress .button-row { margin-top: 18rpx; }
-.video-progress .pending-title { flex: 1; min-width: 0; }
+.upload-progress .button-row { margin-top: 18rpx; }
+.upload-progress .pending-title { flex: 1; min-width: 0; }
 @media (min-width: 700px) {
   .training-page .learning-tabs { padding: 6px; gap: 6px; border-radius: 14px; }
   .learning-tabs, .local-retry { margin-bottom: 16px; }
   .learning-tabs button { min-height: 44px; border-radius: 10px; font-size: 16px; }
   .training-video { height: min(52vw, 565px); }
-  .video-progress .button-row { margin-top: 12px; }
+  .upload-progress .button-row { margin-top: 12px; }
 }

@@ -209,10 +209,12 @@ test("retry action reuses the original task and never chooses or enqueues a seco
 test("active and queued PDFs both expose a bounded warm cancellation control", () => {
   const markup = fs.readFileSync(path.join(directory, "index.wxml"), "utf8");
   const css = fs.readFileSync(path.join(directory, "index.wxss"), "utf8");
-  assert.match(markup, /class="retry-button cancel-upload-button"[^>]*bindtap="cancelUpload"/);
+  assert.match(markup, /class="ghost"[^>]*bindtap="cancelUpload"/);
   assert.match(markup, /取消排队.*取消上传/);
-  assert.match(css, /\.pending-summary \{[^}]*grid-template-columns: minmax\(0, 1fr\) 132rpx;[^}]*box-sizing: border-box/);
-  assert.match(css, /@media \(min-width: 700px\)[\s\S]*\.pending-summary \{[^}]*96px/);
+  assert.equal((markup.match(/class="card upload-progress"/g) || []).length, 3);
+  assert.equal((markup.match(/activeColor="#7c5a2b" backgroundColor="#eee4d6"/g) || []).length, 3);
+  assert.match(markup, /item.indeterminate[\s\S]+class="transfer-pulse"/);
+  assert.doesNotMatch(markup, /upload-stage|pending-summary/);
 });
 
 test("cancelling an active or queued PDF confirms the exact title and preserves published materials", async () => {
@@ -273,13 +275,13 @@ test("cancellation event refreshes only metadata and a late completed publicatio
 test("PDF retry and list actions have bounded centered controls at both breakpoints", () => {
   const markup = fs.readFileSync(path.join(directory, "index.wxml"), "utf8");
   const css = fs.readFileSync(path.join(directory, "index.wxss"), "utf8");
-  assert.match(markup, /wx:for="\{\{failedTasks\}\}"[^>]*class="pending-row has-retry"/);
-  assert.match(markup, /class="retry-button" data-id="\{\{item\.id\}\}" bindtap="retryUpload"/);
-  assert.match(css, /\.pending-row\.has-retry \{ grid-template-columns: minmax\(0, 1fr\) 132rpx;/);
-  assert.match(css, /\.pending-row \.retry-button \{[^}]*width: 100% !important;[^}]*max-width: 100%;[^}]*align-items: center;[^}]*justify-content: center;[^}]*box-sizing: border-box/);
+  assert.match(markup, /wx:for="\{\{failedTasks\}\}"[^>]*class="card upload-progress"/);
+  assert.match(markup, /class="primary" data-id="\{\{item\.id\}\}" bindtap="retryUpload"/);
+  assert.match(css, /\.upload-progress \.button-row \{ display: flex; gap: 14rpx/);
+  assert.match(css, /\.upload-progress \.button-row button \{[^}]*flex: 1;[^}]*max-width: 100%;[^}]*align-items: center;[^}]*justify-content: center;[^}]*box-sizing: border-box/);
   assert.match(css, /\.pending-error \{[^}]*overflow-wrap: anywhere;[^}]*word-break: break-word/);
   assert.match(css, /\.upload-grid \.choose-button, \.upload-grid \.publish-button \{[^}]*width: 100% !important;[^}]*line-height: 1/);
-  assert.match(css, /@media \(min-width: 700px\)[\s\S]*\.pending-row\.has-retry \{ grid-template-columns: minmax\(0, 1fr\) 96px;/);
+  assert.match(css, /@media \(min-width: 700px\)[\s\S]*\.upload-progress \.button-row button \{ min-height: 48px;/);
 });
 
 test("visible upload stages tick real elapsed time, reset per phase and stop while hidden", () => {
@@ -289,10 +291,14 @@ test("visible upload stages tick real elapsed time, reset per phase and stop whi
   assert.equal(h.page.data.pendingTasks[0].stateLabel, "正在上传");
   assert.equal(h.page.data.pendingTasks[0].elapsedLabel, "已等待 7 秒");
   assert.equal(h.page.data.pendingTasks[0].transferLabel, "");
+  assert.equal(h.page.data.pendingTasks[0].indeterminate, true);
+  assert.equal(h.page.data.pendingTasks[0].progressLabel, "正在上传");
   Object.assign(tasks[0], { phase: "VERIFYING", phaseStartedAt: 107000, uploadedBytes: 280 * 1024 });
   h.advance(2);
   assert.equal(h.page.data.pendingTasks[0].elapsedLabel, "已等待 2 秒");
   assert.equal(h.page.data.pendingTasks[0].transferLabel, "已传 280 KB / 280 KB");
+  assert.equal(h.page.data.pendingTasks[0].indeterminate, false);
+  assert.equal(h.page.data.pendingTasks[0].progressLabel, "100%");
   h.page.onHide(); assert.equal(h.intervals.size, 0);
 });
 
