@@ -141,6 +141,7 @@ Page({
   },
   onShow() {
     this._visible = true;
+    this.releaseCapture("PDF");
     if (this.data.isHq) { this.syncPendingTasks(); void uploadQueue.resume({ ownerStaffId: this.data.session.staffId }); }
     if (this._local && this.data.isHq && this.data.kind === "PDF" && !this._localRecovering) {
       this._refreshOnShow = false;
@@ -155,6 +156,7 @@ Page({
   onHide() { this.stopCovers(); this.setData({ covers: {} }); this.closeVideo(); this._visible = false; this._refreshOnShow = true; this.stopProgressTicker(); },
   onUnload() {
     this._unloaded = true;
+    this.releaseCapture();
     this.stopCovers();
     this._visible = false;
     this.stopProgressTicker();
@@ -164,6 +166,25 @@ Page({
     this._stopVideo?.();
     this._unsubscribe?.();
     this._unsubscribe = null;
+  },
+  // WeChat applies this setting beyond the current page. Keep it while the
+  // native PDF viewer covers this page, then restore on return or unload.
+  async protectCapture(kind) {
+    if (typeof wx.setVisualEffectOnCapture !== "function") return;
+    this._captureKind = kind;
+    await new Promise(resolve => {
+      const timer = setTimeout(resolve, 350);
+      const done = () => { clearTimeout(timer); resolve(); };
+      try {
+        wx.setVisualEffectOnCapture({ visualEffect: "hidden", success: done, fail: done });
+      } catch (_) { done(); }
+    });
+  },
+  releaseCapture(kind) {
+    if (!this._captureKind || (kind && this._captureKind !== kind)) return;
+    this._captureKind = null;
+    try { wx.setVisualEffectOnCapture({ visualEffect: "none", fail() {} }); }
+    catch (_) { /* The device may not implement capture controls. */ }
   },
   stopCovers() {
     if (this._coverBatch) clearTimeout(this._coverBatch.timer);
@@ -340,6 +361,7 @@ Page({
   switchLearning(event) {
     const kind = event.currentTarget.dataset.kind;
     if (!["PDF", "VIDEO"].includes(kind) || kind === this.data.kind || this.data.busy || this.data.openingId) return;
+    this.releaseCapture("PDF");
     this.closeVideo();
     this._drafts = this._drafts || {};
     const { title, selectedFile, keyword } = this.data;
@@ -383,13 +405,20 @@ Page({
       if (!valid()) return;
       if (access?.material?.kind !== "VIDEO" || access.material.status !== "PUBLISHED" ||
           String(access.material.id) !== row.id || !access.url?.startsWith(`https://${envId}.api.tcloudbasegateway.com/v1/storages/object/sign/training-videos/`)) throw new Error();
+      await this.protectCapture("VIDEO");
+      if (!valid()) {
+        if (this._playEpoch === epoch) this.releaseCapture("VIDEO");
+        return;
+      }
       this.setData({ player: { id: row.id, url: access.url } });
     } catch (_) {
+      if (this._playEpoch === epoch) this.releaseCapture("VIDEO");
       if (valid()) this.setData({ message: "无法打开视频，请检查权限或刷新列表。", error: true });
     } finally { if (valid()) this.setData({ openingId: "" }); }
   },
   closeVideo() {
     this._playEpoch = (this._playEpoch || 0) + 1;
+    this.releaseCapture("VIDEO");
     if (this.data.kind === "VIDEO") this.setData({ player: null, openingId: "" });
   },
   videoError(event) {
@@ -399,6 +428,7 @@ Page({
   },
   async selectPdfSource() {
     if (!this.data.isHq || this.data.busy || this.data.kind !== "PDF" || !sameReader(this.data.session)) return;
+    this.releaseCapture("PDF");
     const index = await wxCall(resolve => wx.showActionSheet({
       itemList: ["从微信聊天选择", "从本地文件夹选择"],
       success: res => resolve(res.tapIndex), fail: () => resolve(-1)
@@ -652,8 +682,16 @@ Page({
       const openFile = async (path) => {
         assertCurrentReader();
         stage = "OPEN";
+        await this.protectCapture("PDF");
+        assertCurrentReader();
+        if (this._visible === false) throw Object.assign(new Error("阅读已取消"), { code: "READER_CANCELLED" });
         wx.hideLoading();
-        await wxCall((resolve, reject) => wx.openDocument({ filePath: path, fileType: "pdf", showMenu: false, success: resolve, fail: reject }));
+        try {
+          await wxCall((resolve, reject) => wx.openDocument({ filePath: path, fileType: "pdf", showMenu: false, success: resolve, fail: reject }));
+        } catch (error) {
+          this.releaseCapture("PDF");
+          throw error;
+        }
       };
       if (!filePath) filePath = await readFreshFile();
       try { await openFile(filePath); }
@@ -673,6 +711,7 @@ Page({
       if (!fromCache || filePath !== cachedPath) void materialCache.store(filePath, material).catch(() => {});
       this.setData({ message: "", error: false });
     } catch (error) {
+      this.releaseCapture("PDF");
       wx.hideLoading();
       if (this._unloaded || error.code === "READER_CANCELLED") return;
       if (["NOT_FOUND", "FORBIDDEN"].includes(String(error.code || "").toUpperCase())) await materialCache.invalidate(id);

@@ -20,6 +20,7 @@ function fixture() {
       return { token: "fixture" };
     },
     async downloadAuthenticatedObject(input) {
+      if (!input.range && opts.download) return opts.download(input);
       const pdf = input.range === "bytes=0-7";
       const body = pdf ? Buffer.from("%PDF-1.4") : Buffer.alloc(16);
       if (!pdf) { body.writeUInt32BE(24); body.write("ftyp" + opts.brand, 4); }
@@ -36,13 +37,14 @@ function fixture() {
       return { renderCover: (kind, data) => opts.render(kind, data) };
     },
     Buffer, URL, trainingMaterialSchemaReady: null, TRAINING_MATERIAL_MAX_BYTES: 104857600,
-    manager: () => ({ storage }),
+    manager: () => ({ storage, database: { executePGSql: ({ Sql }) => opts.claim(Sql) } }),
     trainingMaterialStorageSettings: () => ({ bucketId: "training-materials", envId: "qa", accessToken: "not-for-clients" }),
     numericId: id => Number(id), sqlText: value => "'" + value + "'", databaseBoolean: Boolean,
     fail(message, code) { throw Object.assign(new Error(message), { code }); },
     asDatabaseError(e) { throw e; },
     async executeSql(sql) {
       logs.push(sql);
+      if (opts.lookup) return opts.lookup(sql);
       if (sql.includes("encode(cover_jpeg")) return opts.covers || [];
       if (sql.includes("SET cover_jpeg")) {
         if (opts.previewFailure) throw new Error("unavailable");
@@ -197,4 +199,61 @@ test("video preview storage is conditional on original publication, status and r
     await call(hq,"confirmTrainingVideoUpload",{...payload,coverJpeg});
   }
   assert.equal(logs.filter(sql=>sql.includes("SET cover_jpeg")).length,1);
+});
+
+test("a committed PDF claim and save without RETURNING rows still produce one verified first page", async () => {
+  const h = fixture();
+  const input = { materialId: "7" };
+  const ref = "pg://training-materials/training-materials/2026/test.pdf";
+  let claims = 0, downloads = 0, saves = 0, reads = 0;
+  h.opts.claim = sql => {
+    assert.match(sql, /UPDATE public\.training_materials SET cover_claimed_at = NOW\(\)/);
+    assert.match(sql, /id = 7 AND material_status = 'PUBLISHED' AND cover_jpeg IS NULL/);
+    assert.match(sql, /cover_claimed_at < NOW\(\) - INTERVAL '10 minutes'/);
+    assert.doesNotMatch(sql, /RETURNING/);
+    return { AffectedRows: ++claims === 1 ? 1 : 0, Rows: null, Columns: null };
+  };
+  h.opts.lookup = sql => {
+    if (sql.startsWith("SELECT file_reference")) {
+      assert.match(sql, /cover_claimed_at >= NOW/);
+      return [{ file_reference: ref, file_bytes: "8" }];
+    }
+    assert(sql.includes("id = 7 AND file_reference = '" + ref + "'"));
+    assert(sql.includes("material_status = 'PUBLISHED'"));
+    if (sql.startsWith("UPDATE")) { saves++; return []; }
+    assert.match(sql, /SELECT encode\(cover_jpeg/);
+    reads++;
+    return [{ jpeg: "/9j/\nfixture" }];
+  };
+  h.opts.download = input => {
+    downloads++;
+    assert.equal(input.objectName, "training-materials/2026/test.pdf");
+    return { status: 200, body: Buffer.from("%PDF-1.4") };
+  };
+  h.opts.render = (kind, bytes) => kind === "PDF" && bytes.length === 8 && "/9j/fixture";
+  const results = await Promise.all(Array.from({ length: 16 }, () => h.call(hq, "prepareTrainingPdfCover", input)));
+  assert.deepEqual(results.map(row => row.jpeg).filter(Boolean), ["/9j/fixture"]);
+  assert.deepEqual([claims, downloads, saves, reads], [16, 1, 1, 1]);
+});
+
+test("a lost claim, archived source or missing saved PDF never exposes an unverified thumbnail", async () => {
+  const h = fixture();
+  const prepare = () => h.call(hq, "prepareTrainingPdfCover", { materialId: "7" });
+  let downloads = 0;
+  h.opts.download = () => { downloads++; return { status: 200, body: Buffer.from("%PDF-1.4") }; };
+  for (const count of [0, undefined, 2]) {
+    h.opts.claim = () => ({ AffectedRows: count });
+    assert.equal((await prepare()).jpeg, "");
+  }
+  assert.equal(h.logs.length, 0);
+  h.opts.claim = () => ({ AffectedRows: 1 });
+  h.opts.lookup = () => [];
+  assert.equal((await prepare()).jpeg, "");
+  assert.equal(downloads, 0);
+  h.opts.lookup = sql => sql.startsWith("SELECT file_reference")
+    ? [{ file_reference: "pg://training-materials/training-materials/2026/a.pdf", file_bytes: 8 }] : [];
+  h.opts.render = () => "/9j/do-not-send";
+  assert.equal((await prepare()).jpeg, "");
+  assert.equal(downloads, 1);
+  assert.match(h.logs.at(-1), /cover_jpeg IS NOT NULL/);
 });

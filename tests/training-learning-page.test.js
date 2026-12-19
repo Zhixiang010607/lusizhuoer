@@ -15,6 +15,7 @@ const fixture = (opts = {}) => {
   const calls = [], saved = new Map();
   const queue = { pdfCover: opts.pdfCover || (() => {}), allTasks: () => [], resume: async () => {}, subscribe: () => () => {} };
   const wx = {
+    setVisualEffectOnCapture: opts.capture,
     showActionSheet: options => options.success({ tapIndex: 1 }),
     getStorageSync: key => saved.get(key), setStorageSync: (key,value) => saved.set(key,value),
     removeStorageSync: key => saved.delete(key),
@@ -176,4 +177,39 @@ test("cover generation completing during metadata transfer still appears without
   await afterBatch(); resolve(image);job=undefined;
   respond({covers:[{id:pdf.id,jpeg:"",canPrepare:false}]}); await tick();
   assert.equal(h.page.data.covers.m12,"data:image/jpeg;base64,"+image);
+});
+
+test("video capture protection is scoped to authorized playback and resets on hide, close and error", async () => {
+  for (const who of ["hq", "teacher"]) {
+    const calls = [];
+    const h = fixture({ role: who, capture: o => { calls.push(o.visualEffect); o.success?.(); } });
+    h.page.switchLearning(tap("VIDEO")); await tick();
+    assert.deepEqual(calls, []);
+    for (const stop of [() => h.page.closeVideo(), () => h.page.videoError({currentTarget:{dataset:{id:video.id}}}), () => h.page.onHide()]) {
+      await h.page.openVideo(video);
+      assert.equal(h.page.data.player.id, video.id);
+      assert.deepEqual(calls, ["hidden"]);
+      stop();
+      assert.deepEqual(calls.splice(0), ["hidden","none"]);
+    }
+    h.page.onUnload();
+    assert.equal(calls.length, 0);
+  }
+});
+
+test("video cannot reopen on a late capture callback, and unsupported devices can play", async () => {
+  const calls = [];
+  let release;
+  const h = fixture({ capture: o => { calls.push(o.visualEffect); if (o.visualEffect === "hidden") release = o.success; } });
+  h.page.switchLearning(tap("VIDEO")); await tick();
+  const pending = h.page.openVideo(video); await tick();
+  assert.equal(h.page.data.player, null);
+  h.page.onUnload(); release(); await pending;
+  assert.deepEqual(calls, ["hidden","none"]);
+  assert.equal(h.page.data.player, null);
+  const fallback = fixture({ capture: o => o.fail() });
+  fallback.page.switchLearning(tap("VIDEO")); await tick();
+  await fallback.page.openVideo(video);
+  assert.equal(fallback.page.data.player.id, video.id);
+  fallback.page.onUnload();
 });

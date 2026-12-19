@@ -2,7 +2,9 @@
 
 本文件与current-cloud-versions.json是当前跨函数部署基线；各旧ZIP内README的日期矩阵是该包发布时的历史快照，不为更新矩阵而重新上传未变更函数。
 
-交付目标为 staffAccount v122、distributorPortal v6、faceRecognition v166、verificationPhoto v15（共享实现 v14）、customerRating v11、teacherCreate v11。
+交付目标为 staffAccount v123、distributorPortal v6、faceRecognition v166、verificationPhoto v15（共享实现 v14）、customerRating v11、teacherCreate v11。
+
+PDF 首页修复只需更新 staffAccount v123，沿用已完成的 SQL 123，保持其余函数及配置不变。小程序单独更新培训内容截录保护。
 
 培训封面已按 [SQL 123 指引](../../database/cloudbase-console/123-README.md) 完成预检、备份、迁移和独立核验。staffAccount v122 已部署，健康检查和 IM 检查通过，配置保持不变，下载的 9,558 个文件与交付包一致。已更新并回读 training-picker 两个文件。微信开发版 0.3.113 已上传，未提审。手机本地文件夹入口仍待微信业务域名校验。其他云函数和核销链路未改动。[部署记录](2026-12-20-training-123.json)
 

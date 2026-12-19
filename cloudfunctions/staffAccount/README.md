@@ -1,8 +1,10 @@
-# staffAccount v122 培训学习
+# staffAccount v123 培训学习
 
-当前版本：`v122`，交付包 `staffAccount-v122.zip`。health 示例 `{"version": "v122"}`。
+当前版本：`v123`，交付包 `staffAccount-v123.zip`。health 示例 `{"version": "v123"}`。
 
-本版在 SQL 122 后先执行 [SQL 123](../../database/cloudbase-console/123-README.md)。使用带 Linux 依赖的完整包，关闭在线安装，保留现有运行环境和配置。总部发布视频时附带相册画面小图。PDF 在发布后按需由总部触发独立的首页生成，失败不影响发布。getTrainingMaterialCovers 只返回已发布资料的小图，每次最多 8 份，权限与阅读一致。prepareTrainingPdfCover 仅总部可调用。仅此函数升级，不恢复短信轮询。
+本版沿用 SQL 123，无需再迁移。总部领取 PDF 封面时只认单行更新的影响行数，另行读取私有对象信息。保存缺少返回行时按原编号和引用回读已发布的实际封面。未抢到任务的请求不下载原件。
+
+上一版在 SQL 122 后先执行 [SQL 123](../../database/cloudbase-console/123-README.md)。使用带 Linux 依赖的完整包，关闭在线安装，保留现有运行环境和配置。总部发布视频时附带相册画面小图。PDF 在发布后按需由总部触发独立的首页生成，失败不影响发布。getTrainingMaterialCovers 只返回已发布资料的小图，每次最多 8 份，权限与阅读一致。prepareTrainingPdfCover 仅总部可调用。仅此函数升级，不恢复短信轮询。
 
 上一版前置条件为 SQL 122，参见 [122 指引](../../database/cloudbase-console/122-README.md)。视频单独使用私有桶 training-videos，单个 MP4 或 MOV 最大 500 MiB。只有总部可申请对象签名、发布和删除。listTrainingMaterials 仅显式 kind=VIDEO 返回视频，旧客户端与网页默认只取 PDF。总部和在职老师每次观看都须重新授权。小程序本地文件页只取得单一 PDF 的上传地址，服务端按原请求和总部身份读取实际大小和文件头后发布。PDF 仍限 100 MiB。保留 v120 的 IM 配置与定时器状态，无需重新部署其他云函数。
 

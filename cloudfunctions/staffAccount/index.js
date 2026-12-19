@@ -10,7 +10,7 @@ const crypto = require("node:crypto");
 const ROLES = new Set(["hq", "store", "teacher", "distributor"]);
 // Change this whenever the function contract changes. It is intentionally
 // non-sensitive and lets the CloudBase console confirm the deployed source.
-const FUNCTION_VERSION = "v122";
+const FUNCTION_VERSION = "v123";
 // Keep every synchronous dashboard response well below CloudBase's 6 MB
 // response-body limit.  The overview returns summary metrics and these small
 // chart samples; the ranking endpoint returns one bounded page at a time.
@@ -5567,7 +5567,15 @@ async function saveTrainingCover(id, reference, kind, source) {
        SET cover_jpeg = decode(${sqlText(jpeg)}, 'base64'), cover_claimed_at = NULL
      WHERE id = ${id} AND file_reference = ${sqlText(reference)}
        AND material_status = 'PUBLISHED' AND cover_jpeg IS NULL RETURNING id`);
-  return saved?.[0]?.id ? jpeg : "";
+  if (saved?.[0]?.id) return jpeg;
+  if (kind !== "PDF") return "";
+  // CloudBase can commit UPDATE without returning its rows. Only show the
+  // image still attached to this exact, published object after the write.
+  const verified = await executeSql(`SELECT encode(cover_jpeg, 'base64') AS jpeg
+      FROM public.training_materials
+     WHERE id = ${id} AND file_reference = ${sqlText(reference)}
+       AND material_status = 'PUBLISHED' AND cover_jpeg IS NOT NULL`);
+  return String(verified?.[0]?.jpeg || "").replace(/\s/g, "");
 }
 
 async function prepareTrainingPdfCover(caller, event) {
@@ -5575,11 +5583,17 @@ async function prepareTrainingPdfCover(caller, event) {
   const id = numericId(event.materialId, "资料编号");
   // Two HQ screens may see the same missing thumbnail. Claim once and never
   // hold a database transaction while streaming or rendering a private PDF.
-  const rows = await executeSql(`UPDATE public.training_materials SET cover_claimed_at = NOW()
-    WHERE id = ${id} AND material_status = 'PUBLISHED' AND cover_jpeg IS NULL
-      AND file_reference LIKE 'pg://training-materials/%' AND file_bytes BETWEEN 8 AND ${TRAINING_MATERIAL_MAX_BYTES}
-      AND (cover_claimed_at IS NULL OR cover_claimed_at < NOW() - INTERVAL '10 minutes')
-    RETURNING file_reference, file_bytes`);
+  // A plain UPDATE reports AffectedRows even on gateways omitting RETURNING.
+  // Never infer ownership by reading another caller's recent claim.
+  const eligible = `id = ${id} AND material_status = 'PUBLISHED' AND cover_jpeg IS NULL
+      AND file_reference LIKE 'pg://training-materials/%' AND file_bytes BETWEEN 8 AND ${TRAINING_MATERIAL_MAX_BYTES}`;
+  const claim = await manager().database.executePGSql({
+    Sql: `UPDATE public.training_materials SET cover_claimed_at = NOW()
+           WHERE ${eligible} AND (cover_claimed_at IS NULL OR cover_claimed_at < NOW() - INTERVAL '10 minutes')`
+  });
+  if (Number(claim?.AffectedRows) !== 1) return "";
+  const rows = await executeSql(`SELECT file_reference, file_bytes FROM public.training_materials
+    WHERE ${eligible} AND cover_claimed_at >= NOW() - INTERVAL '10 minutes'`);
   if (!rows?.length) return "";
   const reference = parseTrainingMaterialReference(rows[0].file_reference);
   const storage = trainingMaterialStorageSettings();

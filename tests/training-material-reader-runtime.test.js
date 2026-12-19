@@ -10,6 +10,7 @@ function harness(options = {}) {
   const calls = [], opened = [], loading = [], invalidated = [];
   let openCount = 0;
   vm.runInNewContext(source, {
+    setTimeout, clearTimeout,
     Page: (value) => { page = value; },
     getApp: () => ({ globalData: { startupReady: true, session: current } }),
     require: (name) => {
@@ -29,6 +30,7 @@ function harness(options = {}) {
       return {};
     },
     wx: {
+      setVisualEffectOnCapture: options.capture,
       showLoading: (value) => loading.push(value.title), hideLoading: () => {},
       downloadFile: (request) => {
         calls.push("download");
@@ -40,6 +42,7 @@ function harness(options = {}) {
       },
       getFileSystemManager: () => ({ getFileInfo: ({ success }) => success({ size: options.bytes ?? 280 * 1024 }) }),
       openDocument: (request) => {
+        options.beforeOpen?.();
         opened.push({ filePath: request.filePath, showMenu: request.showMenu, fileType: request.fileType });
         if (options.allOpenFail || options.firstOpenFail && openCount++ === 0) request.fail({ errMsg: "openDocument:fail invalid file" });
         else request.success({});
@@ -168,5 +171,38 @@ test("unloaded page or switched account cannot open a late authorized document",
     await operation;
     assert.equal(h.opened.length, 0);
     assert.ok(!h.calls.includes("download"));
+  }
+});
+
+test("native PDF capture protection precedes opening and resets on return or unload", async () => {
+  for (const role of ["hq","teacher"]) {
+    const seen = [];
+    const h = harness({ role, cached: "/private/cached.pdf", capture: o => {
+      seen.push(o.visualEffect); o.success?.();
+    }, beforeOpen: () => seen.push("reader") });
+    await h.page.openMaterial(tap);
+    h.page.onHide();
+    assert.deepEqual(seen, ["hidden","reader"]);
+    if (role === "teacher") h.page.onShow();
+    h.page.onUnload();
+    assert.deepEqual(seen, ["hidden","reader","none"]);
+  }
+});
+
+test("PDF retry, failure and unsupported controls never lock the rest of the mini program", async () => {
+  const seen = [];
+  const h = harness({ cached: "/private/cached.pdf", allOpenFail: true, capture: o => {
+    seen.push(o.visualEffect); o.success?.();
+  } });
+  await h.page.openMaterial(tap);
+  assert.deepEqual(seen, ["hidden","none","hidden","none"]);
+  const denied = harness({ denied:"FORBIDDEN", capture: o => seen.push(o.visualEffect) });
+  await denied.page.openMaterial(tap);
+  assert.equal(seen.length, 4);
+  for (const capture of [o => o.fail(), () => { throw Error("unsupported"); }, () => {}]) {
+    const fallback = harness({ capture });
+    await fallback.page.openMaterial(tap);
+    assert.equal(fallback.opened.length, 1);
+    fallback.page.onUnload();
   }
 });
