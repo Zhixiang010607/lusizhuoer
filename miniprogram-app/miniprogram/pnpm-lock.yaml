@@ -14,6 +14,9 @@ importers:
       '@cloudbase/js-sdk':
         specifier: 3.7.1
         version: 3.7.1
+      '@tencentcloud/lite-chat':
+        specifier: 4.4.11
+        version: 4.4.11
 
 packages:
 
@@ -32,6 +35,9 @@ packages:
   '@mattiasbuelens/web-streams-adapter@0.1.0':
     resolution: {integrity: sha512-oV4PyZfwJNtmFWhvlJLqYIX1Nn22ML8FZpS16ZUKv0hg7414xV1fjsGqxQzLT2dyK92TKxsJSwMOd7VNHAtPmA==}
     engines: {node: '>= 12'}
+
+  '@tencentcloud/lite-chat@4.4.11':
+    resolution: {integrity: sha512-jD2JbB5bfxFlGXoEwlARt18dmioXrsAafRFKJ04xRgKitLDoXzz6SgLkIRtg5KIHSAEwoCnlwR1XmfwxgtNmwA==}
 
   bson@6.10.4:
     resolution: {integrity: sha512-WIsKqkSC0ABoBJuT1LEX+2HEvNmNKKgnTAyd0fL8qzK4SH2i9NXg+t08YtdZp/V9IZ33cxe3iV4yM0qg8lMQng==}
@@ -84,6 +90,8 @@ snapshots:
       core-js-pure: 3.50.0
 
   '@mattiasbuelens/web-streams-adapter@0.1.0': {}
+
+  '@tencentcloud/lite-chat@4.4.11': {}
 
   bson@6.10.4: {}
 

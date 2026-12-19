@@ -1,6 +1,16 @@
+# staffAccount v120 总部待审红点
+
+当前版本：`v120`，交付包 `staffAccount-v120.zip`。health 示例 `{"version": "v120"}`。
+
+staffAccount v120、faceRecognition v166 使用同一免费 IM 应用。仅在服务器环境变量设置 REVIEW_IM_APP_ID 和 REVIEW_IM_KEY。切勿将密钥放入源码、客户端、日志或交付包。使用已打包的 Linux 依赖，关闭远程 npm 安装。部署后以 reviewIMProbe=true 调用 health，只核对 IM 状态，不发送消息。审核短信总开关保持关闭，禁止重建分钟任务。无需新 SQL。
+
+总部通过鉴权取得临时登录凭证。仅新待审单提交成功或审核成功后向在线总部发送无业务字段的变更信号。多项目按主单触发一次。通知错误不影响工单。正常核销、体验核销不触发通知。
+
+## 历史版本
+
 # staffAccount v119 多项目充值
 
-当前版本：`v119`，交付包 `staffAccount-v119.zip`。health 示例 `{"version": "v119"}`。
+历史版本：`v119`，交付包 `staffAccount-v119.zip`。health 示例 `{"version": "v119"}`。
 
 只展示和审核充值主单，待审总数按主单计算。原审核短信定时器仅保留过渡期间兼容代码，切换后禁止重新创建。保留每月老师额度重置。
 

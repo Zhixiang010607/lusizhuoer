@@ -358,7 +358,7 @@
 
   if (session.role === "hq") {
     const notificationsScript = document.createElement("script");
-    notificationsScript.src = "web-review-notifications.js?v=1.0.0";
+    notificationsScript.src = "web-review-notifications.js?v=2.0.0";
     notificationsScript.onload = () => window.WebReviewNotifications?.start();
     document.body.append(notificationsScript);
   }

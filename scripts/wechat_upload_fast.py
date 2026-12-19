@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import hashlib
 import json
 import os
 import pathlib
@@ -333,6 +334,17 @@ def check_runtime(project: pathlib.Path) -> None:
         entry = root / "miniprogram_npm" / name / "index.js"
         if not entry.resolve().is_relative_to(root) or not entry.is_file() or not entry.stat().st_size:
             raise ValueError(f"Missing built dependency {name}. Build npm in WeChat DevTools before upload.")
+    reminders = root / "services" / "review-notifications.js"
+    if reminders.is_file() and "pages/reviews/review-im.js" in reminders.read_text(encoding="utf-8"):
+        reviews = root / "pages" / "reviews"
+        for name in ("review-im.js", "lite-chat-basic.js"):
+            entry = reviews / name
+            if not entry.resolve().is_relative_to(root) or not entry.is_file() or not entry.stat().st_size:
+                raise ValueError(f"Missing review notification dependency {name}")
+        # This file is loaded asynchronously, outside the generated npm tree.
+        sdk = (reviews / "lite-chat-basic.js").read_bytes()
+        if hashlib.sha256(sdk).hexdigest() != "375a90e5e7f7bfb0abb60a9acc488c9d4bc311c11f7694fdc4853f7e3ffa4517":
+            raise ValueError("Unexpected lite-chat-basic.js (expected @tencentcloud/lite-chat 4.4.11)")
 
 
 def main() -> int:

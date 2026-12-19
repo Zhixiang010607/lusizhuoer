@@ -1,8 +1,6 @@
-// Visible HQ home/review pages own the shared timer. Badges are server queue sizes,
-// never an unread counter, and never optimistic local deductions.
 const { callStaff } = require('./api');
 const EMPTY = Object.freeze({ purchase:0, recharge:0, refund:0, verification:0 });
-const INTERVAL_MS = 30000;
+
 const listeners = new Set();
 let uid='', generation=0, running=null, background=false, timer=null;
 let state=emptyState();
@@ -18,13 +16,37 @@ function snapshot() { return {...state,counts:{...state.counts}}; }
 function emit() { for(const listener of listeners)listener(snapshot()); }
 function stopTimer() { if(timer!==null){clearTimeout(timer);timer=null;} }
 function reset(next) {
-  generation++; uid=next; stopTimer(); state=emptyState(); emit();
-  // Retain the in-flight promise until it settles; never overlap two reads.
+  generation++; uid=next; disconnect(); state=emptyState(); emit();
 }
 function valid(account) { return Boolean(account&&account===uid&&owner()===account&&!background&&listeners.size); }
-function schedule() {
+let stream;
+function disconnect() {
   stopTimer();
-  if(valid(uid)&&!state.forbidden)timer=setTimeout(()=>{timer=null;void refresh();},INTERVAL_MS);
+  stream?.close?.();
+  stream=null;
+}
+function listen() {
+  if (stream || state.forbidden) return;
+  const link=stream={}, account=uid;
+  const active=()=>link===stream && valid(account);
+  function failed() {
+    if (active()) {
+      disconnect();
+      state.error='实时提醒暂不可用';
+      emit();
+    }
+  }
+  function change() {
+    if (!active() || timer!==null) return;
+    timer=setTimeout(()=>{
+      timer=null;
+      if(active()) void refresh({force:true});
+    },200);
+  }
+  if (!require.async) return failed();
+  require.async("../pages/reviews/review-im.js").then(im=>{
+    if(active()) link.close=im.subscribe(change,failed);
+  }).catch(failed);
 }
 function decode(value) {
   const counts={};
@@ -41,13 +63,12 @@ function refresh({force=false}={}) {
   const account=owner();
   if(account!==uid)reset(account);
   if(!valid(account))return Promise.resolve();
-  stopTimer();
+  if(force)stopTimer();
+  listen();
   if(force||!running)generation++;
   if(force){state={...state,ready:false,syncing:true,error:''};emit();}
   if(running)return running;
   const task=(async()=>{
-    // Force-refresh during an old read invalidates its response and serially
-    // re-reads. This prevents a pre-review snapshot overwriting a saved review.
     while(valid(uid)) {
       const requested=generation, requestedOwner=uid;
       state={...state,syncing:true}; emit();
@@ -59,23 +80,24 @@ function refresh({force=false}={}) {
       } catch(error) {
         if(requested!==generation||requestedOwner!==uid)continue;
         if(!valid(requestedOwner))return;
-        const forbidden=['FORBIDDEN','UNAUTHENTICATED','UNASSIGNED_IDENTITY','ACCOUNT_ARCHIVED'].includes(String(error?.code||''));
+        const forbidden=['ARCHIVED_ACCOUNT','FORBIDDEN','UNAUTHENTICATED','UNASSIGNED_IDENTITY','ACCOUNT_ARCHIVED'].includes(String(error?.code||''));
+        if(forbidden) disconnect();
         state={...state,ready:false,syncing:false,error:'数量更新失败，点击重试',forbidden}; emit(); return;
       }
     }
   })();
   running=task;
-  task.finally(()=>{if(running===task){running=null;schedule();}});
+  task.finally(()=>{if(running===task)running=null;});
   return task;
 }
 function subscribe(listener) {
   const account=owner();
   if(account!==uid)reset(account);
   listeners.add(listener); listener(snapshot());
-  if(account&&!background)void refresh({force:true});
-  return ()=>{listeners.delete(listener);if(!listeners.size){generation++;stopTimer();}};
+  if(account&&!background && listeners.size===1)void refresh({force:true});
+  return ()=>{listeners.delete(listener);if(!listeners.size){generation++;disconnect();}};
 }
-function pause() { background=true;generation++;stopTimer();state={...state,ready:false,syncing:false};emit(); }
+function pause() { background=true;generation++;disconnect();state={...state,ready:false,syncing:false};emit(); }
 function resume() {
   background=false;
   if(owner()!==uid)reset(owner());

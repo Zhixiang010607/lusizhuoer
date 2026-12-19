@@ -806,6 +806,10 @@
       window.dispatchEvent(new Event("workspace-review-completed"));
       return data;
     },
+    async getReviewIMTicket() {
+      const response = await callStaffAccount({ action: "getReviewIMTicket", platform: "web" }, "实时提醒暂不可用");
+      return response.ticket;
+    },
     async getPendingReviewCounts() {
       return callStaffAccount({ action: "getPendingReviewCounts" }, "待审核数量读取失败");
     },

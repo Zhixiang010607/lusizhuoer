@@ -1,6 +1,6 @@
 {
   "name": "lusizhuoer-face-recognition",
-  "version": "165.0.0",
+  "version": "166.0.0",
   "private": true,
   "main": "index.js",
   "engines": {
@@ -13,7 +13,8 @@
     "@cloudbase/node-sdk": "3.18.3",
     "pinyin-pro": "3.27.0",
     "sharp": "0.34.5",
-    "tencentcloud-sdk-nodejs": "4.1.365"
+    "tencentcloud-sdk-nodejs": "4.1.365",
+    "tls-sig-api-v2": "1.0.2"
   },
   "overrides": {
     "core-js-pure": "3.51.0",

@@ -10,7 +10,7 @@ const crypto = require("node:crypto");
 const ROLES = new Set(["hq", "store", "teacher", "distributor"]);
 // Change this whenever the function contract changes. It is intentionally
 // non-sensitive and lets the CloudBase console confirm the deployed source.
-const FUNCTION_VERSION = "v119";
+const FUNCTION_VERSION = "v120";
 // Keep every synchronous dashboard response well below CloudBase's 6 MB
 // response-body limit.  The overview returns summary metrics and these small
 // chart samples; the ranking endpoint returns one bounded page at a time.
@@ -5643,6 +5643,7 @@ async function main(event = {}, context = {}) {
       managerNodeInstalled: managerDependencyInstalled(),
       teacherExperienceResetTimerTriggerName: TEACHER_EXPERIENCE_RESET_TIMER_TRIGGER_NAME,
       reviewSmsTimerTriggerName: require("./review-sms-sender").TRIGGER_NAME,
+      ...(event.reviewIMProbe===true ? {reviewIMReady:await require("./review-im").createReviewIM({executeSql}).probe()} : {}),
       reviewSmsDeliveryReady: await reviewSmsSenderService().ready(),
       reviewSmsDiagnostics: reviewSmsSenderService().diagnostics(),
       teacherCreationService: "teacherCreate"
@@ -5965,6 +5966,13 @@ async function main(event = {}, context = {}) {
     const service = require("./hq-review-sms").createHqReviewSms({ executeSql, requireHq, numericId, sqlText, fail, deliveryReady:reviewSmsSenderService().ready });
     return { ok: true, preference: await service.run(caller, event, action === "setHqReviewSmsPreference") };
   }
+  if (action === "getReviewIMTicket") {
+    requireReviewer(caller);
+    if (!["mini","web"].includes(event.platform)) fail("无效客户端", "BAD_REQUEST");
+    const ticket = require("./review-im").createReviewIM({executeSql}).ticket(caller.profile,event.platform);
+    if (!ticket) fail("实时提醒暂不可用", "IM_UNAVAILABLE");
+    return {ok:true,ticket};
+  }
   if (action === "getPendingReviewCounts") {
     return { ok: true, ...(await getPendingReviewCounts(caller)) };
   }
@@ -5973,7 +5981,9 @@ async function main(event = {}, context = {}) {
     return Array.isArray(result) ? { ok: true, orders: result } : { ok: true, ...result };
   }
   if (action === "reviewOrder") {
-    return { ok: true, order: await reviewOrder(caller, event) };
+    const order = await reviewOrder(caller, event);
+    await require("./review-im").createReviewIM({executeSql}).notify();
+    return { ok: true, order };
   }
   if (action === "queryStoreRetailProductRecords") {
     return { ok: true, ...(await listRetailProductPurchaseReviews(caller, event, true)) };
@@ -5982,7 +5992,9 @@ async function main(event = {}, context = {}) {
     return { ok: true, ...(await listRetailProductPurchaseReviews(caller, event)) };
   }
   if (action === "reviewRetailProductPurchase") {
-    return { ok: true, order: await reviewRetailProductPurchase(caller, event) };
+    const order = await reviewRetailProductPurchase(caller, event);
+    await require("./review-im").createReviewIM({executeSql}).notify();
+    return { ok: true, order };
   }
   if (action === "requestOrderVoid") {
     return { ok: true, order: await requestOrderVoid(caller, event) };

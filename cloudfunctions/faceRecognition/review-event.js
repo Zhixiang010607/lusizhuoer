@@ -83,6 +83,9 @@ function reviewEvents({executeSql,sqlText,env=process.env,clientFactory=official
   async function afterCommit(category,record) {
     if (!Object.hasOwn(TEMPLATES,category) || ![true,"true","t"].includes(record?.created_now)
         || record.record_status!=="PENDING" || !/^[1-9][0-9]*$/.test(String(record.id))) return;
+    // Separate from the SMS switch. A failed IM notification cannot change the saved order.
+    try { await require("./review-im").createReviewIM({executeSql,env,warn}).notify(); }
+    catch (_) { warn("review-im-unavailable"); }
     try { await deliver(category,String(record.id)); }
     catch (_) { warn("review-sms-dispatch-unconfirmed",category); }
   }

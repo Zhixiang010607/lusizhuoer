@@ -1,6 +1,8 @@
 // Revert only the user-approved identity envelope and runtime stamp. Freeze all
 // other bytes against f967d29; never normalize authorization or scan lifecycle.
 module.exports = function restorePrefixBaseline(source) {
+  // Exclude only the opt-in, read-only IM health field.
+  source = source.replace("        ...(!PHOTO_ONLY_FUNCTION && event.reviewIMProbe===true ? {reviewIMReady:await require(\"./review-im\").createReviewIM({executeSql}).probe()} : {}),\n", "");
   // Reverse exact SQL 121 read/write and post-commit notification changes.
   // Any additional byte change, including BLE, fails the original digest.
   for (const [current, previous] of require('../fixtures/recharge-event-deltas.json')) {
@@ -45,5 +47,5 @@ module.exports = function restorePrefixBaseline(source) {
     .replaceAll('${normalized.slice(0, 2)}-', 'LA-')
     .replaceAll('(?:[A-Z]{2}|NCM)', '(?:LA|NCM)')
     .replaceAll('当前 HC-08 项目须使用两位字母开头的14位设备编号。', '魔法柔肤必须使用 LA 设备，其他项目不能使用 LA 设备。')
-    .replace('PHOTO_ONLY_FUNCTION ? "v14" : "v165"', 'PHOTO_ONLY_FUNCTION ? "v14" : "v152"');
+    .replace('PHOTO_ONLY_FUNCTION ? "v14" : "v166"', 'PHOTO_ONLY_FUNCTION ? "v14" : "v152"');
 };

@@ -1,24 +1,33 @@
 # 总部待审红点与资源用量核查
 
-2026 年 12 月 20 日 · 仅调研。保留现有共享 PostgreSQL，未新增推送服务、SDK 或付费资源。
+2026 年 12 月 20 日 · 已选用腾讯云 IM 免费体验版，保留共享 PostgreSQL。新客户端须在 IM 通道验收后切换。
 
-## 当前运行情况
+## 切换前的运行情况
 
 - 审核短信总开关已关闭，每分钟检查发送队列的任务已移除。登录验证码、站内红点、老师额度重置和两项照片清理任务保留。
 - 小程序只有总部在首页或审核页停留时，才会在上次读完约 30 秒后刷新。离开这两页或切到后台就停。总部网页的前台工作区也会刷新。本机完成审核、重新回到页面时会主动更新。
-- 保留这一机制至独立推送方案获准且验收通过。当前共享库的实时功能不可用。普通数据库监听也无法代替 PostgreSQL 推送，见[官方能力说明](https://docs.cloudbase.net/database/realtime)。
+- 旧客户端保留原行为。新客户端取消两端定时查询，IM 不可用时也不自动开启轮询。当前共享库的实时功能不可用。普通数据库监听也无法代替 PostgreSQL 推送，见[官方能力说明](https://docs.cloudbase.net/database/realtime)。
 - 提醒仅覆盖产品购买、充值、退费和补录核销。每张多项目充值计一笔。正常核销、体验核销和整单赠品不另计。
 
-## 首选评估腾讯云即时通信 IM 体验版
+## 腾讯云即时通信 IM 体验版
 
-只为有审核权限的总部用户开通 IM 身份，预留服务端账号名额。门店和老师仍只提交原有工单。按[腾讯云版本说明](https://cloud.tencent.com/document/product/269/103946)，体验版上限为 100 个用户，免费、无到期时间。按同一 IM 应用的注册用户数核算，不能只看当天同时在线数。超过上限前应重新选型，国内专业版[标价](https://cloud.tencent.com/document/product/269/81908)为每月 1,499 元。本次没有创建或升级任何 IM 应用。
+只为有审核权限的总部用户开通 IM 身份，预留服务端账号名额。门店和老师仍只提交原有工单。按[腾讯云版本说明](https://cloud.tencent.com/document/product/269/103946)，体验版上限为 100 个用户，免费、无到期时间。按同一 IM 应用的注册用户数核算，不能只看当天同时在线数。超过上限前应重新选型，国内专业版[标价](https://cloud.tencent.com/document/product/269/81908)为每月 1,499 元。已创建免费应用，未启用付费服务。小程序和网页分别使用独立身份，同一总部人员使用两端会占用两个名额。
 
 1. 工单事务提交成功且待审状态发生变化后，服务端向有权限的接收者发送一次“待审有变化”。审核通过和驳回也要通知。使用[仅在线送达](https://cloud.tencent.com/document/product/269/1612)模式，消息不包含姓名、手机号、金额、原始工单、总数或门店信息。
 2. 在线总部收到事件后合并短时重复通知，再从现有总部接口取一次四类待审数。审核列表可见时同步刷新，按最后一次有效响应更新。空闲时不定时查数据库。推送故障不得回滚工单，不触发短信。
 3. 首次进入、网络重连、切回前台和切换账号时同步一次。离线不弹系统通知。在线消息可能丢失，单次投递失败时红点可能暂时滞后，须验证重连和前台恢复。接入前确认[小程序 SDK](https://cloud.tencent.com/document/product/269/117335)包体、域名、同账号多端登录策略、总部封存和权限回收。
 4. 验收覆盖多端同时审核、连续新单、重复和乱序消息、回滚、断网恢复、切换账号、审核后归零及断线期间提交。检查无变化时数据库查询增量为零。现有云函数、网关和实际数据库访问仍按原套餐计量。
 
-## 备选云托管 WebSocket
+## 切换与验收
+
+- 保留 SQL 121 和短信暂停状态。本次不执行新 SQL。staffAccount v120 与 faceRecognition v166 分别配置相同的 REVIEW_IM_APP_ID 和 REVIEW_IM_KEY，仅在服务端配置。启用前核对两个函数的版本、回下载字节及 reviewIMProbe，禁止将密钥或登录凭证写入客户端、日志、发布记录或 Git。
+- Web 和小程序分别打包 Tencent Cloud Terminal R&D Center 发布的 `@tencentcloud/lite-chat@4.4.11` 的 `basic.js`（ISC）。小程序放在审核分包中，上传前核验异步加载器、SDK 和已有 CloudBase 依赖。Web 独立按需加载，部署时包含 assets/vendor 下对应版本。
+- 按[腾讯云接入说明](https://cloud.tencent.com/document/product/269/117335)核对微信公众平台合法域名，保留已有业务域名。下列 SDKAppID 占位符替换为体验版应用编号。
+  - socket（wss）用 `wss.im.tencent.cn`、`wssv6.im.qcloud.com`、`${SDKAppID}w4c.my-imcloud.com`、`wss.tim.qq.com`、`wss.im.qcloud.com`。
+  - request（https）用以上五个主机及 `web.sdk.qcloud.com`、`boce-cdn.my-imcloud.com`、`api.im.qcloud.com`、`events.im.qcloud.com`、`webim.tim.qq.com`、`web.sdk.cloud.tencent.cn`、`web.sdk.tencent.cn`。
+- 在合法域名校验开启时验证两端在线收发、回到前台恢复、离线不查询。仅在测试环境模拟工单并发和故障，禁止为验收给真实用户发消息或创建业务记录。未完成真实收发前不得把本地测试通过当作线上已切换。
+
+## 未采用的云托管 WebSocket 方案
 
 按[腾讯云 WebSocket 接入说明](https://docs.cloudbase.net/run/develop/access/websocket)和[最低规格](https://docs.cloudbase.net/run/deploy/service-setting)，单个实例用 0.25 核和 0.5 GiB。按[资源点单价](https://cloud.tencent.com/document/product/876/127357)，每小时为 0.25 × 55 + 0.5 × 32 = 29.75 点。
 

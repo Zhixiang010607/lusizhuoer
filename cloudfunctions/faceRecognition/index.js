@@ -7,7 +7,7 @@ const https = require("https");
 const { parseTeacherLookup, lookupCustomerCondition } = require("./teacher-customer-lookup");
 
 const PHOTO_ONLY_FUNCTION = String(process.env.VERIFICATION_PHOTO_ONLY_FUNCTION || "").trim() === "1";
-const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v165";
+const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v166";
 const OPERATIONAL_EXPORT_MAX_ROWS = 1000;
 const CLEANUP_TIMER_TRIGGER_NAME = PHOTO_ONLY_FUNCTION
   ? "cleanup-verification-photo-uploads-hourly"
@@ -8317,6 +8317,7 @@ exports.main = async (event = {}, context = {}) => {
       return {
         ok: true,
         version: FUNCTION_VERSION,
+        ...(!PHOTO_ONLY_FUNCTION && event.reviewIMProbe===true ? {reviewIMReady:await require("./review-im").createReviewIM({executeSql}).probe()} : {}),
         ...(event.reviewEventProbe === true ? {reviewEventReady: await reviewEvents().ready()} : {}),
         groupId: required("FACE_GROUP_ID"),
         photoBucketId: String(process.env.CUSTOMER_PHOTO_BUCKET_ID || "customer-photos").trim(),

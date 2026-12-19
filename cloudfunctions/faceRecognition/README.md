@@ -1,6 +1,16 @@
+# faceRecognition v166 总部待审红点
+
+当前版本：`v166`，交付包 `faceRecognition-v166.zip`。health 示例 `{"version": "v166"}`。
+
+staffAccount v120、faceRecognition v166 使用同一免费 IM 应用。仅在服务器环境变量设置 REVIEW_IM_APP_ID 和 REVIEW_IM_KEY。切勿将密钥放入源码、客户端、日志或交付包。使用已打包的 Linux 依赖，关闭远程 npm 安装。部署后以 reviewIMProbe=true 调用 health，只核对 IM 状态，不发送消息。审核短信总开关保持关闭，禁止重建分钟任务。无需新 SQL。
+
+总部通过鉴权取得临时登录凭证。仅新待审单提交成功或审核成功后向在线总部发送无业务字段的变更信号。多项目按主单触发一次。通知错误不影响工单。正常核销、体验核销不触发通知。
+
+## 历史版本
+
 # faceRecognition v165 多项目充值
 
-当前版本：`v165`，交付包 `faceRecognition-v165.zip`。health 示例 `{"version": "v165"}`。
+历史版本：`v165`，交付包 `faceRecognition-v165.zip`。health 示例 `{"version": "v165"}`。
 
 充值支持同一客户多个项目，原单项目和退费接口保持。仅在产品购买、充值、退费和补录核销新建待审工单提交成功后处理该单的审核短信。运行 health 时传入 reviewEventProbe=true 可检查 SDK、执行角色可用性和队列配置，不发短信。
 
