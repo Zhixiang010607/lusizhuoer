@@ -1,0 +1,60 @@
+{
+  "dateLocalSydney": "2026-12-20",
+  "deployedFunction": {
+    "name": "staffAccount",
+    "version": "v123",
+    "status": "Active",
+    "configurationUnchanged": true,
+    "healthOK": true,
+    "zipSha256": "7e6e547aba5252407265a81a81efec796dba9ef0b40eabb810c78a4e74ecb9c2",
+    "downloadedMatchingFiles": 9558
+  },
+  "unchangedVerification": {
+    "faceRecognition": "v166",
+    "verificationPhoto": "v15"
+  },
+  "schemaMigration": false,
+  "privateCoverBackfill": {
+    "tables": 59,
+    "sequences": 51,
+    "mismatches": 0,
+    "updatedCovers": 1,
+    "coverBytesVerified": true,
+    "otherMaterialsUnchanged": true,
+    "originalMetadataUnchanged": true,
+    "publicRoutinesUnchanged": 150
+  },
+  "developmentUpload": {
+    "version": "0.3.114",
+    "officialConfirmation": true,
+    "mainPackageBytes": 1807031,
+    "trainingPackageBytes": 66294,
+    "totalPackageBytes": 4245070,
+    "source": "f4865b1bf99425eb96cecfe7f42d7f948d119d94",
+    "stagedFiles": 344,
+    "realDeviceTested": false,
+    "experiencePromoted": false,
+    "reviewSubmitted": false,
+    "publicRelease": false
+  },
+  "staticHostingChanged": false,
+  "tests": {
+    "fullPasses": [
+      1438,
+      1438
+    ],
+    "training": 163,
+    "bleAndVerification": 145,
+    "staged": 166,
+    "firstRun": "One simulated BLE get_info test missed its 50ms deadline. Passed 20 isolated reruns and both subsequent full runs unchanged.",
+    "isolatedConcurrentCoverRequests": 16,
+    "privateObjectReadsPerRace": 1,
+    "layoutCases": 26,
+    "simulator": true,
+    "liveRedemptionPerformed": false
+  },
+  "pending": [
+    "真机确认微信原生 PDF 阅读器与视频在各平台上的截屏和录屏效果。iOS 截图无法隐藏。",
+    "后续真实新上传的端到端验收。"
+  ]
+}
