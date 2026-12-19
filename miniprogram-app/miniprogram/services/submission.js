@@ -36,7 +36,10 @@ function begin(recordType, payload) {
     if (existing.fingerprint !== fingerprint) throw new Error("上一次提交结果尚未确认，禁止用新资料重复提交。请先检查上次提交结果");
     return existing;
   }
-  const intent = { recordType: type, clientRequestId: randomId(type), fingerprint, storeId: String(payload.storeId || ""), state: "SUBMITTING", createdAt: Date.now() };
+  // The colon excludes these IDs from the existing BLE submission grammar.
+  const clientRequestId = type === "VERIFICATION" && payload.verificationType === "EXPERIENCE" && payload.experienceMode === "DIRECT"
+    ? "dx:" + randomId("experience") : randomId(type);
+  const intent = { recordType: type, clientRequestId, fingerprint, storeId: String(payload.storeId || ""), state: "SUBMITTING", createdAt: Date.now() };
   wx.setStorageSync(key(type), intent);
   const saved = read(type);
   if (!saved || saved.clientRequestId !== intent.clientRequestId) throw new Error("无法保存防重复提交编号，已禁止提交");

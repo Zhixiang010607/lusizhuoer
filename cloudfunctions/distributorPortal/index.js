@@ -3,7 +3,7 @@ const cloudbase=require("@cloudbase/node-sdk");
 const CloudBaseManager=require("@cloudbase/manager-node");
 const {createReadModel}=require("./read-model");
 const parseSqlRows=createReadModel({}).parseSqlRows;
-const FUNCTION_VERSION="v3";
+const FUNCTION_VERSION="v4";
 const ACTIONS=new Set(["listStores","getStoreSubaccountRoster","listProducts","listRetailProducts","getHqDashboard","queryStoreCustomers","queryStoreBusinessRecords","getStoreDashboard","getStoreBusinessAnalytics","queryInactiveVerificationCustomers","queryLowBalanceCustomers","getCustomerProfile","listCustomerMessages","getCustomerPhotoUrl","listReviewOrders","listRetailProductPurchaseReviews","queryStoreRetailProductRecords","getVerificationMachineInfo","getVerificationPhotos","getVerificationPhotoOriginalUrl","getVerificationPhotoThumbnailData","getVerificationPhotoExportData","getRatingAnalysisOptions","queryRatingAnalysis","getForStaff","getProductReceiptTemplate","getProductReceiptLogoData"]);
 function fail(message,code="BAD_REQUEST"){throw Object.assign(new Error(message),{code,publicBusinessError:true});}
 const sqlText=v=>`'${String(v??"").replace(/'/g,"''")}'`;
@@ -151,6 +151,9 @@ async function photoRead(action,event,model,scope,caller){
  const record=await exactVerification(model,event,scope);
  if(action==="getVerificationMachineInfo"){
   if(!event.recordCode||String(event.recordCode).trim().toUpperCase()!==record.verification_code)fail("工单编号与机器查询不一致","VERIFICATION_RECORD_MISMATCH");
+  if(record.verification_type==="EXPERIENCE" && String(record.idempotency_key||"").startsWith("dx:")){
+   return {recordId:String(record.id),recordCode:record.verification_code,machineNumber:"",experienceMode:"DIRECT"};
+  }
   const r=["NORMAL","EXPERIENCE"].includes(record.verification_type)?await executeSql(`SELECT device_id FROM public.verification_ble_authorizations WHERE verification_id=${record.id}::bigint AND authorization_status='FINALIZED' LIMIT 1`):[];
   return{recordId:String(record.id),recordCode:record.verification_code,machineNumber:String(r[0]?.device_id||"").trim()};
  }

@@ -1,6 +1,14 @@
+# distributorPortal v4 体验核销方式
+
+当前版本：`v4`，交付包 `distributorPortal-v4.zip`。仅在已授权名下门店的体验工单中读取不开机标记，品牌商没有办理权限。
+
+备份并执行 SQL 120，经独立验证后依次部署 faceRecognition v163 和 distributorPortal v4，核验 health 和下载字节，再上传小程序 0.3.107。其余函数见 docs/releases/current-cloud-versions.md。
+
+## 历史版本
+
 # distributorPortal v3 退费冻结
 
-当前版本：`v3`，交付包 `distributorPortal-v3.zip`。先备份并执行 SQL 117，独立验收后部署 faceRecognition v156 和 distributorPortal v3，核对运行版本和下载字节，再上传小程序。其余函数见 docs/releases/current-cloud-versions.json。
+历史版本：`v3`，交付包 `distributorPortal-v3.zip`。先备份并执行 SQL 117，独立验收后部署 faceRecognition v156 和 distributorPortal v3，核对运行版本和下载字节，再上传小程序。其余函数见 docs/releases/current-cloud-versions.json。
 
 项目剩余为已审核账面余额。frozenCount 为该客户该项目待审退费次数，usableCount 为扣除冻结后的可用次数。仅返回现有权限内的客户资料。数据库按工单状态冻结与释放，并在交易中保护已预留的正常核销。
 

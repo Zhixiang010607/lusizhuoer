@@ -7,7 +7,7 @@ const https = require("https");
 const { parseTeacherLookup, lookupCustomerCondition } = require("./teacher-customer-lookup");
 
 const PHOTO_ONLY_FUNCTION = String(process.env.VERIFICATION_PHOTO_ONLY_FUNCTION || "").trim() === "1";
-const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v162";
+const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v163";
 const OPERATIONAL_EXPORT_MAX_ROWS = 1000;
 const CLEANUP_TIMER_TRIGGER_NAME = PHOTO_ONLY_FUNCTION
   ? "cleanup-verification-photo-uploads-hourly"
@@ -1402,6 +1402,7 @@ async function verificationPhotoContext(event, options = {}) {
     WHERE lookup_customer.id = v.customer_id AND ${lookupCustomerCondition(lookup, "lookup_customer", sqlText)})`;
   const rows = await executeSql(
     `SELECT v.id, v.verification_code, v.verification_type, v.store_id,
+            left(v.idempotency_key, 3) AS mode_prefix,
             v.teacher_id, v.submitted_by_account_id, v.submitted_at,
             v.customer_id, v.face_subject_type, v.face_subject_teacher_id,
             customer.customer_code, customer.customer_name,
@@ -1432,6 +1433,9 @@ async function getVerificationMachineInfo(event) {
     fail("工单编号与机器编号查询不一致。", "VERIFICATION_RECORD_MISMATCH");
   }
   const response = { ok: true, recordId: String(verificationId), recordCode, machineNumber: "" };
+  if (record.verification_type === "EXPERIENCE" && record.mode_prefix === "dx:") {
+    return { ...response, experienceMode: "DIRECT" };
+  }
   if (!["NORMAL", "EXPERIENCE"].includes(String(record.verification_type))) return response;
   const rows = await executeSql(
     `SELECT device_id
@@ -8341,6 +8345,11 @@ exports.main = async (event = {}, context = {}) => {
     if (action === "createRechargeApplication") return await createRechargeApplication(event);
     if (action === "createRetailProductPurchaseApplication") return await createRetailProductPurchaseApplication(event);
     if (action === "createSupplementVerificationApplication") return await createSupplementVerificationApplication(event);
+    if (action === "createDirectExperience" || action === "resolveDirectExperience") {
+      return await require("./direct-experience")(action, event, {
+        activeBusinessCaller, activeVerificationPhotoCaller, positiveDatabaseId, executeSql, sqlText, fail
+      });
+    }
     if (action === "createVerificationBleQualification") return await createVerificationBleQualification(event);
     if (action === "recoverVerificationBleQualification") return await recoverVerificationBleQualification(event);
     if (action === "issueVerificationBleAuthorization") return await issueVerificationBleAuthorization(event);

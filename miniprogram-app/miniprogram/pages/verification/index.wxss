@@ -52,3 +52,51 @@
 }
 
 @media (min-width: 700px) { .workflow-grid .card-title > text:first-child { font-size: 18px; } .workflow-grid .textarea { height: 120px; } }
+
+.experience-choice .primary, .direct-result .primary { width: 100%; margin: 0; }
+.experience-project { position: relative; padding-right: 60rpx; }
+.experience-project::after { content: ""; position: absolute; top: 50%; right: 26rpx; width: 16rpx; height: 16rpx; border: solid #79582d; border-width: 0 3rpx 3rpx 0; transform: translateY(-72%) rotate(45deg); }
+.experience-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12rpx; }
+.experience-mode { display: flex; align-items: center; justify-content: center; gap: 12rpx; width: 100%; margin: 0; padding: 0 8rpx; height: 86rpx; border: 1px solid #d9c4a4; border-radius: 14rpx; background: #fff; color: #73552c; font-size: 27rpx; font-weight: 600; line-height: 1; white-space: nowrap; }
+.experience-mode.selected { background: #80602e; border-color: #80602e; color: #fff; }
+.experience-choice .section-note { margin: 20rpx 0 22rpx; font-size: 25rpx; }
+.scan-mark, .receipt-mark { position: relative; flex: none; width: 30rpx; height: 30rpx; border: 3rpx solid currentColor; border-radius: 6rpx; }
+.scan-mark::before, .scan-mark::after { content: ""; position: absolute; background: #fff; }
+.selected .scan-mark::before, .selected .scan-mark::after { background: #80602e; }
+.scan-mark::before { left: -5rpx; right: -5rpx; top: 25%; bottom: 25%; }
+.scan-mark::after { top: -5rpx; bottom: -5rpx; left: 25%; right: 25%; }
+.scan-mark view { position: absolute; z-index: 1; left: -5rpx; right: -5rpx; top: 50%; transform: translateY(-50%); height: 3rpx; background: currentColor; }
+.receipt-mark { width: 26rpx; }
+.receipt-mark view { position: absolute; left: 20%; top: 28%; width: 58%; height: 34%; transform: rotate(-45deg); border-left: 3rpx solid currentColor; border-bottom: 3rpx solid currentColor; }
+.direct-busy { position: fixed; inset: 0; z-index: 89; }
+@media (min-width: 700px) {
+  .experience-project { padding-right: 40px; }
+  .experience-project::after { right: 16px; width: 10px; height: 10px; border-width: 0 2px 2px 0; }
+  .experience-choice { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 32%); column-gap: 16px; align-items: center; }
+  .experience-choice .card-title, .experience-choice .section-note { grid-column: 1 / -1; }
+  .experience-choice .section-note { grid-row: 3; margin: 12px 0 0; font-size: 15px; }
+  .experience-choice .primary { grid-column: 2; grid-row: 2; }
+  .experience-modes { gap: 10px; }
+  .experience-mode { height: 48px; padding: 0 6px; border-radius: 12px; gap: 8px; font-size: 16px; }
+  .scan-mark, .receipt-mark { width: 17px; height: 17px; border-width: 2px; border-radius: 4px; }
+  .receipt-mark { width: 15px; }
+  .receipt-mark view { border-width: 0 0 2px 2px; }
+  .scan-mark::before, .scan-mark view { left: -3px; right: -3px; }
+  .scan-mark::after { top: -3px; bottom: -3px; }
+  .scan-mark view { height: 2px; }
+}
+.direct-result { text-align: center; }
+.direct-tick { display: flex; align-items: center; justify-content: center; width: 82rpx; height: 82rpx; margin: 0 auto 16rpx; font-size: 44rpx; line-height: 1; color: #446e55; background: #e6f0e8; border-radius: 50%; }
+.direct-summary { color: #486851; margin-top: 10rpx; font-size: 26rpx; line-height: 1.5; }
+.receipt-facts { background: #fff; border: 1px solid #e5d6bd; border-radius: 18rpx; margin: 26rpx 0; padding: 0 22rpx; }
+.receipt-facts > view { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; padding: 18rpx 0; }
+.receipt-facts > view + view { border-top: 1px solid #efe5d3; }
+.receipt-facts text:first-child { flex: none; color: #7c7062; }
+.receipt-facts text:last-child { text-align: right; font-weight: 600; overflow-wrap: anywhere; }
+@media (min-width: 700px) {
+  .direct-result { max-width: 510px; }
+  .direct-tick { width: 46px; height: 46px; font-size: 25px; margin-bottom: 9px; }
+  .direct-summary { margin-top: 6px; font-size: 16px; }
+  .receipt-facts { border-radius: 12px; margin: 16px 0; padding: 0 14px; }
+  .receipt-facts > view { gap: 8px; padding: 11px 0; }
+}

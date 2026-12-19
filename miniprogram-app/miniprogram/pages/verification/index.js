@@ -1,5 +1,5 @@
 const { callFace } = require("../../services/api");
-const { requireSession, getSelectedStore, setSelectedStore } = require("../../services/session");
+const { readSession, requireSession, getSelectedStore, setSelectedStore } = require("../../services/session");
 const submission = require("../../services/submission");
 const {
   BleVerificationSession,
@@ -63,7 +63,7 @@ function isTerminalBleFinalizationError(error) {
 Page({
   data: {
     session: {}, store: {}, stores: [], storeLabels: ["请选择门店"], storeIndex: 0, loadingStores: false,
-    experience: false, supplement: false, customer: null, teachers: [], teacherLabels: [], teacherIndex: -1, selectedTeacher: null, teacherOptionsReady: false, teacherReady: false,
+    experience: false, directExperience: false, directReceipt: null, supplement: false, customer: null, teachers: [], teacherLabels: [], teacherIndex: -1, selectedTeacher: null, teacherOptionsReady: false, teacherReady: false,
     products: [], productLabels: [], productIndex: -1, selectedProduct: null, unitCount: "", unitCountMax: 0, unitCountValid: false, note: "", captureReady: false, faceVerified: false,
     faceRequestId: "", faceEvidenceToken: "", faceMessage: "", faceError: false, loadingOptions: false, verifying: false,
     busy: false, locked: false, recovering: false, ready: false, message: "", error: false,
@@ -108,6 +108,7 @@ Page({
     }
   },
   onUnload() {
+    this._unloaded = true;
     this._businessTeacher = null;
     this._bleStartEpoch = (this._bleStartEpoch || 0) + 1;
     this._bleStartGuard = false;
@@ -167,7 +168,7 @@ Page({
     this._productRequestEpoch = (this._productRequestEpoch || 0) + 1;
     this._faceRequestEpoch = (this._faceRequestEpoch || 0) + 1;
     this.setData({
-      store, storeIndex: pickerIndex,
+      store, storeIndex: pickerIndex, directExperience: false,
       customer: null,
       teachers: [], teacherLabels: [], teacherIndex: -1, selectedTeacher: null, teacherOptionsReady: false, teacherReady: false,
       products: [], productLabels: [], productIndex: -1, selectedProduct: null, unitCount: "", unitCountMax: 0, unitCountValid: false,
@@ -178,15 +179,17 @@ Page({
     if (store.id) this.loadTeachers();
   },
   customerChanged() {
+    if (this.data.directExperience && (this.data.busy || this.data.locked)) return;
     if (this.data.qualificationActive && this.data.bleAuthorizationSent) return;
     this.abandonReversibleQualification();
-    this.setData({ customer: null, message: "", error: false });
+    this.setData({ customer: null, directExperience: false, message: "", error: false });
     this.resetBusinessSelection({ resetTeacher: this.data.session.role === "store", clearNote: true });
   },
   async customerConfirmed(event) {
+    if (this.data.directExperience && (this.data.busy || this.data.locked)) return;
     if (this.data.qualificationActive && this.data.bleAuthorizationSent) return;
     this.abandonReversibleQualification();
-    this.setData({ customer: event.detail.customer, message: `已确认 ${event.detail.customer.customerName}`, error: false });
+    this.setData({ customer: event.detail.customer, directExperience: false, message: `已确认 ${event.detail.customer.customerName}`, error: false });
     this.resetBusinessSelection({ resetTeacher: this.data.session.role === "store", clearNote: true });
     await this.loadProducts();
     if (this.data.session.role === "teacher" && this.data.teacherOptionsReady && !this.data.selectedTeacher) {
@@ -420,9 +423,108 @@ Page({
         && !this.data.locked && !this.data.qualificationActive)
     });
   },
+  chooseExperienceMode(event) {
+    if (!this.data.experience || this.data.session.role !== "teacher" || this.data.busy || this.data.locked
+        || this.data.qualificationActive || this.data.bleRunning || this.data.bleAuthorizationSent || this.data.blePermanentlyClosed) return;
+    const mode = event.currentTarget.dataset.mode;
+    if (mode !== "DIRECT" && mode !== "SCAN") return;
+    this.setData({ directExperience: mode === "DIRECT", message: "", error: false });
+  },
+  directCallerCurrent() {
+    const session = readSession();
+    return !this._unloaded && session?.role === "teacher" && session.uid === this.data.session.uid
+      && String(session.teacherId) === String(this.data.session.teacherId);
+  },
+  async submitDirectExperience() {
+    const data = this.data;
+    if (!data.experience || !data.directExperience || data.supplement || data.busy || data.locked || !data.ready
+        || data.qualificationActive || data.bleRunning || data.bleAuthorizationSent || data.blePermanentlyClosed) return;
+    if (!data.store?.id || !data.customer?.customerCode || !data.selectedProduct?.productId) return;
+    if (!this.directCallerCurrent() || String(data.session.teacherId) !== String(data.selectedTeacher?.teacherId)) {
+      return this.setData({ ready: false, message: "老师身份已变更，请重新进入体验核销。", error: true });
+    }
+    const unitCount = Number(data.unitCount);
+    if (!Number.isInteger(unitCount) || unitCount < 1 || !(unitCount <= Math.min(9, data.unitCountMax))) return;
+    const identity = {
+      storeId: data.store.id, customerCode: data.customer.customerCode, productId: data.selectedProduct.productId,
+      teacherId: String(data.session.teacherId), unitCount, message: String(data.note || "").trim(),
+      verificationType: "EXPERIENCE", experienceMode: "DIRECT"
+    };
+    let intent;
+    try {
+      if (submission.read("VERIFICATION") || readBleProgress()) {
+        return this.setData({ locked: true, message: "请先完成上次核销，当前未提交。", error: true });
+      }
+      intent = submission.begin("VERIFICATION", identity);
+      if (!intent.clientRequestId.startsWith("dx:")) throw new Error("核销编号无效");
+    } catch (_) {
+      return this.setData({ locked: true, message: "无法确认核销编号，本次未提交，请重新进入。", error: true });
+    }
+    this.setData({ busy: true, ready: false, message: "", error: false });
+    let reason = "";
+    try {
+      const result = await callFace("createDirectExperience", { ...identity, clientRequestId: intent.clientRequestId });
+      if (this.finishDirectExperience(intent, result, identity)) return;
+    } catch (error) {
+      if (["DIRECT_QUOTA", "DIRECT_CUSTOMER", "DIRECT_PRODUCT", "DIRECT_STORE", "DIRECT_FORBIDDEN"].includes(error.code)) {
+        reason = error.message;
+      }
+    } finally {
+      if (!this._unloaded) this.setData({ busy: false });
+    }
+    if (this.directCallerCurrent()) await this.resolveDirectExperience(intent, reason);
+  },
+  finishDirectExperience(intent, result, submitted) {
+    if (!this.directCallerCurrent() || submission.read("VERIFICATION")?.clientRequestId !== intent.clientRequestId) return true;
+    if (result?.clientRequestId !== intent.clientRequestId || result.complete !== true || result.recordStatus !== "APPROVED"
+        || result.experienceMode !== "DIRECT" || result.verificationType !== "EXPERIENCE"
+        || !result.verificationId || !result.verificationCode) return false;
+    if (submitted && result.unitCount !== submitted.unitCount) return false;
+    const saved = submission.confirm("VERIFICATION", result.verificationId);
+    this.setData({ locked: true, ready: false, message: "体验核销已完成。", error: false });
+    if (submitted) {
+      this._directOrder = { result, saved };
+      this.setData({ directReceipt: {
+        store: this.data.store.name, customer: this.data.customer.customerName, project: this.data.selectedProduct.productName,
+        units: result.unitCount, remaining: result.availableAfterCount
+      } });
+    } else {
+      this.openSubmittedOrder(result, saved);
+    }
+    return true;
+  },
+  openDirectOrder() {
+    const order = this._directOrder;
+    if (!order || !this.directCallerCurrent()) return;
+    this._directOrder = null;
+    this.setData({ directReceipt: null });
+    this.openSubmittedOrder(order.result, order.saved);
+  },
+  async resolveDirectExperience(intent, reason = "") {
+    if (this.data.recovering || !this.directCallerCurrent()) return;
+    this.setData({ locked: true, recovering: true, ready: false, message: "正在确认原体验核销结果…", error: false });
+    try {
+      const result = await callFace("resolveDirectExperience", { clientRequestId: intent.clientRequestId, storeId: intent.storeId });
+      if (this.finishDirectExperience(intent, result)) return;
+      if (result?.clientRequestId === intent.clientRequestId && result.closed === true && !result.verificationId
+          && submission.read("VERIFICATION")?.state !== "CONFIRMED") {
+        submission.clear("VERIFICATION");
+        this.setData({ locked: false, customer: null, directExperience: false, note: "",
+          message: (reason || "上次核销未完成。") + "本次未扣次，请重新选择客户。", error: true });
+        this.resetBusinessSelection({ clearNote: true });
+        return;
+      }
+      throw new Error("incomplete");
+    } catch (_) {
+      if (this.directCallerCurrent()) this.setData({ locked: true, message: "暂时无法确认体验核销结果，请勿重复提交，稍后再试。", error: true });
+    } finally {
+      if (!this._unloaded) this.setData({ recovering: false });
+    }
+  },
   async submit() {
     if (this.data.busy || this.data.qualificationActive || !this.data.ready) return;
     if (this.data.supplement) return this.submitSupplement();
+    if (this.data.experience && this.data.directExperience) return this.submitDirectExperience();
     const unitCount = Number(this.data.unitCount);
     if (!Number.isInteger(unitCount) || unitCount < 1 || unitCount > Number(this.data.unitCountMax || 0)) {
       return this.setData({ message: `核销次数必须由办理人员填写，并且是 1 至 ${this.data.unitCountMax || 0} 的整数`, error: true });
@@ -769,7 +871,7 @@ Page({
   },
   openSubmittedOrder(result, intent) {
     const resultType = String(result.verificationType || "").toUpperCase();
-    const supplement = this.data.supplement || resultType === "SUPPLEMENT";
+    const supplement = result.experienceMode !== "DIRECT" && (this.data.supplement || resultType === "SUPPLEMENT");
     const experience = this.data.experience || resultType === "EXPERIENCE";
     const url = orderUrl(experience, supplement, result, intent);
     const hint = submittedOrderHint(this.data.session, experience, supplement);
@@ -786,6 +888,9 @@ Page({
     });
   },
   recoverCurrentPending() {
+    if (String(submission.read("VERIFICATION")?.clientRequestId || "").startsWith("dx:") && !submission.read("SUPPLEMENT")) {
+      return this.recoverPending();
+    }
     return this.data.supplement ? this.recoverSupplementPending() : this.recoverPending();
   },
   async recoverSupplementPending() {
@@ -815,6 +920,8 @@ Page({
   },
   async recoverPending() {
     if (this.data.recovering || !submission.read("VERIFICATION")) return;
+    const pending = submission.read("VERIFICATION");
+    if (String(pending?.clientRequestId || "").startsWith("dx:")) return this.resolveDirectExperience(pending);
     this.setData({ recovering: true, message: "正在核对 90 秒资格、设备状态和原核销工单…", error: false });
     try {
       const intent = submission.read("VERIFICATION");

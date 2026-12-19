@@ -2,6 +2,17 @@
 // Historical face/BLE/authorization/deduction/receipt digests remain unchanged.
 module.exports = source => {
   source = String(source);
+  // Only revert the exact optional experience branch. The original scan
+  // controller and device authorization digests are still checked in full.
+  const start = source.indexOf('  chooseExperienceMode(event) {');
+  const end = source.indexOf('  async submit() {', start);
+  if (start >= 0 && end > start && require('node:crypto').createHash('sha256')
+      .update(source.slice(start, end)).digest('hex') === '17678535bb2bccc7e89bcc6705d0e5533b22ea5693676b8a494403c9b3e4813b') {
+    source = source.slice(0, start) + source.slice(end);
+  }
+  for (const [current, previous] of require('../fixtures/direct-experience-deltas.json').page) {
+    source = source.replace(current, () => previous);
+  }
   for (const delta of require('../fixtures/teacher-business-identity-deltas.json')) {
     source = source.replace(delta.current, () => delta.previous);
   }

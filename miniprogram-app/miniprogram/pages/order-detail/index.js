@@ -560,7 +560,7 @@ Page({
   data: {
     session: {}, recordId: "", recordCode: "", submissionClientRequestId: "", submissionRecordType: "", baseType: "RECHARGE", category: "RECHARGE", noun: "充值",
     order: null, facts: [], notes: [], loading: true, isSupplement: false,
-    machineNumber: "", machineLoading: false, machineError: false,
+    directExperience: false, machineNumber: "", machineLoading: false, machineError: false,
     photos: buildPhotoSlots(), photoCount: 0, visiblePhotoCount: 0, photoLoading: false, photoManifestLoaded: false, photoManifestError: "",
     canEdit: false, isSubmitter: false, editableUntil: "", editableUntilLabel: "—", uploading: false, uploadingSlot: -1,
     exporting: false, exportProgress: "",
@@ -640,7 +640,7 @@ Page({
     this._photoLoadEpoch = Number(this._photoLoadEpoch || 0) + 1;
     this.setData({
       loading: "locked", message: "", error: false,
-      machineNumber: "", machineLoading: false, machineError: false,
+      directExperience: false, machineNumber: "", machineLoading: false, machineError: false,
       ...(verification ? {
         photos: buildPhotoSlots("loading"), photoCount: 0, visiblePhotoCount: 0, photoManifestLoaded: false, photoManifestError: "",
         canEdit: false, isSubmitter: false, editableUntil: "", editableUntilLabel: "—",
@@ -717,14 +717,14 @@ Page({
     const epoch = this._machineLoadEpoch = Number(this._machineLoadEpoch || 0) + 1;
     const current = () => this._pageAlive !== false && this._machineLoadEpoch === epoch
       && this.data.order?.id === order.id && this.data.order?.recordCode === order.recordCode;
-    this.setData({ machineNumber: "", machineLoading: true, machineError: false });
+    this.setData({ directExperience: false, machineNumber: "", machineLoading: true, machineError: false });
     try {
       const result = await callFace("getVerificationMachineInfo", this.readPayload({ recordId: order.id, recordCode: order.recordCode }));
       if (!current()) return;
       if (String(result?.recordId || "") !== String(order.id) || result?.recordCode !== order.recordCode) throw new Error("工单查询结果不一致");
-      this.setData({ machineNumber: clean(result.machineNumber), machineLoading: false, machineError: false });
+      this.setData({ directExperience: result.experienceMode === "DIRECT", machineNumber: clean(result.machineNumber), machineLoading: false, machineError: false });
     } catch (_) {
-      if (current()) this.setData({ machineNumber: "", machineLoading: false, machineError: true });
+      if (current()) this.setData({ directExperience: false, machineNumber: "", machineLoading: false, machineError: true });
     }
   },
 

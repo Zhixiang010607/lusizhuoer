@@ -1,0 +1,66 @@
+{
+  "page": [
+    [
+      "const { readSession, requireSession, getSelectedStore, setSelectedStore } = require(\"../../services/session\");\n",
+      "const { requireSession, getSelectedStore, setSelectedStore } = require(\"../../services/session\");\n"
+    ],
+    [
+      "    experience: false, directExperience: false, directReceipt: null, supplement: false, customer: null, teachers: [], teacherLabels: [], teacherIndex: -1, selectedTeacher: null, teacherOptionsReady: false, teacherReady: false,\n",
+      "    experience: false, supplement: false, customer: null, teachers: [], teacherLabels: [], teacherIndex: -1, selectedTeacher: null, teacherOptionsReady: false, teacherReady: false,\n"
+    ],
+    [
+      "    this._unloaded = true;\n",
+      ""
+    ],
+    [
+      "      store, storeIndex: pickerIndex, directExperience: false,\n",
+      "      store, storeIndex: pickerIndex,\n"
+    ],
+    [
+      "  customerChanged() {\n    if (this.data.directExperience && (this.data.busy || this.data.locked)) return;\n",
+      "  customerChanged() {\n"
+    ],
+    [
+      "    this.setData({ customer: null, directExperience: false, message: \"\", error: false });\n",
+      "    this.setData({ customer: null, message: \"\", error: false });\n"
+    ],
+    [
+      "  async customerConfirmed(event) {\n    if (this.data.directExperience && (this.data.busy || this.data.locked)) return;\n",
+      "  async customerConfirmed(event) {\n"
+    ],
+    [
+      "    this.setData({ customer: event.detail.customer, directExperience: false, message: `已确认 ${event.detail.customer.customerName}`, error: false });\n",
+      "    this.setData({ customer: event.detail.customer, message: `已确认 ${event.detail.customer.customerName}`, error: false });\n"
+    ],
+    [
+      "    if (this.data.experience && this.data.directExperience) return this.submitDirectExperience();\n",
+      ""
+    ],
+    [
+      "    const supplement = result.experienceMode !== \"DIRECT\" && (this.data.supplement || resultType === \"SUPPLEMENT\");\n",
+      "    const supplement = this.data.supplement || resultType === \"SUPPLEMENT\";\n"
+    ],
+    [
+      "    if (String(submission.read(\"VERIFICATION\")?.clientRequestId || \"\").startsWith(\"dx:\") && !submission.read(\"SUPPLEMENT\")) {\n      return this.recoverPending();\n    }\n",
+      ""
+    ],
+    [
+      "    const pending = submission.read(\"VERIFICATION\");\n    if (String(pending?.clientRequestId || \"\").startsWith(\"dx:\")) return this.resolveDirectExperience(pending);\n",
+      ""
+    ]
+  ],
+  "server": [
+    [
+      "            left(v.idempotency_key, 3) AS mode_prefix,\n",
+      ""
+    ],
+    [
+      "  if (record.verification_type === \"EXPERIENCE\" && record.mode_prefix === \"dx:\") {\n    return { ...response, experienceMode: \"DIRECT\" };\n  }\n",
+      ""
+    ],
+    [
+      "    if (action === \"createDirectExperience\" || action === \"resolveDirectExperience\") {\n      return await require(\"./direct-experience\")(action, event, {\n        activeBusinessCaller, activeVerificationPhotoCaller, positiveDatabaseId, executeSql, sqlText, fail\n      });\n    }\n",
+      ""
+    ]
+  ]
+}
