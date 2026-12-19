@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://res.wx.qq.com; style-src 'unsafe-inline'; connect-src https://*.api.tcloudbasegateway.com; base-uri 'none'; form-action 'none'">
+  <title>露思卓儿</title>
+  <style>
+    *{box-sizing:border-box;min-width:0}
+    body{margin:0;background:#f3ede2;color:#302a22;font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+    main{max-width:680px;margin:0 auto;padding:18px 12px}
+    h1{font-size:22px;margin:0 4px 14px}
+    section{padding:18px;border:1px solid #dfcfb4;border-radius:16px;background:#fffaf3}
+    h2{font-size:17px;margin:0}
+    p{color:#675b4b;margin:8px 0;overflow-wrap:anywhere}
+    button{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin:12px 0 0;font:inherit;font-weight:600;border:1px solid #d8bc8c;border-radius:9px;color:#74592d;background:white}
+    button.primary{background:#75552c;color:white;border-color:#75552c}
+    button:disabled{color:#675b4b;background:#e7ddce;border-color:#e7ddce}
+    progress{width:100%;margin-top:14px;accent-color:#75552c}
+    #status{color:#4f664f;margin-bottom:0}#status.error{color:#8b3f35}
+    [hidden],:empty:not(progress,input,script){display:none}
+  </style>
+  <script defer src="picker.js"></script>
+</head>
+<body>
+  <main>
+    <h1>本地文件</h1>
+    <section>
+      <h2>选择 PDF</h2>
+      <p>从手机「文件」或「下载」中选择一份 PDF，最大 100 MB。</p>
+      <input id="input" hidden type="file" accept=".pdf,application/pdf">
+      <button id="select" disabled>打开文件夹</button>
+      <p id="name"></p>
+      <progress id="progress" hidden max="100" value="0"></progress>
+      <button id="upload" disabled class="primary">上传并发布</button>
+      <p role="status" id="status"></p>
+    </section>
+  </main>
+</body>
+</html>

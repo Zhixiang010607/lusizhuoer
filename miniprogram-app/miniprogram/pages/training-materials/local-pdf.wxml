@@ -1,0 +1,2 @@
+<web-view wx:if="{{src}}" src="{{src}}" binderror="onPickerError" />
+<view wx:elif="{{failed}}" class="message error">本地文件页未能打开，请返回后从微信聊天选择 PDF。</view>

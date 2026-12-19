@@ -47,6 +47,7 @@ const ROLE_MATRIX = Object.freeze({
   "pages/teacher-customer-query/index": ["teacher"],
   "pages/daily-report/index": ["teacher"],
   "pages/daily-report-tracking/index": ["hq"],
+  "pages/training-materials/local-pdf": ["hq"],
   "pages/training-materials/index": ["hq", "teacher"],
   "pages/attendance/index": ["teacher"],
   "pages/work-calendar/index": ["teacher"],

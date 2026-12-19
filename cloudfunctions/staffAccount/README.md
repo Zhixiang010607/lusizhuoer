@@ -1,6 +1,8 @@
-# staffAccount v120 总部待审红点
+# staffAccount v121 培训学习
 
-当前版本：`v120`，交付包 `staffAccount-v120.zip`。health 示例 `{"version": "v120"}`。
+当前版本：`v121`，交付包 `staffAccount-v121.zip`。health 示例 `{"version": "v121"}`。
+
+部署前完成 SQL 122，参见 [122 指引](../../database/cloudbase-console/122-README.md)。视频单独使用私有桶 training-videos，单个 MP4 或 MOV 最大 500 MiB。只有总部可申请对象签名、发布和删除。listTrainingMaterials 仅显式 kind=VIDEO 返回视频，旧客户端与网页默认只取 PDF。总部和在职老师每次观看都须重新授权。小程序本地文件页只取得单一 PDF 的上传地址，服务端按原请求和总部身份读取实际大小和文件头后发布。PDF 仍限 100 MiB。保留 v120 的 IM 配置与定时器状态，无需重新部署其他云函数。
 
 staffAccount v120、faceRecognition v166 使用同一免费 IM 应用。仅在服务器环境变量设置 REVIEW_IM_APP_ID 和 REVIEW_IM_KEY。切勿将密钥放入源码、客户端、日志或交付包。使用已打包的 Linux 依赖，关闭远程 npm 安装。部署后以 reviewIMProbe=true 调用 health，只核对 IM 状态，不发送消息。审核短信总开关保持关闭，禁止重建分钟任务。无需新 SQL。
 

@@ -10,7 +10,7 @@ const crypto = require("node:crypto");
 const ROLES = new Set(["hq", "store", "teacher", "distributor"]);
 // Change this whenever the function contract changes. It is intentionally
 // non-sensitive and lets the CloudBase console confirm the deployed source.
-const FUNCTION_VERSION = "v120";
+const FUNCTION_VERSION = "v121";
 // Keep every synchronous dashboard response well below CloudBase's 6 MB
 // response-body limit.  The overview returns summary metrics and these small
 // chart samples; the ranking endpoint returns one bounded page at a time.
@@ -5320,12 +5320,96 @@ function validateTrainingMaterialReference(reference, storage) {
   }
 }
 
+// Only the latest mini-program requests VIDEO. Keep PDF-only clients and their
+// search limits independent of the video library.
+function videoStorage(reference) {
+  const settings = { ...trainingMaterialStorageSettings(), bucketId: "training-videos" };
+  if (reference && (reference.bucketId !== settings.bucketId ||
+      !/^training-videos\/[1-9]\d*\/[A-Za-z0-9_-]{16,64}\.(mp4|mov)$/.test(reference.objectName))) {
+    fail("培训视频存储引用无效", "TRAINING_MATERIAL_REFERENCE_INVALID");
+  }
+  return settings;
+}
+
+function trainingVideoInput(event) {
+  const title = String(event.title || "").trim();
+  const bytes = Number(event.bytes);
+  if (!title || Array.from(title).length > 160) fail("请填写 1—160 个字符的视频标题", "BAD_REQUEST");
+  if (!Number.isSafeInteger(bytes) || bytes < 16 || bytes > 500 * 1024 * 1024) {
+    fail("请选择不超过 500 MB 的视频", "TRAINING_MATERIAL_TOO_LARGE");
+  }
+  const mimeType = event.mimeType;
+  if (!["video/mp4", "video/quicktime"].includes(mimeType)) fail("请选择 MP4 或 MOV 视频", "TRAINING_MATERIAL_TYPE_INVALID");
+  const ext = mimeType === "video/mp4" ? "mp4" : "mov";
+  return { title, bytes, category: "", originalName: `培训视频.${ext}`, mimeType, ext };
+}
+
+function trainingObjectName(caller, id, video) {
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(id)) fail("培训上传请求编号无效", "BAD_REQUEST");
+  const owner = numericId(caller.profile.staffId, "总部账号编号");
+  return video ? `training-videos/${owner}/${id}.${video.ext}` : `local-${owner}-${id}.pdf`;
+}
+
+async function beginTrainingDirect(caller, event, video) {
+  await requireTrainingMaterialSchema();
+  const input = video ? trainingVideoInput(event) : null;
+  const storage = video ? videoStorage() : trainingMaterialStorageSettings();
+  const id = String(event.clientRequestId || "");
+  const target = trainingObjectName(caller, id, input);
+  const objectName = video ? target : `training-materials/${new Date().getUTCFullYear()}/${target}`;
+  const used = await executeSql(`SELECT client_request_id FROM public.training_material_deleted_requests
+       WHERE client_request_id = ${sqlText(id)} UNION ALL SELECT client_request_id FROM public.training_materials
+       WHERE client_request_id = ${sqlText(id)} LIMIT 1`);
+  if (used?.length) fail("此任务已经处理，请刷新资料列表", "IDEMPOTENCY_CONFLICT");
+  try {
+    const response = await manager().storage.signUploadObject({ ...storage, objectName, upsert: false });
+    const upload = signedStorageUpload(response, storage, objectName, input?.mimeType || "application/pdf");
+    const token = new URL(upload.url).searchParams.get("token");
+    if (!token) throw new Error();
+    // Never return a service credential or arbitrary gateway address.
+    const reference = `pg://${storage.bucketId}/${objectName}`;
+    return video ? { reference, token } : { reference, url: canonicalProductLogoUploadUrl(storage, objectName, token) };
+  } catch (_) {
+    fail("培训上传授权失败，请稍后重试", "TRAINING_MATERIAL_UPLOAD_SIGN_FAILED");
+  }
+}
+
+async function inspectTrainingVideo(reference, input) {
+  const storage = videoStorage(reference);
+  let response;
+  try {
+    response = await manager().storage.downloadAuthenticatedObject({
+      ...storage, objectName: reference.objectName, method: "GET", range: "bytes=0-15"
+    });
+  } catch (error) {
+    if (error?.statusCode === 404 || /404|not.?found/i.test(String(error?.code))) {
+      fail("视频尚未上传完成", "TRAINING_MATERIAL_UPLOAD_INCOMPLETE");
+    }
+    fail("视频校验暂时失败，请重试", "TRAINING_MATERIAL_READ_FAILED");
+  }
+  const headers = response?.headers || {};
+  if (response?.status !== 206 || headers["content-range"] !== `bytes 0-15/${input.bytes}` ||
+      String(headers["content-type"] || "").split(";")[0].trim().toLowerCase() !== input.mimeType) {
+    response?.body?.destroy?.();
+    fail("视频大小或类型不匹配", "TRAINING_MATERIAL_TYPE_INVALID");
+  }
+  const prefix = await productLogoResponseBuffer(response, 16, { start: 0, end: 15, total: input.bytes })
+    .catch(() => fail("视频校验暂时失败，请重试", "TRAINING_MATERIAL_READ_FAILED"));
+  const brand = prefix.toString("latin1", 8, 12);
+  const valid = input.ext === "mov" ? brand === "qt  " : /^(isom|iso[2-9]|mp4[12]|avc1|M4V |MSNV|hvc1|hev1)$/.test(brand);
+  if (!valid || prefix.toString("latin1", 4, 8) !== "ftyp" || prefix.readUInt32BE(0) < 16 || prefix.readUInt32BE(0) > input.bytes) {
+    fail("请选择有效的 MP4 或 MOV 视频", "TRAINING_MATERIAL_FORMAT_INVALID");
+  }
+  return { reference, bytes: input.bytes };
+}
+
 async function deleteTrainingMaterialObject(referenceValue) {
   if (!referenceValue) return true;
   try {
     const reference = parseTrainingMaterialReference(referenceValue);
-    const storage = trainingMaterialStorageSettings();
-    validateTrainingMaterialReference(reference, storage);
+    const video = reference.bucketId === "training-videos";
+    const storage = video ? videoStorage(reference) : trainingMaterialStorageSettings();
+    if (!video) validateTrainingMaterialReference(reference, storage);
     await manager().storage.deleteObject({
       bucketId: reference.bucketId,
       objectName: reference.objectName,
@@ -5392,7 +5476,7 @@ async function inspectTrainingMaterial(referenceValue, expected) {
   const bytes = range ? Number(range[1]) : NaN;
   const contentType = String(response?.headers?.["content-type"] || "")
     .split(";", 1)[0].trim().toLowerCase();
-  if (!Number.isSafeInteger(bytes) || bytes !== expected.bytes) {
+  if (!Number.isSafeInteger(bytes) || (expected.localPdf ? bytes < 8 || bytes > TRAINING_MATERIAL_MAX_BYTES : bytes !== expected.bytes)) {
     response.body?.destroy?.();
     fail("培训 PDF 大小与上传前不一致", "TRAINING_MATERIAL_SIZE_MISMATCH");
   }
@@ -5409,6 +5493,7 @@ async function inspectTrainingMaterial(referenceValue, expected) {
 
 function trainingMaterialPayload(row) {
   return {
+    kind: String(row.file_reference || "").startsWith("pg://training-videos/") ? "VIDEO" : "PDF",
     id: String(row.id),
     title: String(row.title || ""),
     category: String(row.category || ""),
@@ -5435,11 +5520,12 @@ async function listTrainingMaterials(caller, event = {}) {
   const keyword = String(event.keyword || "").trim();
   if (Array.from(keyword).length > 80) fail("标题搜索不能超过 80 个字符", "BAD_REQUEST");
   const clauses = [role === "hq" ? "material.material_status IN ('PUBLISHED', 'ARCHIVED')" : "material.material_status = 'PUBLISHED'"];
+  clauses.push(event.kind === "VIDEO" ? "material.file_reference LIKE 'pg://training-videos/%'" : "material.file_reference NOT LIKE 'pg://training-videos/%'");
   if (keyword) clauses.push(`material.title ILIKE '%' || ${sqlText(keyword)} || '%'`);
   let rows;
   try {
     rows = await executeSql(
-      `SELECT material.id, material.title, material.category, material.original_file_name,
+      `SELECT material.id, material.title, material.category, material.original_file_name, material.file_reference,
               material.file_bytes, material.material_status, material.published_at,
               material.created_at, creator.staff_name AS created_by_name
          FROM public.training_materials material
@@ -5454,14 +5540,28 @@ async function listTrainingMaterials(caller, event = {}) {
   return { materials: (rows || []).map(trainingMaterialPayload), canManage: role === "hq" };
 }
 
-async function confirmTrainingMaterialUpload(caller, event) {
+async function confirmTrainingMaterialUpload(caller, event, kind = "PDF") {
   await requireTrainingMaterialSchema();
-  const input = trainingMaterialInput(event);
+  const video = kind === "VIDEO";
+  const localPdf = kind === "LOCAL_PDF";
+  const input = video ? trainingVideoInput(event) : localPdf
+    ? { ...trainingMaterialInput({ title: event.title, bytes: 8, originalName: "本地资料.pdf" }), localPdf: true }
+    : trainingMaterialInput(event);
   const clientRequestId = String(event.clientRequestId || "").trim();
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(clientRequestId)) fail("培训资料上传请求编号无效", "BAD_REQUEST");
   const retired = await executeSql(`SELECT client_request_id FROM public.training_material_deleted_requests WHERE client_request_id = ${sqlText(clientRequestId)} LIMIT 1`);
   if (retired?.length) fail("这份资料已删除，请重新选择文件上传", "TRAINING_MATERIAL_DELETED");
   const reference = parseTrainingMaterialReference(event.reference);
+  if (video || localPdf) {
+    const target = trainingObjectName(caller, clientRequestId, video ? input : null);
+    if (video) videoStorage(reference);
+    else validateTrainingMaterialReference(reference, trainingMaterialStorageSettings());
+    if (video ? reference.objectName !== target : !reference.objectName.endsWith("/" + target)) {
+      fail("请使用原总部账号发布此文件", "FORBIDDEN");
+    }
+  } else if (reference.bucketId === "training-videos" || /^training-materials\/\d{4}\/local-/.test(reference.objectName || "")) {
+    fail("请使用原上传任务发布", "TRAINING_MATERIAL_REFERENCE_INVALID");
+  }
   const readOriginal = () => executeSql(
     `SELECT material.id, material.title, material.category, material.original_file_name,
             material.file_reference, material.file_bytes, material.material_status, material.published_at,
@@ -5472,6 +5572,7 @@ async function confirmTrainingMaterialUpload(caller, event) {
       LIMIT 1`
   );
   const publishedResult = (row) => {
+    if (localPdf) input.bytes = Number(row.file_bytes);
     if (!sameTrainingMaterialRequest(row, input, reference)) {
       fail("培训资料上传请求编号已用于另一份文件", "IDEMPOTENCY_CONFLICT");
     }
@@ -5482,12 +5583,13 @@ async function confirmTrainingMaterialUpload(caller, event) {
   if (existing?.[0]) {
     return publishedResult(existing[0]);
   }
-  const verified = await inspectTrainingMaterial(event.reference, input).catch(async (error) => {
-    if (["TRAINING_MATERIAL_SIZE_MISMATCH", "TRAINING_MATERIAL_TYPE_INVALID", "TRAINING_MATERIAL_FORMAT_INVALID"].includes(error?.code)) {
+  const verified = video ? await inspectTrainingVideo(reference, input) : await inspectTrainingMaterial(event.reference, input).catch(async (error) => {
+    if (!localPdf && ["TRAINING_MATERIAL_SIZE_MISMATCH", "TRAINING_MATERIAL_TYPE_INVALID", "TRAINING_MATERIAL_FORMAT_INVALID"].includes(error?.code)) {
       await deleteTrainingMaterialObject(event.reference);
     }
     throw error;
   });
+  if (localPdf) input.bytes = verified.bytes;
   let rows;
   try {
     rows = await executeSql(
@@ -5508,19 +5610,20 @@ async function confirmTrainingMaterialUpload(caller, event) {
     rows = [];
   }
   if (rows?.[0]?.id && rows[0].material_status === "PUBLISHED") {
-    return trainingMaterialPayload({ ...rows[0], created_by_name: caller.profile.staffName });
+    return trainingMaterialPayload({ ...rows[0], file_reference: event.reference, created_by_name: caller.profile.staffName });
   }
   // CloudBase can omit RETURNING even after a successful write. Empty rows
   // are not an absent record, and String(undefined) is not a material ID.
   const confirmed = await readOriginal().catch(() => []);
   if (confirmed?.[0]) return publishedResult(confirmed[0]);
-  fail("PDF 已上传，发布结果暂未确认，请重试原任务，无需重新上传", "TRAINING_MATERIAL_PUBLISH_PENDING");
+  fail("文件已上传，发布结果暂未确认，请重试原任务，无需重新上传", "TRAINING_MATERIAL_PUBLISH_PENDING");
 }
 
 async function discardTrainingMaterialUpload(event) {
   const reference = parseTrainingMaterialReference(event.reference);
   const storage = trainingMaterialStorageSettings();
   validateTrainingMaterialReference(reference, storage);
+  if (/^training-materials\/\d{4}\/local-/.test(reference.objectName)) fail("请使用原任务", "BAD_REQUEST");
   const bound = await executeSql(
     `SELECT id FROM public.training_materials WHERE file_reference = ${sqlText(reference.reference)} LIMIT 1`
   );
@@ -5539,7 +5642,8 @@ async function setTrainingMaterialStatus(event) {
   const before = await executeSql(`SELECT id, file_reference FROM public.training_materials WHERE id = ${id} LIMIT 1`);
   if (!before?.[0]) return { id: String(id), deleted: true, alreadyDeleted: true };
   const reference = String(before[0].file_reference || "");
-  validateTrainingMaterialReference(parseTrainingMaterialReference(reference), trainingMaterialStorageSettings());
+  if (reference.startsWith("pg://training-videos/")) videoStorage(parseTrainingMaterialReference(reference));
+  else validateTrainingMaterialReference(parseTrainingMaterialReference(reference), trainingMaterialStorageSettings());
   let rows;
   try {
     rows = await executeSql(
@@ -5561,11 +5665,11 @@ async function setTrainingMaterialStatus(event) {
     fail("删除状态尚未确认，请重试", "TRAINING_MATERIAL_DELETE_PENDING");
   }
   if (!await deleteTrainingMaterialObject(reference)) {
-    fail("资料已停止阅读，PDF 清理未完成，请重试删除", "TRAINING_MATERIAL_DELETE_PENDING");
+    fail("资料已停止阅读，文件清理未完成，请重试删除", "TRAINING_MATERIAL_DELETE_PENDING");
   }
   await executeSql(`SELECT public.finalize_training_material_deletion(${id}, ${sqlText(reference)}) AS deleted`);
   const remaining = await executeSql(`SELECT id FROM public.training_materials WHERE id = ${id} LIMIT 1`);
-  if (remaining?.length) fail("PDF 已清理，资料记录删除未完成，请重试", "TRAINING_MATERIAL_DELETE_PENDING");
+  if (remaining?.length) fail("文件已清理，资料记录删除未完成，请重试", "TRAINING_MATERIAL_DELETE_PENDING");
   return { id: String(id), deleted: true };
 }
 
@@ -5600,18 +5704,19 @@ async function getTrainingMaterialAccess(caller, event) {
   // A cache hit still checks the current authenticated account and publication
   // in the database, but needs no storage signing or file network request.
   const material = trainingMaterialPayload(row);
-  if (event.authorizeOnly === true) {
+  if (event.authorizeOnly === true && material.kind !== "VIDEO") {
     return { materialId: String(row.id), title: String(row.title || ""), material, cacheAuthorized: true };
   }
   const reference = parseTrainingMaterialReference(row.file_reference);
-  const storage = trainingMaterialStorageSettings();
-  validateTrainingMaterialReference(reference, storage);
+  const video = reference.bucketId === "training-videos";
+  const storage = video ? videoStorage(reference) : trainingMaterialStorageSettings();
+  if (!video) validateTrainingMaterialReference(reference, storage);
   let signed;
   try {
     const response = await manager().storage.signObject({
       bucketId: reference.bucketId,
       objectName: reference.objectName,
-      expiresIn: 300,
+      expiresIn: video ? 1800 : 300,
       accessToken: storage.accessToken,
       envId: storage.envId
     });
@@ -5619,8 +5724,8 @@ async function getTrainingMaterialAccess(caller, event) {
   } catch (error) {
     signed = "";
   }
-  if (!signed) fail("培训 PDF 临时阅读地址生成失败", "TRAINING_MATERIAL_SIGN_FAILED");
-  return { materialId: String(row.id), title: String(row.title || ""), material, url: signed, expiresIn: 300 };
+  if (!signed) fail("培训资料临时访问地址生成失败", "TRAINING_MATERIAL_SIGN_FAILED");
+  return { materialId: String(row.id), title: String(row.title || ""), material, url: signed, expiresIn: video ? 1800 : 300 };
 }
 
 function reviewSmsSenderService() {
@@ -5707,6 +5812,15 @@ async function main(event = {}, context = {}) {
   }
   if (action === "getTrainingMaterialAccess") {
     return { ok: true, access: await getTrainingMaterialAccess(caller, event) };
+  }
+  if (action === "beginTrainingVideoUpload" || action === "beginTrainingLocalPdfUpload") {
+    requireHq(caller);
+    return { ok: true, ...(await beginTrainingDirect(caller, event, action === "beginTrainingVideoUpload")) };
+  }
+  if (action === "confirmTrainingVideoUpload" || action === "confirmTrainingLocalPdfUpload") {
+    requireHq(caller);
+    const kind = action === "confirmTrainingVideoUpload" ? "VIDEO" : "LOCAL_PDF";
+    return { ok: true, material: await confirmTrainingMaterialUpload(caller, event, kind) };
   }
   if (action === "beginTrainingMaterialUpload") {
     requireHq(caller);

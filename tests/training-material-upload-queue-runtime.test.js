@@ -60,6 +60,11 @@ function harness({ bytes = 280 * 1024, savedStorage = null } = {}) {
   return { queue, calls, data, faults, timers, requests, diagnostics, storage, unlinked, caches, input, flush, wake, headerListeners, now: () => clock, aborts: () => abortCount };
 }
 
+function assertSingleTransferDeadline(h, remainingMs = 180000) {
+  assert.deepEqual(Array.from(h.timers.values(), timer => timer.at - h.now()), [remainingMs],
+    "only the hard PUT deadline, never a periodic storage probe");
+}
+
 test("cancelling an active large PUT aborts it and immediately drains the next job", async () => {
   const h = harness({ bytes: 2 * 1024 * 1024 }), events = [];
   h.queue.subscribe(event => events.push(event));
@@ -299,7 +304,7 @@ test("early incomplete result neither cancels nor retransmits a still-running PU
   assert.equal(h.calls.filter((action) => action === "PUT").length, 1);
   assert.equal(h.queue.allTasks()[0].phase, "TRANSFERRING");
   assert.equal(h.queue.allTasks()[0].uploadedBytes, 0);
-  assert.equal(h.timers.size, 0, "only one early checkpoint, not a polling loop");
+  assertSingleTransferDeadline(h, 172000); // Eight seconds already elapsed.
   h.faults.confirm = null; release(); await h.flush();
   assert.equal(h.queue.allTasks().length, 0);
   assert.equal(h.calls.filter((action) => action === "PUT").length, 1);
@@ -433,7 +438,7 @@ test("above-one-MiB actual queue path has a single binary PUT and no checkpoint 
   h.faults.request = () => new Promise((resolve) => { finish = resolve; });
   h.queue.enqueue(h.input()); await h.flush();
   assert.deepEqual(h.calls, ["beginTrainingMaterialUpload", "PUT"]);
-  assert.equal(h.timers.size, 0);
+  assertSingleTransferDeadline(h);
   assert.equal(h.requests[0].data.byteLength, 2 * 1024 * 1024);
   assert.equal(h.requests[0].timeout, 180000);
   finish(); await h.flush();
@@ -513,7 +518,7 @@ test("large PDF successful headers can confirm the original publication before a
   const h = harness({ bytes: 8 * 1024 * 1024 });
   h.faults.request = () => new Promise(() => {});
   h.queue.enqueue(h.input()); await h.flush();
-  assert.equal(h.timers.size, 0, "no periodic incomplete-object probes for large files");
+  assertSingleTransferDeadline(h);
   h.headerListeners[0]({ statusCode: 200 }); await h.flush();
   assert.deepEqual(h.calls, ["beginTrainingMaterialUpload", "PUT", "confirmTrainingMaterialUpload"]);
   assert.equal(h.aborts(), 1, "stop only after authoritative PUBLISHED result");
@@ -530,7 +535,7 @@ test("headers alone never count as published, start another PUT or create a poll
   assert.equal(h.calls.filter(x => x === "confirmTrainingMaterialUpload").length, 1);
   assert.equal(h.queue.allTasks()[0].uploadedBytes, 0);
   assert.equal(h.aborts(), 0);
-  assert.equal(h.timers.size, 0);
+  assertSingleTransferDeadline(h);
   h.faults.confirm = null; finish(); await h.flush();
   assert.equal(h.requests.length, 1);
   assert.equal(h.queue.allTasks().length, 0);
@@ -697,4 +702,134 @@ test("expiry cleanup preserves jobs enqueued during asynchronous file cleanup", 
   assert.equal(h.calls.filter((action) => action === "PUT").length, 1);
   assert.equal(h.queue.allTasks().length, 1);
   assert.equal(h.queue.allTasks()[0].ownerStaffId, "other-owner");
+});
+
+test("an interrupted PDF PUT (499 or 502) checks the original before a serial retry", async () => {
+  for (const status of [499, 502]) {
+    const h = harness({ bytes: 3293670 });
+    h.faults.http = status;
+    let checks = 0;
+    h.faults.confirm = async () => {
+      if (!checks++) {
+        h.faults.http = 200;
+        throw Object.assign(new Error("missing"), { code: "TRAINING_MATERIAL_UPLOAD_INCOMPLETE" });
+      }
+    };
+    h.queue.enqueue(h.input()); await h.flush();
+    assert.deepEqual(h.calls, ["beginTrainingMaterialUpload", "PUT", "confirmTrainingMaterialUpload", "PUT", "confirmTrainingMaterialUpload"]);
+    assert.equal(h.requests[1].url, h.requests[0].url);
+    assert.equal(h.requests[1].data, h.requests[0].data);
+    assert.equal(h.queue.allTasks().length, 0);
+    assert.equal(h.timers.size, 0);
+  }
+});
+
+test("499 after commit does not transmit twice, even after an early missing result", async () => {
+  const h = harness(); let finish;
+  h.faults.request = () => new Promise(resolve => { finish = resolve; });
+  h.faults.confirm = async () => { throw Object.assign(new Error("missing"), { code: "TRAINING_MATERIAL_UPLOAD_INCOMPLETE" }); };
+  h.queue.enqueue(h.input()); await h.flush(); await h.wake();
+  h.faults.confirm = null; h.faults.http = 499; finish(); await h.flush();
+  assert.deepEqual(h.calls, ["beginTrainingMaterialUpload", "PUT", "confirmTrainingMaterialUpload", "confirmTrainingMaterialUpload"]);
+  assert.equal(h.queue.allTasks().length, 0);
+});
+
+test("a missing native callback aborts at 180 seconds, reconciles once and frees the next task", async () => {
+  const h = harness({ bytes: 3293670 }); let finish;
+  h.faults.request = () => new Promise(resolve => { finish = resolve; });
+  h.queue.enqueue(h.input()); await h.flush();
+  const start = h.now();
+  h.faults.request = null; h.queue.enqueue(h.input("next")); await h.flush();
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.timers.size, 1);
+  await h.wake();
+  assert.equal(h.now() - start, 180000);
+  assert.equal(h.aborts(), 1);
+  assert.deepEqual(h.calls, ["beginTrainingMaterialUpload", "PUT", "confirmTrainingMaterialUpload",
+    "beginTrainingMaterialUpload", "PUT", "confirmTrainingMaterialUpload"]);
+  finish(); await h.flush();
+  assert.equal(h.queue.allTasks().length, 0);
+  assert.equal(h.requests.length, 2);
+  assert.equal(h.timers.size, 0);
+});
+
+test("a lost native callback and an uncertain publication do not authorize a second transfer", async () => {
+  const h = harness({ bytes: 3293670 });
+  h.faults.request = () => new Promise(() => {});
+  h.faults.confirm = async () => { throw Object.assign(new Error("temporary"), { code: "TRAINING_MATERIAL_READ_FAILED" }); };
+  h.queue.enqueue(h.input()); await h.flush();
+  assert.equal(h.timers.size, 1);
+  await h.wake();
+  assert.equal(h.queue.allTasks()[0].state, "FAILED");
+  h.faults.confirm = null; await h.wake();
+  assert.deepEqual(h.calls, ["beginTrainingMaterialUpload", "PUT", "confirmTrainingMaterialUpload", "confirmTrainingMaterialUpload"]);
+  assert.equal(h.queue.allTasks().length, 0);
+});
+
+test("hanging PDF read, signing and publication each yield to the next job and ignore late results", async () => {
+  for (const phase of ["read", "begin", "confirm"]) {
+    const h = harness(); let finish;
+    h.faults[phase] = () => new Promise(resolve => { finish = resolve; });
+    h.queue.enqueue(h.input()); await h.flush();
+    h.faults[phase] = null; h.queue.enqueue(h.input("next")); await h.flush();
+    assert.ok(h.timers.size, phase);
+    await h.wake();
+    assert.equal(h.queue.allTasks().length, 1);
+    assert.equal(h.queue.allTasks()[0].state, "FAILED");
+    assert.deepEqual(h.caches, ["/private/next.pdf"]);
+    finish(); await h.flush();
+    assert.deepEqual(h.caches, ["/private/next.pdf"]);
+    await h.wake();
+    assert.equal(h.requests.length, 2, phase);
+    assert.equal(h.queue.allTasks().length, 0);
+    assert.equal(h.timers.size, 0);
+  }
+});
+
+test("a full PUT receipt is durable while the header-triggered confirmation is still waiting", async () => {
+  const h = harness({ bytes: 3293670 }); let finish;
+  h.faults.request = () => new Promise(resolve => { finish = resolve; });
+  h.faults.confirm = () => new Promise(() => {});
+  h.queue.enqueue(h.input()); await h.flush();
+  h.headerListeners[0]({ statusCode: 200 }); await h.flush();
+  assert.equal(h.queue.allTasks()[0].uploadedBytes, 0);
+  finish(); await h.flush();
+  assert.equal(h.queue.allTasks()[0].uploadedBytes, 3293670);
+  const fresh = harness({ savedStorage: h.storage, bytes: 3293670 });
+  fresh.faults.confirm = async () => { throw Object.assign(new Error("missing"), { code: "TRAINING_MATERIAL_UPLOAD_INCOMPLETE" }); };
+  await fresh.queue.resume(); await fresh.flush();
+  assert.deepEqual(fresh.calls, ["confirmTrainingMaterialUpload"]);
+  fresh.faults.confirm = null; await fresh.wake();
+  assert.deepEqual(fresh.calls, ["confirmTrainingMaterialUpload", "confirmTrainingMaterialUpload"]);
+});
+
+test("a failed local queue write cannot report a successful enqueue", async () => {
+  const h = harness();
+  h.faults.storage = () => { throw new Error("disk full"); };
+  assert.throws(() => h.queue.enqueue(h.input()), /保存/);
+  await h.flush();
+  assert.equal(h.queue.allTasks().length, 0);
+  assert.equal(h.calls.length, 0);
+});
+
+test("native completion alone can finish a confirmed PDF without waiting for the transfer timeout", async () => {
+  const h = harness({ bytes: 3293670 });
+  h.faults.request = options => {
+    options.complete({ statusCode: 200 });
+    return new Promise(() => {});
+  };
+  h.queue.enqueue(h.input());
+  await h.flush();
+  assert.deepEqual(h.calls, ["beginTrainingMaterialUpload","PUT","confirmTrainingMaterialUpload"]);
+  assert.equal(h.queue.allTasks().length,0);
+  assert.equal(h.timers.size,0);
+});
+
+test("a PDF reference that cannot be persisted blocks the PUT until local storage recovers",async()=>{
+  const h=harness();
+  h.faults.storage=rows=>{if(rows.some(row=>row.reference)) throw new Error("storage full");};
+  h.queue.enqueue(h.input());
+  await h.flush();
+  assert(!h.calls.includes("PUT"));
+  assert(!h.calls.includes("confirmTrainingMaterialUpload"));
 });

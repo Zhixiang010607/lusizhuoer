@@ -27,10 +27,10 @@ const webJs = read("training-materials.js");
 const authUi = read("auth-ui.js");
 const phoneAuth = read("cloudbase-phone-auth.js");
 
-test("staffAccount v120 and migration 086 define the private training library", () => {
-  assert.match(cloud, /const FUNCTION_VERSION = "v120"/);
-  assert.equal(cloudPackage.version, "120.0.0");
-  assert.match(cloudReadme, /当前版本：`v120`/);
+test("staffAccount v121 and migration 086 define the private training library", () => {
+  assert.match(cloud, /const FUNCTION_VERSION = "v121"/);
+  assert.equal(cloudPackage.version, "121.0.0");
+  assert.match(cloudReadme, /当前版本：`v121`/);
   assert.equal(consoleMigration, migration);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.training_materials/);
   assert.match(migration, /client_request_id VARCHAR\(64\) NOT NULL UNIQUE/);
@@ -57,7 +57,7 @@ test("service keeps HQ management, active-teacher reading and store denial separ
   assert.match(cloud, /role === "hq" \? "material\.material_status IN \('PUBLISHED', 'ARCHIVED'\)" : "material\.material_status = 'PUBLISHED'"/);
   assert.match(cloud, /if \(status !== "ARCHIVED"\) fail\("培训资料只能下架，不能重新发布"/);
   assert.match(cloud, /prefix\.toString\("ascii", 0, 5\) !== "%PDF-"/);
-  assert.match(cloud, /expiresIn: 300/);
+  assert.match(cloud, /expiresIn: video \? 1800 : 300/);
   assert.match(cloud, /sameTrainingMaterialRequest/);
   assert.match(cloud, /IDEMPOTENCY_CONFLICT/);
   assert.doesNotMatch(cloud, /action === "deleteTrainingMaterial"/);

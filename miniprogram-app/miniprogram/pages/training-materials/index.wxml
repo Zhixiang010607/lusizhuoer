@@ -4,11 +4,17 @@
     <button class="back" bindtap="back">返回工作台</button>
   </view>
 
-  <view wx:if="{{isHq}}" class="card upload-card">
-    <view class="card-title"><text>发布资料</text></view>
+  <view class="segmented learning-tabs">
+    <button class="{{kind === 'PDF' ? 'active' : ''}}" data-kind="PDF" bindtap="switchLearning">文件学习</button>
+    <button class="{{kind === 'VIDEO' ? 'active' : ''}}" data-kind="VIDEO" bindtap="switchLearning">视频学习</button>
+  </view>
+
+  <view wx:if="{{isHq && !(kind === 'VIDEO' && videoTask)}}" class="card upload-card">
+    <view class="card-title"><text>{{kind === 'VIDEO' ? '发布视频' : '发布资料'}}</text><text class="badge">{{kind === 'VIDEO' ? 'MP4 / MOV · 最大 500 MB' : 'PDF · 最大 100 MB'}}</text></view>
     <view class="upload-grid">
-      <label class="field title-field"><text class="field-label">标题</text><input class="input" maxlength="160" value="{{title}}" bindinput="inputTitle" placeholder="输入资料标题" /></label>
-      <view class="field file-field"><text class="field-label">PDF 文件</text><button class="ghost choose-button" bindtap="choosePdf" disabled="{{busy}}">{{selectedFile ? '重新选择 PDF' : '选择 PDF'}}</button></view>
+      <label class="field title-field"><text class="field-label">标题</text><input class="input" disabled="{{busy}}" maxlength="160" value="{{title}}" bindinput="inputTitle" placeholder="输入资料标题" /></label>
+      <view wx:if="{{kind === 'VIDEO'}}" class="field file-field"><text class="field-label">培训视频</text><button class="ghost choose-button" bindtap="chooseVideo" disabled="{{busy}}">{{selectedFile ? '重新选择视频' : '从相册选择视频'}}</button></view>
+      <view wx:else class="field file-field"><text class="field-label">PDF 文件</text><button class="ghost choose-button" bindtap="selectPdfSource" disabled="{{busy}}">{{selectedFile ? '重新选择 PDF' : '选择 PDF'}}</button></view>
       <view class="field action-field"><text class="field-label">操作</text><button class="primary publish-button {{busy || !selectedFile || !title ? 'is-disabled' : ''}}" bindtap="uploadPdf" disabled="{{busy || !selectedFile || !title}}">{{busy ? '正在处理…' : '上传并发布'}}</button></view>
     </view>
     <view wx:if="{{selectedFile}}" class="selected-file"><text class="selected-file-name">{{selectedFile.name}}</text><text class="selected-file-size">{{selectedFile.sizeLabel}}</text></view>
@@ -16,7 +22,19 @@
 
   <view wx:if="{{message}}" class="message {{error ? 'error' : 'success'}}">{{message}}</view>
 
-  <view wx:if="{{isHq && pendingTasks.length}}" class="card pending-card">
+  <button wx:if="{{isHq && localRetry && kind === 'PDF'}}" class="secondary local-retry" bindtap="finishLocalUpload">重试发布</button>
+  <view wx:if="{{isHq && kind === 'VIDEO' && videoTask}}" class="card video-progress">
+    <view class="card-title"><text class="pending-title">{{videoTask.title}}</text><text class="badge">{{videoTask.percent}}%</text></view>
+    <progress percent="{{videoTask.percent}}" activeColor="#7c5a2b" backgroundColor="#eee4d6" />
+    <text wx:if="{{videoTask.error}}" class="pending-error">{{videoTask.error}}</text>
+    <text wx:else class="material-meta">{{videoTask.stage}} · 请保持小程序在前台</text>
+    <view class="button-row" wx:if="{{!videoTask.publishing}}">
+      <button wx:if="{{videoTask.error}}" class="primary" bindtap="retryVideo">{{videoTask.percent === 100 ? '重试发布' : '继续上传'}}</button>
+      <button class="ghost" bindtap="cancelVideo">{{videoTask.error ? '移除任务' : '停止上传'}}</button>
+    </view>
+  </view>
+
+  <view wx:if="{{isHq && kind === 'PDF' && pendingTasks.length}}" class="card pending-card">
     <view class="card-title"><text>上传进度</text><text class="badge">{{pendingTasks.length}} 个</text></view>
     <view wx:for="{{pendingTasks}}" wx:key="id" class="pending-row">
       <view class="pending-summary">
@@ -31,7 +49,7 @@
     </view>
   </view>
 
-  <view wx:if="{{isHq && failedTasks.length}}" class="card failed-card">
+  <view wx:if="{{isHq && kind === 'PDF' && failedTasks.length}}" class="card failed-card">
     <view class="card-title"><text>待处理任务</text><text class="badge">{{failedTasks.length}} 个</text></view>
     <view wx:for="{{failedTasks}}" wx:key="id" class="pending-row has-retry">
       <view><text class="pending-title">{{item.title}}</text><text class="material-meta">{{item.sizeLabel}} · {{item.stateLabel}}</text><text wx:if="{{item.error}}" class="pending-error">{{item.error}}</text></view>
@@ -44,20 +62,24 @@
   </view>
 
   <view class="card library-card">
-    <view class="card-title"><text>学习资料</text><text class="badge">{{materials.length}} 份</text></view>
+    <view class="card-title"><text>{{kind === 'VIDEO' ? '培训视频' : '学习资料'}}</text><text class="badge">{{materials.length}} {{kind === 'VIDEO' ? '个' : '份'}}</text></view>
     <view wx:if="{{loading}}" class="empty">正在读取培训资料…</view>
     <view wx:elif="{{materials.length}}" class="material-list">
-      <view wx:for="{{materials}}" wx:key="id" class="material-row">
+      <block wx:for="{{materials}}" wx:key="id">
+      <view class="material-row">
         <view class="material-main" data-id="{{item.id}}" bindtap="openMaterial">
           <view class="material-title-row"><text class="material-title">{{item.title}}</text></view>
           <text class="material-meta">{{item.dateLabel}} · {{item.sizeLabel}}</text>
         </view>
         <view class="material-actions">
-          <button class="read-button" data-id="{{item.id}}" bindtap="openMaterial" disabled="{{openingId || busy || item.status !== 'PUBLISHED'}}">{{item.status === 'ARCHIVED' ? '待清理' : openingId === item.id ? '打开中…' : '阅读全文'}}</button>
+          <button class="read-button" data-id="{{item.id}}" bindtap="openMaterial" disabled="{{openingId || busy || item.status !== 'PUBLISHED'}}">{{item.status === 'ARCHIVED' ? '待清理' : openingId === item.id ? '打开中…' : item.kind === 'VIDEO' ? '播放' : '阅读全文'}}</button>
           <button wx:if="{{isHq}}" class="status-button" data-id="{{item.id}}" bindtap="archiveMaterial" disabled="{{busy}}">删除</button>
         </view>
       </view>
+      <video wx:if="{{player && player.id === item.id}}" data-id="{{item.id}}" class="training-video" src="{{player.url}}" controls autoplay object-fit="contain" binderror="videoError" />
+      </block>
     </view>
+    <view wx:elif="{{kind === 'VIDEO'}}" class="empty">暂无符合条件的视频</view>
   </view>
   <view class="safe-bottom"></view>
 </view>

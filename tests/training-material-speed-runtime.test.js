@@ -52,7 +52,7 @@ test("single range validation still rejects wrong total size, type, magic and no
 test("missing object is incomplete but transient range failure stays recoverable without claiming a bad PDF", async () => {
   await assert.rejects(harness({ error: { code: "HTTP_404" } }).sandbox.inspectTrainingMaterial("fixture", { bytes: 291840 }), { code: "TRAINING_MATERIAL_UPLOAD_INCOMPLETE" });
   await assert.rejects(harness({ error: { code: "ETIMEDOUT" } }).sandbox.inspectTrainingMaterial("fixture", { bytes: 291840 }), { code: "TRAINING_MATERIAL_READ_FAILED" });
-  const confirmation = source.slice(source.indexOf("const verified = await inspectTrainingMaterial"), source.indexOf("let rows;", source.indexOf("const verified = await inspectTrainingMaterial")));
+  const confirmation = source.slice(source.indexOf("await inspectTrainingMaterial(event.reference, input)"), source.indexOf("let rows;", source.indexOf("await inspectTrainingMaterial(event.reference, input)")));
   assert.match(confirmation, /TRAINING_MATERIAL_SIZE_MISMATCH[\s\S]*includes\(error\?\.code\)/);
   assert.doesNotMatch(confirmation, /TRAINING_MATERIAL_READ_FAILED/);
 });

@@ -2,9 +2,11 @@
 
 本文件与current-cloud-versions.json是当前跨函数部署基线；各旧ZIP内README的日期矩阵是该包发布时的历史快照，不为更新矩阵而重新上传未变更函数。
 
-交付目标为 staffAccount v120、distributorPortal v6、faceRecognition v166、verificationPhoto v15（共享实现 v14）、customerRating v11、teacherCreate v11。
+交付目标为 staffAccount v121、distributorPortal v6、faceRecognition v166、verificationPhoto v15（共享实现 v14）、customerRating v11、teacherCreate v11。
 
-本轮在已验收的 SQL 121 和审核短信关闭状态上部署 staffAccount v120 与 faceRecognition v166，无新 SQL。两个函数使用同一免费 IM 体验版的服务端配置，依次验证运行版本、代码回下载和 reviewIMProbe。不开启短信发送或分钟任务。两函数已验收，Web 已部署并回读。小程序 0.3.111 开发者工具后台已报告成功，公众平台版本、合法域名和真机收发待核对。详见[交付记录](2026-12-20-review-im-verification.json)。
+培训学习待部署。先按 [SQL 122 指引](../../database/cloudbase-console/122-README.md) 预检、备份、迁移并独立核验，再部署 staffAccount v121，核对运行版本、配置与下载文件。内嵌页单独发布并验证业务域名，最后上传小程序开发版。其他云函数、审核短信和核销保持原状。
+
+上轮在已验收的 SQL 121 和审核短信关闭状态上部署 staffAccount v120 与 faceRecognition v166，无新 SQL。两个函数使用同一免费 IM 体验版的服务端配置，依次验证运行版本、代码回下载和 reviewIMProbe。不开启短信发送或分钟任务。两函数已验收，Web 已部署并回读。小程序 0.3.111 开发者工具后台已报告成功，公众平台版本、合法域名和真机收发待核对。详见[交付记录](2026-12-20-review-im-verification.json)。
 
 上轮按 SQL 121 预检、完整备份、迁移、独立验收的顺序执行。使用包含原线上 Linux 依赖的独立包，关闭云端依赖安装。依次部署 staffAccount、distributorPortal、faceRecognition，核对 health、配置和文件字节。用户最终决定暂停全部审核短信，取代包内过渡步骤。已单独移除 staffAccount 的 send-hq-review-sms，并在新备份后执行 SQL 097-02。两个短信就绪标志应为 false，不得自动恢复。保留登录验证码、待审红点、月度额度以及两项照片清理任务。上传微信开发版 0.3.110，不提审。
 

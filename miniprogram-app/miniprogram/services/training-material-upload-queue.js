@@ -9,10 +9,8 @@ const RETRY_DELAYS_MS = Object.freeze([1000, 3000, 8000, 20000, 60000]);
 const SMALL_PDF_BYTES = 1024 * 1024;
 const SLOW_ACK_CHECK_MS = 8000;
 const DIRECT_TRANSFER_TIMEOUT_MS = 180000;
-// Abort is not proof that storage stopped writing. Retain the exact reference
-// for one bounded eight-minute reconciliation window before deferred cleanup.
-// This is best-effort orphan cleanup, not a claim about signed URL expiry or
-// server-atomic cancellation. Never send another PUT for the cancelled job.
+const STEP_TIMEOUT_MS = 45000;
+// An aborted PUT may still finish. Defer one cleanup, never resend it.
 const CANCEL_RECONCILE_DELAY_MS = 8 * 60 * 1000;
 const listeners = new Set();
 const activeOperations = new Map();
@@ -24,6 +22,18 @@ let wakeAt = 0;
 let activeTaskId = "";
 
 function clean(value) { return String(value ?? "").trim(); }
+function boundedStep(promise, message) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(Object.assign(new Error(message), {
+      code: "TRAINING_STEP_TIMEOUT", submissionUncertain: true
+    })), STEP_TIMEOUT_MS);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+function transferRejected(status) {
+  return status >= 400 && status < 500 && ![408, 409, 429, 499].includes(status);
+}
 function cancellationError() { return Object.assign(new Error("上传已取消"), { code: "TRAINING_UPLOAD_CANCELLED" }); }
 function isCancelled(task) {
   return task.state === "CANCELLED" || readTasks().some((item) => item.id === task.id && item.state === "CANCELLED");
@@ -41,12 +51,6 @@ function assertOwner(task) {
   if (isCancelled(task)) throw cancellationError();
 }
 function readFile(filePath) { return new Promise((resolve, reject) => wx.getFileSystemManager().readFile({ filePath, success: resolve, fail: reject })); }
-function fileInfo(filePath) {
-  const fs = wx.getFileSystemManager();
-  return new Promise((resolve, reject) => typeof fs.stat === "function"
-    ? fs.stat({ path: filePath, recursive: false, success: (result) => resolve({ size: result.stats?.size }), fail: reject })
-    : fs.getFileInfo({ filePath, success: resolve, fail: reject }));
-}
 function unlinkFile(filePath) { return new Promise((resolve, reject) => wx.getFileSystemManager().unlink({ filePath, success: resolve, fail: reject })); }
 
 function normalizeTask(task = {}) {
@@ -59,8 +63,7 @@ function normalizeTask(task = {}) {
     createdAt, updatedAt: Number(task.updatedAt || createdAt),
     attemptCount: Math.max(0, Number(task.attemptCount || 0)),
     state: clean(task.state || "QUEUED").toUpperCase(), error: clean(task.error),
-    // A legacy reference may already have a confirmation in flight. Unknown
-    // history is not proof that deleting its object is safe.
+    // Legacy references may already have a confirmation in flight.
     publicationStarted: task.publicationStarted === true || Boolean(task.reference) && task.publicationStarted !== false,
     cancelRemoteCleaned: task.cancelRemoteCleaned === true,
     cancelLocalCleaned: task.cancelLocalCleaned === true,
@@ -77,16 +80,21 @@ function validTask(task) {
     && Number.isInteger(task.bytes) && task.bytes >= 8;
 }
 
-function readTasks() {
+function readTasks(required = false) {
   try {
     const value = typeof wx.getStorageSync === "function" ? wx.getStorageSync(STORAGE_KEY) : [];
     return (Array.isArray(value) ? value : []).map(normalizeTask).filter(validTask);
-  } catch (_) { return []; }
+  } catch (_) {
+    if (required) throw new Error("无法读取本地上传队列，请稍后重试");
+    return [];
+  }
 }
 
 function writeTasks(tasks) {
-  try { if (typeof wx.setStorageSync === "function") wx.setStorageSync(STORAGE_KEY, tasks.map(normalizeTask).filter(validTask)); }
-  catch (_) {}
+  try {
+    wx.setStorageSync(STORAGE_KEY, tasks.map(normalizeTask).filter(validTask));
+    return true;
+  } catch (_) { return false; }
 }
 
 function updateTask(task, changes) {
@@ -127,9 +135,10 @@ function uploadFailure(error, task) {
       && !["TRAINING_MATERIAL_SIZE_MISMATCH", "TRAINING_MATERIAL_TYPE_INVALID", "TRAINING_MATERIAL_FORMAT_INVALID", "TRAINING_MATERIAL_DELETED", "IDEMPOTENCY_CONFLICT"].includes(code)) {
     return "PDF 已上传，发布暂未确认；重试只确认发布，无需重新上传";
   }
+  if (code === "TRAINING_STEP_TIMEOUT") return message;
+  if ([499, 502, 503, 504].includes(Number(error?.statusCode))) return "PDF 传输中断，请检查网络后重试";
   if (/domain list|not.*domain|合法域名/i.test(message)) return "PDF 上传域名未配置，请联系总部";
   if (/timeout|timed out|超时/i.test(message)) return "PDF 上传超时，请重试";
-  // Never persist a signed URL or platform credentials from a transport error.
   if (/[\u4e00-\u9fff]/.test(message) && !/https?:|token=|signature|不支持的操作/i.test(message)) return message;
   if (task.phase === "PREPARING") return "本地 PDF 读取失败，请重新选择";
   if (task.phase === "SIGNING") return "PDF 上传地址申请失败，请重试";
@@ -147,13 +156,11 @@ async function recoverUpload(task) {
 
 async function confirmUpload(task) {
   assertOwner(task);
-  // Once publication may be running, cancellation must never delete its
-  // object, even if the confirmation response is delayed or lost.
   updateTask(task, { publicationStarted: true });
   if (!readTasks().some((item) => item.id === task.id && item.publicationStarted)) {
     throw new Error("发布状态未保存，请重试");
   }
-  const result = await callStaff("confirmTrainingMaterialUpload", confirmPayload(task));
+  const result = await boundedStep(callStaff("confirmTrainingMaterialUpload", confirmPayload(task)), "PDF 发布确认超时，请重试原任务");
   if (!/^[1-9]\d*$/.test(clean(result?.material?.id)) || result.material.status !== "PUBLISHED") {
     throw Object.assign(new Error("PDF 发布结果暂未确认，请重试原任务"), { code: "TRAINING_MATERIAL_PUBLISH_PENDING" });
   }
@@ -179,8 +186,7 @@ function cleanupCancelledTask(task) {
       scheduleWake(stored.cancelReconcileAt - Date.now());
       return;
     }
-    // Never race a possible publish with discard: the existing server discard
-    // is a bound-object check, not an atomic cancellation of publication.
+    // Discard cannot race a publish that may have started.
     if (!stored.cancelRemoteCleaned) {
       if (stored.reference && !stored.publicationStarted) {
         const result = await callStaff("discardTrainingMaterialUpload", { reference: stored.reference });
@@ -189,8 +195,6 @@ function cleanupCancelledTask(task) {
       if (currentOwnerStaffId() !== stored.ownerStaffId) return;
       updateTask(stored, { state: "CANCELLED", cancelRemoteCleaned: true });
     }
-    // All old work has settled and keeps its own in-memory cancelled state.
-    // Compact the durable tombstone rather than repeating cleanup forever.
     if (currentOwnerStaffId() === stored.ownerStaffId && !activeOperations.has(task.id)) removeTask(stored);
   })().catch(() => {}).finally(() => cancellationCleanups.delete(task.id));
   cancellationCleanups.set(task.id, cleanup);
@@ -210,7 +214,6 @@ function reportSlowTransfer(result, startedAt, bytes) {
   const profile = result?.profile || {};
   const duration = (start, end) => Number.isFinite(profile[start]) && Number.isFinite(profile[end])
     ? Math.max(0, profile[end] - profile[start]) : null;
-  // Only numeric timings. Never log URLs, headers, tokens, filenames or UID.
   console.info("training PDF direct transport", {
     bytes, elapsedMs, status,
     dnsMs: duration("domainLookUpStart", "domainLookUpEnd"),
@@ -228,36 +231,60 @@ async function signedUpload(upload, buffer, task) {
   }
   let requestTask;
   let checkpointTimer;
+  let transferTimer;
+  let rejectTransfer;
   let checkpointFlight;
   let nativeSettled = false;
   let resolveCheckpoint;
   let cancelled = false;
   const startedAt = Date.now();
-  const cancel = () => { if (!cancelled) { cancelled = true; clearTimeout(checkpointTimer); requestTask?.abort?.(); } };
+  const cancel = () => {
+    if (cancelled) return;
+    cancelled = true;
+    clearTimeout(checkpointTimer);
+    clearTimeout(transferTimer);
+    rejectTransfer?.(cancellationError());
+    try { requestTask?.abort?.(); } catch (_) {}
+  };
   const operation = activeOperations.get(task.id);
   if (operation) operation.abort = cancel;
-  const response = new Promise((resolve, reject) => { requestTask = wx.request({
-    url, method: "PUT", data: buffer,
-    header: { ...(upload.headers || {}), "Content-Type": "application/pdf" },
-    dataType: "text", responseType: "text", enableHttp2: true, enableProfile: true,
-    // Do not cut off a slow-but-progressing PUT just to report a shorter time.
-    // The verified checkpoint shortens lost-ack waits without forcing retries.
-    timeout: DIRECT_TRANSFER_TIMEOUT_MS,
-    success(response) {
-      if (!cancelled) reportSlowTransfer(response, startedAt, bytes);
-      const code = Number(response?.statusCode || 0);
-      if (code >= 200 && code < 300) resolve(response);
-      else reject(Object.assign(new Error(`培训 PDF 上传失败（HTTP ${code || "—"}，${bytes} 字节）`), { statusCode: code }));
-    },
-    fail(error) {
-      if (!cancelled) reportSlowTransfer(error, startedAt, bytes);
-      reject(error);
+  const response = new Promise((resolve, reject) => {
+    rejectTransfer = reject;
+    // Network changes can swallow both native callbacks.
+    transferTimer = setTimeout(() => {
+      reject(new Error("PDF 上传超时，请重试"));
+      cancel();
+    }, DIRECT_TRANSFER_TIMEOUT_MS);
+    requestTask = wx.request({
+      url, method: "PUT", data: buffer,
+      header: { ...(upload.headers || {}), "Content-Type": "application/pdf" },
+      dataType: "text", responseType: "text", enableHttp2: true, enableProfile: true,
+      timeout: DIRECT_TRANSFER_TIMEOUT_MS,
+      complete(res) { if (res?.statusCode >= 200 && res.statusCode < 300) resolve(res); },
+      success(response) {
+        if (!cancelled) reportSlowTransfer(response, startedAt, bytes);
+        const code = Number(response?.statusCode || 0);
+        if (code >= 200 && code < 300) resolve(response);
+        else reject(Object.assign(new Error(`培训 PDF 上传失败（HTTP ${code || "—"}，${bytes} 字节）`), { statusCode: code }));
+      },
+      fail(error) {
+        if (!cancelled) reportSlowTransfer(error, startedAt, bytes);
+        reject(error);
+      }
+    });
+  });
+  const nativeOutcome = response.then((value) => {
+    nativeSettled = true;
+    clearTimeout(transferTimer);
+    if (!cancelled && currentOwnerStaffId() === task.ownerStaffId && !isCancelled(task)) {
+      updateTask(task, { uploadedBytes: task.bytes });
     }
-  }); });
-  // Consume both native outcomes even when authoritative recovery wins first.
-  // A local preview or HTTP response headers alone are never publication proof.
-  const nativeOutcome = response.then((value) => { nativeSettled = true; return { value }; },
-    (error) => { nativeSettled = true; return { error }; });
+    return { value };
+  }, (error) => {
+    nativeSettled = true;
+    clearTimeout(transferTimer);
+    return { error };
+  });
   const checkpoint = new Promise((resolve) => { resolveCheckpoint = resolve; });
   const checkOriginal = () => {
     if (checkpointFlight || cancelled || nativeSettled) return;
@@ -278,13 +305,12 @@ async function signedUpload(upload, buffer, task) {
     });
   };
   if (bytes <= SMALL_PDF_BYTES) checkpointTimer = setTimeout(checkOriginal, SLOW_ACK_CHECK_MS);
-  // A successful response header is a reason to confirm, never publication
-  // proof. For any file size this avoids waiting for a delayed native body
-  // callback, without polling incomplete objects or sending a second PUT.
-  requestTask?.onHeadersReceived?.((headers) => {
-    const status = Number(headers?.statusCode || 0);
-    if (status >= 200 && status < 300) checkOriginal();
-  });
+  // Headers can trigger confirmation but cannot prove publication.
+  try {
+    requestTask?.onHeadersReceived?.(({ statusCode }) => {
+      if (statusCode >= 200 && statusCode < 300) checkOriginal();
+    });
+  } catch (_) {}
   try {
     const first = await Promise.race([nativeOutcome, checkpoint]);
     clearTimeout(checkpointTimer);
@@ -294,9 +320,7 @@ async function signedUpload(upload, buffer, task) {
     if (checked?.stop) { cancel(); checked.error.trainingRecoveryStopped = true; throw checked.error; }
     if (first.error) {
       const status = Number(first.error?.statusCode || 0);
-      // A prior read outage must not hide the PUT's authoritative rejection
-      // and accidentally turn HTTP 403/400 into an automatic retry.
-      if (status >= 400 && status < 500 && ![408, 409, 429].includes(status)) throw first.error;
+      if (transferRejected(status)) throw first.error;
       if (checked?.error && !checked.incomplete) {
         checked.error.trainingRecoveryStopped = true;
         throw checked.error; // Unknown result: never blindly resend.
@@ -306,6 +330,7 @@ async function signedUpload(upload, buffer, task) {
     return first.value;
   } finally {
     clearTimeout(checkpointTimer);
+    clearTimeout(transferTimer);
     if (operation?.abort === cancel) operation.abort = null;
     if (currentOwnerStaffId() !== task.ownerStaffId || isCancelled(task)) cancel();
   }
@@ -321,19 +346,15 @@ async function signedUploadWithRetry(upload, buffer, task) {
       lastError = error;
       if (error.trainingRecoveryStopped) throw error;
       const status = Number(error?.statusCode || 0);
-      if (status && status !== 408 && status !== 409 && status !== 429 && status < 500) throw error;
-      // A lost PUT acknowledgement may mean the file is already complete.
-      // Reconcile AFTER every uncertain attempt, including the final one.
-      // An earlier missing-object checkpoint is stale while PUT is in flight.
+      if (transferRejected(status) || (status > 0 && status < 400)) throw error;
       try {
+        // Reconcile again after the PUT. An earlier miss is stale.
         return await recoverUpload(task);
       } catch (recoveryError) {
         if (clean(recoveryError?.code).toUpperCase() !== "TRAINING_MATERIAL_UPLOAD_INCOMPLETE") throw recoveryError;
       }
       assertOwner(task);
       if (status === 409 || attempt === 1) throw error;
-      // The original request is authoritatively missing. No extra fixed
-      // sleep, new request ID or second file read is needed before retry.
       await setPhase(task, "TRANSFERRING");
     }
   }
@@ -348,42 +369,46 @@ function confirmPayload(task) {
   };
 }
 
+function discardUnfinished(task) {
+  return boundedStep(callStaff("discardTrainingMaterialUpload", { reference: task.reference }), "清理未完成的 PDF 超时").catch(() => {});
+}
+
 async function processTask(task) {
   assertOwner(task);
   if (task.reference) {
     await setPhase(task, "RECOVERING");
     try { return await confirmUpload(task); }
     catch (error) {
-      // A complete PUT receipt is durable. A temporarily missing/read-failed
-      // confirmation must not discard it and start uploading all bytes again.
       if (task.uploadedBytes === task.bytes) throw error;
       if (!["TRAINING_MATERIAL_UPLOAD_INCOMPLETE", "TRAINING_MATERIAL_REFERENCE_INVALID", "TRAINING_MATERIAL_BUCKET_MISMATCH"].includes(clean(error?.code).toUpperCase())) throw error;
       assertOwner(task);
-      await callStaff("discardTrainingMaterialUpload", { reference: task.reference }).catch(() => {});
+      await discardUnfinished(task);
+      assertOwner(task);
       updateTask(task, { reference: "", uploadedBytes: 0 });
     }
   }
   await setPhase(task, "PREPARING");
-  const info = await fileInfo(task.filePath);
-  assertOwner(task);
-  if (Number(info?.size || 0) !== task.bytes) throw new Error("待传 PDF 文件不完整，请重新选择");
   await setPhase(task, "SIGNING");
-  // File IO and remote signing are independent. Keep both results, including
-  // failures, so a failed local read cannot leak a newly allocated reference.
+  // Validate the actual read below instead of serializing a second stat.
   const [local, signed] = await Promise.allSettled([
-    readFile(task.filePath), callStaff("beginTrainingMaterialUpload", confirmPayload(task))
+    boundedStep(readFile(task.filePath), "本地 PDF 读取超时，请重试"),
+    boundedStep(callStaff("beginTrainingMaterialUpload", confirmPayload(task)), "申请 PDF 上传地址超时，请重试")
   ]);
   if (isCancelled(task) && signed.status === "fulfilled") {
-    // A delayed signing response belongs only to this cancelled request.
     updateTask(task, { state: "CANCELLED", reference: clean(signed.value?.reference) });
   }
   assertOwner(task);
   if (signed.status === "rejected") throw signed.reason;
   const pending = signed.value;
   updateTask(task, { reference: clean(pending.reference), uploadedBytes: 0 });
-  if (local.status === "rejected" || new Uint8Array(local.value.data).byteLength !== task.bytes) {
-    await callStaff("discardTrainingMaterialUpload", { reference: task.reference }).catch(() => {});
+  if (!task.reference || !readTasks(true).some(item => item.id === task.id && item.reference === task.reference)) {
+    throw new Error("上传任务未保存，请检查微信存储空间");
+  }
+  if (local.status === "rejected" || local.value?.data?.byteLength !== task.bytes) {
+    await discardUnfinished(task);
+    assertOwner(task);
     updateTask(task, { reference: "" });
+    if (local.reason?.code === "TRAINING_STEP_TIMEOUT") throw local.reason;
     throw local.status === "rejected" ? new Error("本地 PDF 读取失败，请重新选择") : new Error("待传 PDF 读取不完整，请重新选择");
   }
   await setPhase(task, "TRANSFERRING");
@@ -412,9 +437,9 @@ async function cleanupExpiredTasks(tasks, ownerStaffId) {
     }
     if (task.ownerStaffId === ownerStaffId && task.state !== "COMMITTED" && now - task.createdAt > MAX_TASK_AGE_MS) {
       assertOwner(task);
-      if (task.reference && !task.publicationStarted) await callStaff("discardTrainingMaterialUpload", { reference: task.reference }).catch(() => {});
+      if (task.reference && !task.publicationStarted) await discardUnfinished(task);
       assertOwner(task);
-      await unlinkFile(task.filePath).catch(() => {});
+      await boundedStep(unlinkFile(task.filePath), "清理本地 PDF 超时").catch(() => {});
       removeTask(task);
       await emit({ type: "expired", task, error: "培训 PDF 待传时间已超过 24 小时，请重新选择" });
     }
@@ -435,15 +460,13 @@ async function resume(options = {}) {
     }
     for (const stored of tasks) {
       if (currentOwnerStaffId() !== ownerStaffId) break;
-      // A failed job can be removed while another job is awaiting the network.
-      // Re-read rather than resurrecting a cancelled job from the old snapshot.
       const current = readTasks().find((item) => item.id === stored.id && item.ownerStaffId === ownerStaffId);
       if (!current) continue;
       const task = normalizeTask(current);
       if (task.state === "CANCELLED") continue;
       if (task.state === "COMMITTED") {
         removeTask(task);
-        await unlinkFile(task.filePath).catch(() => {});
+        await boundedStep(unlinkFile(task.filePath), "清理本地 PDF 超时").catch(() => {});
         await emit({ type: "settled", task });
         continue;
       }
@@ -468,11 +491,6 @@ async function resume(options = {}) {
         updateTask(task, { state: "COMMITTED", error: "", nextAttemptAt: 0 });
         await emit({ type: "committed", task, material: result.material });
         removeTask(task);
-        // The confirmed upload itself is a valid local read source for HQ.
-        // Keep it until the private cache copy finishes, after the UI settles.
-        // Cache copying is optional local work, not a queue-wide upload lock.
-        // Keep this exact source alive until its copy settles, but let the next
-        // file start signing/transferring immediately.
         void materialCache.store(task.filePath, result.material).catch(() => {})
           .then(() => unlinkFile(task.filePath).catch(() => {}));
       } catch (error) {
@@ -480,7 +498,7 @@ async function resume(options = {}) {
         const message = uploadFailure(error, task);
         const retryIndex = Math.min(task.attemptCount - 1, RETRY_DELAYS_MS.length - 1);
         const status = Number(error?.statusCode || 0);
-        const terminal = (status >= 400 && status < 500 && status !== 408 && status !== 429)
+        const terminal = transferRejected(status) || status === 409
           || ["FORBIDDEN", "UNAUTHENTICATED", "UNASSIGNED_IDENTITY", "BAD_REQUEST", "IDEMPOTENCY_CONFLICT",
             "TRAINING_MATERIAL_SIZE_MISMATCH", "TRAINING_MATERIAL_TYPE_INVALID", "TRAINING_MATERIAL_FORMAT_INVALID", "TRAINING_MATERIAL_DELETED"].includes(clean(error?.code).toUpperCase());
         const canRetry = !terminal && error?.code !== "TRAINING_UPLOAD_OWNER_CHANGED"
@@ -511,9 +529,10 @@ function enqueue(input) {
   const task = normalizeTask({ ...input, id: input.clientRequestId, state: "QUEUED", createdAt: Date.now() });
   if (!validTask(task)) throw new Error("培训 PDF 后台上传任务无效");
   assertOwner(task);
-  const tasks = readTasks().filter((item) => item.id !== task.id);
+  const tasks = readTasks(true);
+  if (tasks.some((item) => item.id === task.id)) throw new Error("上传任务已存在，请勿重复提交");
   tasks.push(task);
-  writeTasks(tasks);
+  if (!writeTasks(tasks)) throw new Error("无法保存上传任务，请检查微信存储空间后重试");
   void emit({ type: "queued", task });
   void resume();
   return snapshot(task);
@@ -531,8 +550,6 @@ async function cancel(taskId) {
   const task = readTasks().find((item) => item.id === clean(taskId));
   if (!task || currentOwnerStaffId() !== task.ownerStaffId || task.state === "COMMITTED") return false;
   if (task.state === "CANCELLED") return true;
-  // Persist and verify before aborting. This tombstone prevents cold starts,
-  // retry timers and late asynchronous callbacks from resurrecting the job.
   const operation = activeOperations.get(task.id);
   const uncertainPut = !task.publicationStarted && (operation?.abort || task.phase === "TRANSFERRING");
   updateTask(task, { state: "CANCELLED", nextAttemptAt: 0, error: "",
@@ -563,11 +580,10 @@ async function dismissFailed(taskId) {
       || currentOwnerStaffId() !== task.ownerStaffId) return false;
   removeTask(task); // Stop retries before asynchronous cleanup starts.
   await emit({ type: "removed", task });
-  // Existing server cancellation refuses to delete a published/bound object.
   if (task.reference && !task.publicationStarted && currentOwnerStaffId() === task.ownerStaffId) {
-    await callStaff("discardTrainingMaterialUpload", { reference: task.reference }).catch(() => {});
+    await discardUnfinished(task);
   }
-  await unlinkFile(task.filePath).catch(() => {});
+  await boundedStep(unlinkFile(task.filePath), "清理本地 PDF 超时").catch(() => {});
   return true;
 }
 

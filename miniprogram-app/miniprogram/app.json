@@ -22,7 +22,7 @@
     { "root": "pages/teacher-customer-query", "pages": ["index"] },
     { "root": "pages/daily-report", "pages": ["index"] },
     { "root": "pages/daily-report-tracking", "pages": ["index"] },
-    { "root": "pages/training-materials", "pages": ["index"] },
+    { "root": "pages/training-materials", "pages": ["index", "local-pdf"] },
     { "root": "pages/teacher-face", "pages": ["index"] },
     { "root": "pages/attendance", "pages": ["index"] },
     { "root": "pages/work-calendar", "pages": ["index"] },

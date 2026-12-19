@@ -5,6 +5,16 @@ const { requireSession } = require("../../services/session");
 const uploadQueue = require("../../services/training-material-upload-queue");
 const materialCache = require("../../services/training-material-cache");
 
+const videos = require("./video-upload");
+const { envId } = require("../../config/env");
+
+function withDeadline(work) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("处理超时，请重试")), 45000);
+  });
+  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
+}
 const MAX_PDF_BYTES = 100 * 1024 * 1024;
 const UPLOAD_PHASES = {
   PREPARING: "准备文件", SIGNING: "申请上传地址", TRANSFERRING: "正在上传",
@@ -73,6 +83,7 @@ function readingError(error, stage) {
 
 function materialView(item = {}) {
   return {
+    kind: item.kind === "VIDEO" ? "VIDEO" : "PDF",
     id: String(item.id || ""),
     title: String(item.title || ""),
     category: String(item.category || ""),
@@ -100,6 +111,7 @@ function sameReader(session) {
 
 Page({
   data: {
+    kind: "PDF", player: null, videoTask: null, localRetry: false,
     session: {}, isHq: false, loading: true, busy: false, openingId: "", keyword: "",
     title: "", selectedFile: null, materials: [], pendingTasks: [], failedTasks: [], cancellingId: "",
     message: "", error: false
@@ -112,21 +124,35 @@ Page({
     if (!session) return;
     this.setData({ session, isHq: session.role === "hq" });
     if (session.role === "hq") {
+      this._localKey = "training-local-pdf-v1-" + session.staffId;
+      try { this._local = wx.getStorageSync(this._localKey) || null; } catch (_) {}
+      this._stopVideo = videos.subscribe?.(session, (task, material) => {
+        if (this._unloaded) return;
+        this.setData({ videoTask: task });
+        if (material) this.publishRow(material);
+      });
+      void videos.recover?.(session);
+      this.setData({ videoTask: videos.view?.(session) || null });
       this._unsubscribe = uploadQueue.subscribe((event) => this.onUploadQueueEvent(event));
       this.syncPendingTasks();
       void uploadQueue.resume({ ownerStaffId: session.staffId });
     }
-    this.loadMaterials();
+    if (!this._local) this.loadMaterials();
   },
   onShow() {
     this._visible = true;
     if (this.data.isHq) { this.syncPendingTasks(); void uploadQueue.resume({ ownerStaffId: this.data.session.staffId }); }
+    if (this._local && this.data.isHq && this.data.kind === "PDF" && !this._localRecovering) {
+      this._refreshOnShow = false;
+      void this.finishLocalUpload();
+      return;
+    }
     if (this._refreshOnShow) {
       this._refreshOnShow = false;
       void this.loadMaterials({ background: true });
     }
   },
-  onHide() { this._visible = false; this._refreshOnShow = true; this.stopProgressTicker(); },
+  onHide() { this.closeVideo(); this._visible = false; this._refreshOnShow = true; this.stopProgressTicker(); },
   onUnload() {
     this._unloaded = true;
     this._visible = false;
@@ -134,6 +160,7 @@ Page({
     this._downloadTask?.abort?.();
     this._downloadTask = null;
     this._epoch = Number(this._epoch || 0) + 1;
+    this._stopVideo?.();
     this._unsubscribe?.();
     this._unsubscribe = null;
   },
@@ -166,6 +193,7 @@ Page({
   async onUploadQueueEvent(event = {}) {
     if (this._unloaded || !sameReader(this.data.session) || !this.data.isHq || event.task?.ownerStaffId !== String(this.data.session.staffId || "")) return;
     this.syncPendingTasks();
+    if ((event.material?.kind === "VIDEO" ? "VIDEO" : "PDF") !== this.data.kind) return;
     if (event.type === "committed") {
       const item = materialView(event.material);
       if (!item.id || item.status !== "PUBLISHED") return;
@@ -202,9 +230,10 @@ Page({
     const isCurrent = () => !this._unloaded && epoch === this._epoch && sameReader(owner)
       && keyword === String(this.data.keyword || "").trim();
     try {
-      const result = await callStaff("listTrainingMaterials", { keyword });
+      const kind = this.data.kind;
+      const result = await callStaff("listTrainingMaterials", kind === "VIDEO" ? { keyword, kind } : { keyword });
       if (!isCurrent()) return;
-      const rows = (result.materials || []).filter((item) => item.status === "PUBLISHED" || this.data.isHq && item.status === "ARCHIVED").map(materialView);
+      const rows = (result.materials || []).filter((item) => item.status === "PUBLISHED" || this.data.isHq && item.status === "ARCHIVED").map(materialView).filter(row => row.kind === kind);
       // A just-confirmed publication must not vanish behind a lagging list
       // snapshot. Later searches/returns still use the current server list.
       const confirmed = options.confirmedMaterial;
@@ -229,12 +258,141 @@ Page({
     return keyword;
   },
   searchByTitle() { this.loadMaterials(); },
+  switchLearning(event) {
+    const kind = event.currentTarget.dataset.kind;
+    if (!["PDF", "VIDEO"].includes(kind) || kind === this.data.kind || this.data.busy || this.data.openingId) return;
+    this.closeVideo();
+    this._drafts = this._drafts || {};
+    const { title, selectedFile, keyword } = this.data;
+    this._drafts[this.data.kind] = { title, selectedFile, keyword };
+    this.setData({ kind, materials: [], title: "", selectedFile: null, keyword: "", ...this._drafts[kind] });
+    void this.loadMaterials();
+  },
+  publishRow(material) {
+    void this.onUploadQueueEvent({ type: "committed", material,
+      task: { title: material.title, ownerStaffId: String(this.data.session.staffId) } });
+  },
+  async chooseVideo() {
+    if (!this.data.isHq || this.data.kind !== "VIDEO" || this.data.busy || this.data.videoTask) return;
+    try {
+      const file = await videos.choose();
+      if (!this._unloaded && sameReader(this.data.session) && this.data.kind === "VIDEO") {
+        this.setData({ selectedFile: { ...file, sizeLabel: readableBytes(file.bytes) }, message: "", error: false });
+      }
+    } catch (error) {
+      if (this._unloaded || !sameReader(this.data.session) || /cancel/i.test(error.errMsg || "")) return;
+      this.setData({ message: error.code === "FILE" ? error.message : "无法读取视频，请检查相册权限或重新选择", error: true });
+    }
+  },
+  retryVideo() { if (this.data.isHq) void videos.retry(this.data.session); },
+  async cancelVideo() {
+    const task = this.data.videoTask;
+    if (!this.data.isHq || !task || task.publishing) return;
+    const confirmed = await wxCall(resolve => wx.showModal({
+      title: "停止上传", content: `停止上传《${task.title}》？已发布的视频会保留。`, confirmText: "停止上传",
+      success: res => resolve(res.confirm), fail: () => resolve(false)
+    }));
+    if (confirmed && !this._unloaded && task.id === this.data.videoTask?.id) videos.cancel(this.data.session);
+  },
+  async openVideo(row) {
+    if (!sameReader(this.data.session) || row.status !== "PUBLISHED") return;
+    const epoch = this._playEpoch = (this._playEpoch || 0) + 1;
+    this.setData({ openingId: row.id, message: "", error: false, player: null });
+    const valid = () => !this._unloaded && this._visible !== false && this._playEpoch === epoch && sameReader(this.data.session);
+    try {
+      const { access } = await withDeadline(callStaff("getTrainingMaterialAccess", { materialId: row.id }));
+      if (!valid()) return;
+      if (access?.material?.kind !== "VIDEO" || access.material.status !== "PUBLISHED" ||
+          String(access.material.id) !== row.id || !access.url?.startsWith(`https://${envId}.api.tcloudbasegateway.com/v1/storages/object/sign/training-videos/`)) throw new Error();
+      this.setData({ player: { id: row.id, url: access.url } });
+    } catch (_) {
+      if (valid()) this.setData({ message: "无法打开视频，请检查权限或刷新列表。", error: true });
+    } finally { if (valid()) this.setData({ openingId: "" }); }
+  },
+  closeVideo() {
+    this._playEpoch = (this._playEpoch || 0) + 1;
+    if (this.data.kind === "VIDEO") this.setData({ player: null, openingId: "" });
+  },
+  videoError(event) {
+    if (event.currentTarget.dataset.id !== this.data.player?.id) return;
+    this.closeVideo();
+    this.setData({ message: "播放中断，请重新打开视频。如仍无法播放，请检查视频编码。", error: true });
+  },
+  async selectPdfSource() {
+    if (!this.data.isHq || this.data.busy || this.data.kind !== "PDF" || !sameReader(this.data.session)) return;
+    const index = await wxCall(resolve => wx.showActionSheet({
+      itemList: ["从微信聊天选择", "从本地文件夹选择"],
+      success: res => resolve(res.tapIndex), fail: () => resolve(-1)
+    }));
+    if (this._unloaded || this.data.busy || this.data.kind !== "PDF" || !sameReader(this.data.session)) return;
+    if (index === 0) return this.choosePdf();
+    if (index !== 1) return;
+    if (this._local) return this.finishLocalUpload();
+    const title = this.data.title.trim();
+    if (!title) return this.setData({ message: "请先填写标题，再从本地文件夹选择 PDF。", error: true });
+    const clientRequestId = uploadRequestId();
+    this.setData({ busy: true, message: "正在打开文件夹…", error: false });
+    try {
+      const ticket = await withDeadline(callStaff("beginTrainingLocalPdfUpload", { clientRequestId }));
+      if (this._unloaded || !sameReader(this.data.session)) return;
+      if (!ticket?.url || !ticket.reference) throw new Error();
+      const intent = { title, clientRequestId, reference: ticket.reference };
+      wx.setStorageSync(this._localKey, intent);
+      this._local = intent;
+      this._ticket = ticket;
+      await wxCall((resolve, reject) => wx.navigateTo({
+        url: "/pages/training-materials/local-pdf", success: resolve, fail: reject
+      }));
+    } catch (_) {
+      this.clearLocal();
+      if (!this._unloaded) this.setData({ message: "本地文件页打开失败，请重试或从聊天选择。", error: true });
+    } finally { if (!this._unloaded) this.setData({ busy: false }); }
+  },
+  takeLocalUpload(owner) {
+    if (!this.data.isHq || !sameReader(this.data.session) || !sameReader(owner)) return null;
+    const ticket = this._ticket;
+    this._ticket = null;
+    return ticket;
+  },
+  clearLocal() {
+    this._local = this._ticket = null;
+    try { wx.removeStorageSync(this._localKey); } catch (_) {}
+    if (!this._unloaded) this.setData({ localRetry: false });
+  },
+  async finishLocalUpload() {
+    if (!this._local || this._localRecovering || !this.data.isHq || !sameReader(this.data.session)) return;
+    this._localRecovering = true;
+    this.setData({ busy: true, localRetry: false, message: "正在确认文件上传结果…", error: false });
+    try {
+      const { title, clientRequestId, reference } = this._local;
+      const result = await withDeadline(callStaff("confirmTrainingLocalPdfUpload", { title, clientRequestId, reference }));
+      if (this._unloaded || !sameReader(this.data.session)) return;
+      const row = result?.material;
+      if (!/^[1-9]\d*$/.test(row?.id) || row.status !== "PUBLISHED" || row.kind !== "PDF" || row.title !== title) throw new Error();
+      this.clearLocal();
+      this.setData({ title: "", selectedFile: null });
+      this.publishRow(row);
+    } catch (error) {
+      if (this._unloaded || !sameReader(this.data.session)) return;
+      const incomplete = error.code === "TRAINING_MATERIAL_UPLOAD_INCOMPLETE";
+      const retry = !incomplete && !["BAD_REQUEST","FORBIDDEN","TRAINING_MATERIAL_DELETED","IDEMPOTENCY_CONFLICT",
+        "TRAINING_MATERIAL_FORMAT_INVALID","TRAINING_MATERIAL_TYPE_INVALID","TRAINING_MATERIAL_SIZE_MISMATCH"].includes(error.code);
+      if (!retry) this.clearLocal();
+      this.setData({ localRetry: retry, message: retry ? "发布结果暂未确认，可重试原任务。" :
+        incomplete ? "未收到完整 PDF，请重新选择文件。" : "文件未发布，请检查文件和权限。", error: true });
+      void this.loadMaterials({ background: true });
+    } finally {
+      this._localRecovering = false;
+      if (!this._unloaded) this.setData({ busy: false });
+    }
+  },
   async choosePdf() {
     if (!this.data.isHq || this.data.busy) return;
     try {
       const result = await wxCall((resolve, reject) => wx.chooseMessageFile({
         count: 1, type: "file", extension: ["pdf"], success: resolve, fail: reject
       }));
+      if (this._unloaded || !sameReader(this.data.session) || this.data.kind !== "PDF") return;
       const file = result.tempFiles?.[0];
       const path = String(file?.path || file?.tempFilePath || "");
       const name = String(file?.name || "资料.pdf");
@@ -252,14 +410,24 @@ Page({
     const title = String(this.data.title || "").trim();
     const file = this.data.selectedFile;
     if (!title) return this.setData({ message: "请先填写资料标题", error: true });
+    if (!sameReader(this.data.session)) return;
+    if (this.data.kind === "VIDEO") {
+      if (file?.kind !== "VIDEO" || this.data.videoTask) return;
+      try {
+        void videos.start(this.data.session, file, title, uploadRequestId());
+        this.setData({ title: "", selectedFile: null, message: "", error: false });
+      } catch (_) { this.setData({ message: "请检查当前视频上传任务", error: true }); }
+      return;
+    }
     if (!file?.path) return this.setData({ message: "请先选择 PDF 文件", error: true });
     this.setData({ busy: true, message: "正在建立后台上传任务…", error: false });
     const clientRequestId = uploadRequestId();
     const filePath = pendingFilePath(clientRequestId);
     try {
-      await unlinkFile(filePath).catch(() => {});
-      await copyFile(file.path, filePath);
-      const info = await fileInfo(filePath);
+      // Each request has a new private path. No speculative unlink before copy.
+      await withDeadline(copyFile(file.path, filePath));
+      const info = await withDeadline(fileInfo(filePath));
+      if (!sameReader(this.data.session)) throw new Error("登录已变更，请重新选择");
       if (Number(info?.size || 0) !== Number(file.bytes)) throw new Error("PDF 本地任务文件保存不完整");
       uploadQueue.enqueue({
         clientRequestId, ownerStaffId: String(this.data.session.staffId || ""), title, category: "",
@@ -268,7 +436,7 @@ Page({
       this.setData({ title: "", selectedFile: null, message: "已开始后台上传；可以离开本页。", error: false });
       this.syncPendingTasks();
     } catch (error) {
-      await unlinkFile(filePath).catch(() => {});
+      void unlinkFile(filePath).catch(() => {});
       this.setData({ message: userFacingError(error, "后台上传任务建立失败"), error: true });
     } finally { this.setData({ busy: false }); }
   },
@@ -323,6 +491,8 @@ Page({
   async openMaterial(event) {
     const id = String(event.currentTarget.dataset.id || "");
     if (!id || this.data.openingId || this.data.busy || this.data.materials.find((item) => item.id === id)?.status === "ARCHIVED") return;
+    const row = this.data.materials.find(item => item.id === id);
+    if (row?.kind === "VIDEO") return this.openVideo(row);
     this.setData({ openingId: id, message: "正在打开全屏 PDF…", error: false });
     wx.showLoading({ title: "正在打开", mask: true });
     const owner = { ...this.data.session };
@@ -433,25 +603,28 @@ Page({
     }
   },
   async archiveMaterial(event) {
-    if (!this.data.isHq || this.data.busy || this.data.openingId || this._deleteConfirming) return;
+    if (!this.data.isHq || this.data.busy || this.data.openingId || this._deleteConfirming || !sameReader(this.data.session)) return;
     const id = String(event.currentTarget.dataset.id || "");
     const material = this.data.materials.find((item) => item.id === id);
     if (!material) return;
     this._deleteConfirming = true;
     const confirmed = await wxCall((resolve) => wx.showModal({
       title: "删除资料",
-      content: `确定删除《${material.title}》？云端 PDF 和资料记录将一起删除，无法恢复。`,
+      content: material.kind === "VIDEO" ? `确定删除《${material.title}》？云端视频和资料记录将一起删除，无法恢复。`
+        : `确定删除《${material.title}》？云端 PDF 和资料记录将一起删除，无法恢复。`,
       confirmText: "删除",
       cancelText: "取消",
       success: (value) => resolve(Boolean(value.confirm)), fail: () => resolve(false)
     }));
     this._deleteConfirming = false;
-    if (!confirmed || this._unloaded || !this.data.isHq || this.data.busy) return;
+    if (!confirmed || this._unloaded || !this.data.isHq || this.data.busy || !sameReader(this.data.session)) return;
+    if (this.data.player?.id === id) this.closeVideo();
     this.setData({ busy: true, message: "正在删除资料…", error: false });
     try {
       const result = await callStaff("setTrainingMaterialStatus", { materialId: id, status: "ARCHIVED", confirmDeletion: true });
+      if (this._unloaded || !sameReader(this.data.session)) return;
       if (result.material?.id !== id || result.material?.deleted !== true) throw new Error("删除结果未确认，请重试");
-      await materialCache.invalidate(id).catch(() => {});
+      if (material.kind !== "VIDEO") await materialCache.invalidate(id).catch(() => {});
       this._epoch = Number(this._epoch || 0) + 1;
       if (!this._unloaded) this.setData({ materials: this.data.materials.filter((item) => item.id !== id), loading: false, message: "资料已删除。", error: false });
     } catch (error) {

@@ -31,7 +31,7 @@ const subpackagePages = (app.subPackages || []).flatMap((subpackage) =>
 const registeredPages = [...app.pages, ...subpackagePages];
 assert.deepEqual([...registeredPages].sort(), [
   ...expectedPages.map((page) => `pages/${page}/index`),
-  "pages/hq-directory/create", "packages/report-font/index", "pages/rating-analysis/charts", "pages/distributors/overview"
+  "pages/training-materials/local-pdf", "pages/hq-directory/create", "packages/report-font/index", "pages/rating-analysis/charts", "pages/distributors/overview"
 ].sort(),
   "the complete isolated mini-program page inventory must remain registered");
 assert.equal(new Set((app.subPackages || []).map(({ root: packageRoot }) => packageRoot)).size,
