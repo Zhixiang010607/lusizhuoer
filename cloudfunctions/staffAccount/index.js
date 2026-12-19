@@ -10,7 +10,7 @@ const crypto = require("node:crypto");
 const ROLES = new Set(["hq", "store", "teacher", "distributor"]);
 // Change this whenever the function contract changes. It is intentionally
 // non-sensitive and lets the CloudBase console confirm the deployed source.
-const FUNCTION_VERSION = "v118";
+const FUNCTION_VERSION = "v119";
 // Keep every synchronous dashboard response well below CloudBase's 6 MB
 // response-body limit.  The overview returns summary metrics and these small
 // chart samples; the ranking endpoint returns one bounded page at a time.
@@ -3600,7 +3600,7 @@ async function getPendingReviewCounts(caller) {
       FROM public.retail_product_purchase_records WHERE record_status='PENDING'
     UNION ALL
     SELECT 'recharge', COUNT(*)::bigint, MAX(id)::text, MAX(updated_at)::text
-      FROM public.recharge_records WHERE record_status='PENDING' AND recharge_type='NEW'
+      FROM public.recharge_records WHERE record_status='PENDING' AND recharge_type='NEW' AND parent_recharge_id IS NULL
     UNION ALL
     SELECT 'refund', COUNT(*)::bigint, MAX(id)::text, MAX(updated_at)::text
       FROM public.recharge_records WHERE record_status='PENDING' AND recharge_type='REFUND'
@@ -3708,7 +3708,7 @@ async function listReviewOrders(caller, event) {
         LEFT JOIN public.teachers t
                ON t.id = r.teacher_id
               AND ${reviewOrderTeacherAttributionCondition("r", "RECHARGE")}`;
-    const whereSql = `WHERE ${exactLookup ? "TRUE" : "r.recharge_type IN ('NEW', 'REFUND')"}
+    const whereSql = `WHERE r.parent_recharge_id IS NULL AND ${exactLookup ? "TRUE" : "r.recharge_type IN ('NEW', 'REFUND')"}
               ${reviewFilterSql(reviewListEvent, "r", "r.recharge_code", statusExpression, typeExpression)}
               ${cursorClause}`;
     sql = `SELECT r.id, r.recharge_code AS record_code, 'RECHARGE'::text AS record_type,
@@ -3717,7 +3717,7 @@ async function listReviewOrders(caller, event) {
                   ${timeExpression} AS application_time,
                   TO_CHAR(${timeExpression} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_application_time,
                   r.record_status AS original_status, r.recharge_type AS original_type,
-                  r.unit_count, r.balance_before_count, r.balance_after_count,
+                  COALESCE(r.order_units,r.unit_count) AS unit_count, r.order_items, r.balance_before_count, r.balance_after_count,
                   r.message AS initial_store_note, r.review_note AS initial_review_note,
                   r.submitted_at AS original_submitted_at, r.reviewed_at AS original_reviewed_at,
                   r.void_request_status, r.void_request_note, r.void_requested_at,
@@ -3726,7 +3726,7 @@ async function listReviewOrders(caller, event) {
                   s.province AS store_province, s.city AS store_city,
                   s.district AS store_district, s.address_detail AS store_address_detail,
                   c.id AS customer_id, c.customer_code, c.customer_name,
-                  p.id AS product_id, p.product_code, p.product_name,
+                  p.id AS product_id, p.product_code, COALESCE(r.order_summary,p.product_name) AS product_name,
                   t.id AS teacher_id, t.teacher_code, t.teacher_name,
                   ${rechargeProductGiftSelect} AS product_gifts
              ${fromSql}

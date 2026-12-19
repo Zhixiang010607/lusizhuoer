@@ -122,7 +122,7 @@
   {
     "source": "cloudfunctions/faceRecognition/index.js",
     "function": "queryStoreBusinessRecords",
-    "sha256": "340551f0db16c4b71c98ce6b6812fb880bdf917f44bc8f513f5515fc6d8423ed"
+    "sha256": "ba2e6aa193913226ba47a15565558996c834ce74e3436c45d83931d3dceb304c"
   },
   {
     "source": "cloudfunctions/faceRecognition/index.js",
@@ -167,7 +167,7 @@
   {
     "source": "cloudfunctions/faceRecognition/index.js",
     "function": "getCustomerProfile",
-    "sha256": "ea4c194e72b68b16143c1e7d0ea73669cf2411a5350e17cf8d2bcd0d5e335e59"
+    "sha256": "e5f7ea10d39704498861961670a24a1c6b169e2ae2330b65435232bb7565614a"
   },
   {
     "source": "cloudfunctions/faceRecognition/index.js",
@@ -267,7 +267,7 @@
   {
     "source": "cloudfunctions/staffAccount/index.js",
     "function": "listReviewOrders",
-    "sha256": "db04ad898bf3de7dd89f2cf170e9388b60f8d712a127e77ac23683aa791eec15"
+    "sha256": "71e4eac23fcef960cc28586067aa4542aa3610353b8d9af1f8d342a477abe202"
   },
   {
     "source": "cloudfunctions/staffAccount/index.js",

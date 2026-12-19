@@ -84,3 +84,32 @@ test("new catalog product kinds are selectable by their returned id without a fi
   purchase.instance.selectProduct({ detail: { value: 37 } }); await purchase.instance.submit();
   assert.equal(purchase.calls[0].payload.retailProductId, "136");
 });
+for (const role of ["store","teacher"]) {
+  test(role+" shares one receipt and one gift list across multiple recharge lines",async()=>{
+    const {instance:p,calls,intents}=page("recharge",role);
+    p.addRechargeItem();
+    assert.equal(p.data.ready,true);
+    p.setData({selectedProduct:{productId:"4",productName:"第二项目"},unitCount:"9"});
+    p.syncReady();
+    assert.equal(p.data.projectTotal,14);
+    await Promise.all([p.submit(),p.submit()]);
+    assert.equal(calls.length,1);
+    assert.equal(calls[0].action,"createMultiRechargeApplication");
+    assert.deepEqual(JSON.parse(JSON.stringify(intents[0].payload.orderItems)),[{productId:"2",unitCount:5},{productId:"4",unitCount:9}]);
+    assert.equal(calls[0].payload.productGifts.length,1);
+    assert.equal(calls[0].payload.clientRequestId,"original-request");
+  });
+}
+test("partial and duplicate drafts block submission; changing customer clears the order",async()=>{
+  const {instance:p,calls}=page();
+  p.addRechargeItem();
+  for(const [productId,unitCount] of [["2","7"],["3","1000"],["3",""],["3","0"],["3","-3"]]){
+    p.setData({selectedProduct:{productId},unitCount});
+    p.syncReady();await p.submit();
+    assert.equal(p.data.ready,false);
+  }
+  assert.equal(calls.length,0);
+  p.customerChanged();
+  assert.equal(p.data.rechargeItems.length,0);
+  assert.equal(p.data.projectTotal,0);
+});

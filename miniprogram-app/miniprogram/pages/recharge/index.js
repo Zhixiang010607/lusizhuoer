@@ -53,7 +53,7 @@ Page({
   data: {
     session: {}, store: {}, stores: [], storeLabels: ["请选择门店"], storeIndex: 0, loadingStores: false,
     refund: false, customer: null, products: [], productLabels: [], productIndex: -1, selectedProduct: null,
-    teachers: [], teacherLabels: [], teacherIndex: 0, selectedTeacher: null, teacherOptionsReady: false, unitCount: "", note: "", loadingOptions: false,
+    teachers: [], teacherLabels: [], teacherIndex: 0, selectedTeacher: null, teacherOptionsReady: false, unitCount: "", rechargeItems: [], projectTotal: 0, projectCount: 0, projectError: "", note: "", loadingOptions: false,
     giftProducts: [], giftProductLabels: ["请选择激活产品"], giftProductIndex: 0, selectedGiftProduct: null,
     giftProductQuantity: "", productGifts: [], loadingGiftProducts: false,
     busy: false, locked: false, recovering: false, ready: false, message: "", error: false
@@ -137,7 +137,7 @@ Page({
       products: [], productLabels: [], productIndex: -1, selectedProduct: null,
       giftProducts: [], giftProductLabels: ["请选择激活产品"], giftProductIndex: 0,
       selectedGiftProduct: null, giftProductQuantity: "", productGifts: [], loadingGiftProducts: false,
-      unitCount: "", note: "", loadingOptions: false, ready: false,
+      unitCount: "", rechargeItems: [], projectTotal: 0, projectCount: 0, projectError: "", note: "", loadingOptions: false, ready: false,
       message: store.id ? `已选择 ${store.name}，请确认客户` : "请先选择本次业务的门店", error: false
     });
     if (store.id) {
@@ -152,7 +152,7 @@ Page({
       productLabels: this.data.refund ? [] : this.data.productLabels,
       selectedProduct: null, productIndex: -1,
       selectedGiftProduct: null, giftProductIndex: 0, giftProductQuantity: "", productGifts: [],
-      unitCount: "", note: "", ready: false,
+      unitCount: "", rechargeItems: [], projectTotal: 0, projectCount: 0, projectError: "", note: "", ready: false,
       loadingOptions: this.data.refund ? false : this.data.loadingOptions,
       message: "", error: false
     });
@@ -164,7 +164,7 @@ Page({
       customer, message: `已确认 ${customer.customerName}`, error: false,
       selectedProduct: null, productIndex: -1,
       selectedGiftProduct: null, giftProductIndex: 0, giftProductQuantity: "", productGifts: [],
-      unitCount: "", note: "", ready: false
+      unitCount: "", rechargeItems: [], projectTotal: 0, projectCount: 0, projectError: "", note: "", ready: false
     });
     if (this.data.refund) await this.loadProducts(customer.customerCode);
     if (this.data.session.role === "teacher" && this.data.teacherOptionsReady && !this.data.selectedTeacher) {
@@ -274,7 +274,7 @@ Page({
       }
     }
   },
-  selectProduct(event) { const index = Number(event.detail.value); this.setData({ productIndex: index, selectedProduct: this.data.products[index] || null }); this.syncReady(); },
+  selectProduct(event) { const index = Number(event.detail.value); this.setData({ message: "", error: false, productIndex: index, selectedProduct: this.data.products[index] || null }); this.syncReady(); },
   selectTeacher(event) { const index = Number(event.detail.value); this.setData({ teacherIndex: index, selectedTeacher: this.data.teachers[index] || null }); this.syncReady(); },
   selectGiftProduct(event) {
     const pickerIndex = Number(event.detail.value || 0);
@@ -315,26 +315,58 @@ Page({
   },
   inputCount(event) { this.setData({ unitCount: event.detail.value }); this.syncReady(); },
   inputNote(event) { this.setData({ note: event.detail.value }); },
+  rechargeLines() {
+    const { rechargeItems, selectedProduct, unitCount, refund } = this.data;
+    const lines = refund ? [] : [...rechargeItems];
+    if (!selectedProduct && !unitCount && lines.length) return { lines };
+    if (!selectedProduct?.productId) return { lines, error: "请先选择项目" };
+    if (!/^[1-9][0-9]{0,2}$/.test(String(unitCount))) return { lines, error: "请输入 1 至 999 的整数次数" };
+    if (lines.some(line => line.productId === selectedProduct.productId)) return { lines, error: "这个项目已经添加，请勿重复选择" };
+    if (lines.length >= 100) return { lines, error: "每单最多添加 100 个项目" };
+    lines.push({ productId: selectedProduct.productId, productName: selectedProduct.productName, unitCount: Number(unitCount) });
+    return { lines };
+  },
+  addRechargeItem() {
+    if (this.data.refund || !this.data.customer || this.data.busy || this.data.locked) return;
+    const { lines, error } = this.rechargeLines();
+    if (error || !this.data.selectedProduct) return this.setData({ message: error || "请选择项目并填入次数", error: true });
+    this.setData({ rechargeItems: lines, selectedProduct: null, productIndex: -1, unitCount: "", message: "", error: false });
+    this.syncReady();
+  },
+  removeRechargeItem(event) {
+    if (this.data.refund || this.data.busy || this.data.locked) return;
+    const index = Number(event.currentTarget.dataset.index);
+    this.setData({ rechargeItems: this.data.rechargeItems.filter((_, i) => i !== index), message: "", error: false });
+    this.syncReady();
+  },
   syncReady() {
     const count = Number(this.data.unitCount);
-    const validCount = Number.isInteger(count) && count >= 1 && count <= 999;
+    const { lines, error } = this.rechargeLines();
+    const duplicate = this.data.selectedProduct && this.data.rechargeItems.some(item => item.productId === this.data.selectedProduct.productId);
+    const validCount = lines.length > 0 && !error;
     const refundAllowed = !this.data.refund || !this.data.selectedProduct || count <= this.data.selectedProduct.usableCount;
     const teacherReady = this.data.session.role === "store"
       ? this.data.teacherOptionsReady
       : Boolean(this.data.selectedTeacher?.teacherId);
-    this.setData({ ready: Boolean(this.data.store.id && this.data.customer && this.data.selectedProduct && teacherReady && validCount && refundAllowed && !this.data.locked) });
+    this.setData({
+      projectCount: lines.length, projectTotal: lines.reduce((sum, line) => sum + line.unitCount, 0),
+      projectError: duplicate || (error && this.data.unitCount) ? error : "",
+      ready: Boolean(this.data.store.id && this.data.customer && teacherReady && validCount && refundAllowed && !this.data.locked)
+    });
   },
   async submit() {
     if (this.data.busy || this.data.locked || !this.data.ready) return;
+    const { lines, error } = this.rechargeLines();
+    if (error || !lines.length) return this.setData({ message: error || "请先选择项目", error: true });
     // A completed last gift row is part of this application even without tapping ＋.
     // Partial, duplicate or over-limit rows must never be silently discarded.
     if (!this.data.refund && (this.data.selectedGiftProduct || String(this.data.giftProductQuantity || "").trim())) {
       if (!this.addProductGift()) return;
     }
-    const count = Number(this.data.unitCount);
     const payload = {
+      ...(lines.length > 1 ? { orderItems: lines.map(({productId, unitCount}) => ({productId, unitCount})) } : {}),
       storeId: this.data.store.id, applicationType: this.data.refund ? "REFUND" : "NEW", customerCode: this.data.customer.customerCode,
-      productId: this.data.selectedProduct.productId, teacherId: String(this.data.selectedTeacher?.teacherId || ""), unitCount: count, message: String(this.data.note || "").trim(),
+      productId: lines[0].productId, teacherId: String(this.data.selectedTeacher?.teacherId || ""), unitCount: lines[0].unitCount, message: String(this.data.note || "").trim(),
       productGifts: this.data.refund ? [] : this.data.productGifts.map((item) => ({ retailProductId: item.retailProductId, unitCount: item.unitCount }))
     };
     let intent;
@@ -343,10 +375,13 @@ Page({
     this.setData({ busy: true, message: "正在提交；请勿退出或重复点击…", error: false });
     let result = null;
     try {
-      result = await callFace("createRechargeApplication", { ...payload, clientRequestId: intent.clientRequestId });
+      const request = { ...payload, clientRequestId: intent.clientRequestId };
+      // Older services reject the multi-item action instead of booking only line one.
+      result = payload.orderItems ? await callFace("createMultiRechargeApplication", request)
+        : await callFace("createRechargeApplication", request);
       if (String(result.recordStatus || "") !== "PENDING" || !result.rechargeId || !result.rechargeCode) throw new Error("服务端未返回完整待审核单据，已禁止显示成功");
       const confirmedIntent = submission.confirm("RECHARGE", result.rechargeId);
-      this.setData({ locked: false, message: `${this.data.refund ? '退费' : '充值'}单 ${result.rechargeCode} 已提交，等待总部审核。`, error: false, unitCount: "", note: "", productGifts: [], giftProductIndex: 0, selectedGiftProduct: null, giftProductQuantity: "" });
+      this.setData({ locked: false, message: `${this.data.refund ? '退费' : '充值'}单 ${result.rechargeCode} 已提交，等待总部审核。`, error: false, unitCount: "", rechargeItems: [], projectTotal: 0, projectCount: 0, projectError: "", note: "", productGifts: [], giftProductIndex: 0, selectedGiftProduct: null, giftProductQuantity: "" });
       this.openSubmittedOrder(result, confirmedIntent);
     } catch (error) {
       submission.markUncertain("RECHARGE");

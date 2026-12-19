@@ -2,7 +2,11 @@
 
 本文件与current-cloud-versions.json是当前跨函数部署基线；各旧ZIP内README的日期矩阵是该包发布时的历史快照，不为更新矩阵而重新上传未变更函数。
 
-交付目标：staffAccount v118；distributorPortal v5；faceRecognition v164；verificationPhoto v15（共享实现v14）；customerRating v11；teacherCreate v11。
+交付目标为 staffAccount v119、distributorPortal v6、faceRecognition v165、verificationPhoto v15（共享实现 v14）、customerRating v11、teacherCreate v11。
+
+按 SQL 121 预检、完整备份、迁移、独立验收的顺序执行。使用包含原线上 Linux 依赖的独立包，关闭云端依赖安装。依次部署 staffAccount、distributorPortal、faceRecognition，核对 health、配置和文件字节。核对新单短信发送测试、运行探针及待发队列后，单独移除 staffAccount 的 send-hq-review-sms，保留月度额度以及照片清理任务。上传微信开发版 0.3.109，不提审。
+
+## 历史部署记录
 
 本轮仅部署 staffAccount v118，使用原线上 Linux 依赖与独立上传目录，关闭云端重新安装依赖（`--remote-npm-install=false`）。核验 health、定时器、配置和下载代码后上传小程序开发版 0.3.108。新增总部账号沿用现有数据结构，无需执行迁移。保持其他函数和核销链路。
 

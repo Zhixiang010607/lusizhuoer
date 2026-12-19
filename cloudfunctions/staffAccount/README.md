@@ -1,6 +1,16 @@
+# staffAccount v119 多项目充值
+
+当前版本：`v119`，交付包 `staffAccount-v119.zip`。health 示例 `{"version": "v119"}`。
+
+只展示和审核充值主单，待审总数按主单计算。原审核短信定时器仅保留过渡期间兼容代码，切换后禁止重新创建。保留每月老师额度重置。
+
+完整备份并验收 SQL 121 后部署 staffAccount v119、distributorPortal v6、faceRecognition v165。包内使用已核验的原 Linux 依赖目录，关闭云端重新安装。验证运行版本、下载文件及新发送路径后单独移除 send-hq-review-sms，每月额度和每小时照片清理保持。上传小程序开发版 0.3.109，不提审。其余版本见 docs/releases/current-cloud-versions.md。
+
+## 历史版本（以下定时器配置仅供追溯，禁止恢复分钟轮询）
+
 # staffAccount v118 新增总部账号
 
-当前版本：`v118`，交付包 `staffAccount-v118.zip`。health 示例 `{"version": "v118"}`。
+历史版本：`v118`，交付包 `staffAccount-v118.zip`。health 示例 `{"version": "v118"}`。
 
 Web 与小程序新增总部账号共用 provisionStaff。只允许活跃总部创建。查重覆盖现有业务身份、待处理换号、认证手机号及登录名。同号拒绝，禁止复用、改名或激活。新身份与创建审计在同一条 SQL 中写入，回读成功后返回。现有账号遇到不确定结果只读查询，不重放创建。无需数据库迁移。先核验本函数，再上传小程序开发版。其余版本见 docs/releases/current-cloud-versions.md。
 

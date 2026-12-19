@@ -1,6 +1,16 @@
+# faceRecognition v165 多项目充值
+
+当前版本：`v165`，交付包 `faceRecognition-v165.zip`。health 示例 `{"version": "v165"}`。
+
+充值支持同一客户多个项目，原单项目和退费接口保持。仅在产品购买、充值、退费和补录核销新建待审工单提交成功后处理该单的审核短信。运行 health 时传入 reviewEventProbe=true 可检查 SDK、执行角色可用性和队列配置，不发短信。
+
+完整备份并验收 SQL 121 后部署 staffAccount v119、distributorPortal v6、faceRecognition v165。包内使用已核验的原 Linux 依赖目录，关闭云端重新安装。验证运行版本、下载文件及新发送路径后单独移除 send-hq-review-sms，每月额度和每小时照片清理保持。上传小程序开发版 0.3.109，不提审。其余版本见 docs/releases/current-cloud-versions.md。
+
+## 历史版本（以下定时器配置仅供追溯，禁止恢复分钟轮询）
+
 # faceRecognition v164 体验核销方式
 
-当前版本：`v164`，交付包 `faceRecognition-v164.zip`。老师可选不开机体验。两个独立操作 createDirectExperience、resolveDirectExperience 仅限老师本人。采用 SQL 120 事务和专属请求号，扣老师额度并留存工单与流水。机器编号读取按授权后工单标记返回 DIRECT。
+历史版本：`v164`，交付包 `faceRecognition-v164.zip`。老师可选不开机体验。两个独立操作 createDirectExperience、resolveDirectExperience 仅限老师本人。采用 SQL 120 事务和专属请求号，扣老师额度并留存工单与流水。机器编号读取按授权后工单标记返回 DIRECT。
 
 备份并执行 SQL 120，经独立验证后依次部署 faceRecognition v164 和 distributorPortal v5，核验 health 和下载字节，再上传小程序 0.3.107。其余函数见 docs/releases/current-cloud-versions.md。
 

@@ -7,7 +7,7 @@ const https = require("https");
 const { parseTeacherLookup, lookupCustomerCondition } = require("./teacher-customer-lookup");
 
 const PHOTO_ONLY_FUNCTION = String(process.env.VERIFICATION_PHOTO_ONLY_FUNCTION || "").trim() === "1";
-const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v164";
+const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v165";
 const OPERATIONAL_EXPORT_MAX_ROWS = 1000;
 const CLEANUP_TIMER_TRIGGER_NAME = PHOTO_ONLY_FUNCTION
   ? "cleanup-verification-photo-uploads-hourly"
@@ -2059,12 +2059,12 @@ async function getCustomerProfile(event) {
   const cursorSql = historyOptions.cursorSubmittedAt
     ? (alias) => `AND (${alias}.submitted_at, ${alias}.id) < (${sqlText(historyOptions.cursorSubmittedAt)}::timestamptz, ${historyOptions.cursorId}::bigint)`
     : () => "";
-  const rechargeSql = (refundOnly = false) => `SELECT r.id, r.recharge_code, r.recharge_type, r.unit_count,
+  const rechargeSql = (refundOnly = false) => `SELECT r.id, r.recharge_code, r.recharge_type, COALESCE(r.order_units,r.unit_count) AS unit_count,
                r.balance_before_count, r.balance_after_count,
                r.record_status, r.void_request_status, r.submitted_at, r.reviewed_at,
                r.store_id AS order_store_id, origin.store_code AS order_store_code, origin.store_name AS order_store_name,
                TO_CHAR(r.submitted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_submitted_at,
-               p.id AS product_id, p.product_code, p.product_name,
+               p.id AS product_id, p.product_code, COALESCE(r.order_summary,p.product_name) AS product_name,
                business_teacher.id AS teacher_id,
                business_teacher.teacher_code,
                business_teacher.teacher_name
@@ -2075,7 +2075,7 @@ async function getCustomerProfile(event) {
             ON business_teacher.id = r.teacher_id
            AND ${teacherBusinessAttributionSourceCondition("r", "RECHARGE")}
          WHERE r.customer_id = ${sqlText(customerId)}::bigint
-           AND r.recharge_type = '${refundOnly ? "REFUND" : "NEW"}'
+           AND r.parent_recharge_id IS NULL AND r.recharge_type = '${refundOnly ? "REFUND" : "NEW"}'
            ${historyOptions.type === (refundOnly ? "REFUND" : "RECHARGE") ? cursorSql("r") : ""}
          ORDER BY r.submitted_at DESC, r.id DESC
          LIMIT ${historyOptions.limit + 1}`;
@@ -2117,7 +2117,7 @@ async function getCustomerProfile(event) {
 
   const historySql = (type) => {
     const config = {
-      RECHARGE: [rechargeSql(false), "recharge_records", "recharge_type = 'NEW'"],
+      RECHARGE: [rechargeSql(false), "recharge_records", "recharge_type = 'NEW' AND parent_recharge_id IS NULL"],
       REFUND: [rechargeSql(true), "recharge_records", "recharge_type = 'REFUND'"],
       VERIFICATION: [verificationSql(false), "verification_records", "verification_type <> 'EXPERIENCE'"],
       EXPERIENCE: [verificationSql(true), "verification_records", "verification_type = 'EXPERIENCE'"],
@@ -3203,6 +3203,7 @@ async function queryStoreBusinessRecords(event = {}) {
     ? `JOIN public.customers customer_filter ON customer_filter.id = ${alias}.customer_id`
     : "";
   const baseClauses = [scopedStoreClause(caller, `${alias}.store_id`)];
+  if (recordType === "RECHARGE") baseClauses.push("r.parent_recharge_id IS NULL");
   if (recordType === "RECHARGE" && rechargeType !== "ALL") {
     baseClauses.push(`r.recharge_type = ${sqlText(rechargeType)}`);
   }
@@ -3210,7 +3211,9 @@ async function queryStoreBusinessRecords(event = {}) {
     if (customerName) baseClauses.push(`customer_filter.customer_name ILIKE '%' || ${sqlText(customerName)} || '%'`);
     if (birthDate) baseClauses.push(`customer_filter.birth_date = ${sqlText(birthDate)}::date`);
   } else {
-    if (productId) baseClauses.push(`${alias}.product_id = ${productId}`);
+    if (productId) baseClauses.push(recordType === "RECHARGE"
+      ? `(r.product_id = ${productId} OR r.order_items @> jsonb_build_array(jsonb_build_object('productId',${sqlText(String(productId))}::text)))`
+      : `${alias}.product_id = ${productId}`);
     if (recordType === "VERIFICATION" && verificationType !== "ALL") {
       baseClauses.push(verificationType === "NORMAL"
         ? "v.verification_type IN ('NORMAL', 'SUPPLEMENT')"
@@ -3230,7 +3233,7 @@ async function queryStoreBusinessRecords(event = {}) {
 
   const recordSelect = recordType === "RECHARGE"
     ? `r.id, r.recharge_code AS record_code, r.recharge_type AS original_type,
-       r.unit_count, r.balance_before_count, r.balance_after_count,
+       COALESCE(r.order_units,r.unit_count) AS unit_count, r.balance_before_count, r.balance_after_count,
        r.record_status, r.void_request_status, r.submitted_at, r.reviewed_at,
        TO_CHAR(r.submitted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_submitted_at,
        FALSE AS has_face_request`
@@ -3267,7 +3270,7 @@ async function queryStoreBusinessRecords(event = {}) {
                           s.id AS store_id, s.store_code, s.store_name,
                           s.province AS store_province, s.city AS store_city,
                           s.district AS store_district, s.address_detail AS store_address_detail,
-                          p.id AS product_id, p.product_code, p.product_name,
+                          p.id AS product_id, p.product_code, ${recordType === "RECHARGE" ? "COALESCE(r.order_summary,p.product_name)" : "p.product_name"} AS product_name,
                           t.id AS teacher_id, t.teacher_code, t.teacher_name
                      FROM page_records ${alias}
                     ${baseJoin}
@@ -4053,6 +4056,10 @@ async function requireRetailProductPurchaseSchema() {
   }
 }
 
+function reviewEvents() {
+  return require("./review-event").reviewEvents({executeSql, sqlText});
+}
+
 async function createRetailProductPurchaseApplication(event = {}) {
   const caller = await activeBusinessCaller(event);
   await requireRetailProductPurchaseSchema();
@@ -4132,6 +4139,7 @@ async function createRetailProductPurchaseApplication(event = {}) {
   );
   const record = rows[0];
   if (!record) fail("产品购买申请未能写入数据库，请稍后重试。", "RETAIL_PRODUCT_PURCHASE_CREATE_FAILED");
+  await reviewEvents().afterCommit("purchase", record);
   const sameRequest = String(record.store_id) === String(caller.storeId)
     && String(record.teacher_id || "") === String(teacherId)
     && String(record.customer_id) === String(customer.id)
@@ -4283,6 +4291,33 @@ async function requireRechargeSubmissionSchema({ refund = false, giftRequired = 
   return rows?.[0] || {};
 }
 
+function validateRechargeItems(event, refund, productId, unitCount) {
+  if (event.orderItems === undefined) return null;
+  const items = event.orderItems;
+  if (refund || !Array.isArray(items) || items.length < 2 || items.length > 100) {
+    fail("多项目只适用于充值，请重新确认项目。", "BAD_REQUEST");
+  }
+  const seen = new Set();
+  return items.map((item, index) => {
+    const id = positiveDatabaseId(item?.productId, "项目");
+    const count = item?.unitCount;
+    if (!Number.isInteger(count) || count < 1 || count > 999 ||
+        (index === 0 && (id !== productId || count !== unitCount))) {
+      fail("请核对充值项目和次数。", "INVALID_UNIT_COUNT");
+    }
+    if (seen.has(id)) fail("同一充值项目只能添加一次。", "BAD_REQUEST");
+    seen.add(id);
+    return { productId: id, unitCount: count };
+  });
+}
+
+function sameRechargeItems(value, requested) {
+  const items = typeof value === "string" ? JSON.parse(value) : value;
+  if (!requested) return items == null;
+  return Array.isArray(items) && items.length === requested.length && items.every((item, i) =>
+    String(item.productId) === requested[i].productId && item.unitCount === requested[i].unitCount);
+}
+
 async function createRechargeApplication(event) {
   const caller = await activeBusinessCaller(event);
   const applicationType = String(event.applicationType || "NEW").trim().toUpperCase();
@@ -4303,6 +4338,7 @@ async function createRechargeApplication(event) {
   if (!Number.isInteger(unitCount) || unitCount < 1 || unitCount > 999) {
     fail(`${refund ? "退费" : "充值"}次数必须是 1 至 999 的整数。`, "INVALID_UNIT_COUNT");
   }
+  const orderItems = validateRechargeItems(event, refund, productId, unitCount);
   const message = String(event.message || "").trim();
   if (message.length > 500) fail("门店留言不能超过 500 个字符。", "MESSAGE_TOO_LONG");
   const idempotencyKey = rechargeSubmissionKey(event.clientRequestId);
@@ -4396,10 +4432,11 @@ async function createRechargeApplication(event) {
        INSERT INTO public.recharge_records
          (recharge_type, store_id, teacher_id, customer_id, product_id,
           unit_count, record_status, submitted_by_account_id, message, idempotency_key,
-          balance_before_count)
+          order_items, balance_before_count)
        SELECT ${sqlText(applicationType)}, ${caller.storeId}, ${teacherIdSql},
               ${sqlText(customer.id)}::bigint, ${sqlText(productId)}::bigint,
               ${unitCount}, 'PENDING', ${caller.staffId}, ${sqlText(message)}, ${sqlText(idempotencyKey)},
+              ${orderItems ? sqlText(JSON.stringify(orderItems)) + "::jsonb" : "NULL::jsonb"},
               CASE WHEN ${sqlText(applicationType)} = 'REFUND'
                    THEN COALESCE((SELECT remaining_count FROM current_balance), 0)
                    ELSE NULL END
@@ -4408,20 +4445,23 @@ async function createRechargeApplication(event) {
        ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
        RETURNING id, recharge_code, recharge_type, store_id, teacher_id, customer_id,
                  product_id, unit_count, record_status, submitted_by_account_id,
-                 submitted_at, message, idempotency_key, balance_before_count, balance_after_count
+                 submitted_at, message, idempotency_key, balance_before_count, balance_after_count, order_items, order_units
      )${giftWriteCte}
      SELECT *, TRUE AS created_now, ${insertedGiftCountSql} AS inserted_gift_count FROM inserted
      UNION ALL
      SELECT r.id, r.recharge_code, r.recharge_type, r.store_id, r.teacher_id,
             r.customer_id, r.product_id, r.unit_count, r.record_status,
             r.submitted_by_account_id, r.submitted_at, r.message,
-            r.idempotency_key, r.balance_before_count, r.balance_after_count,
+            r.idempotency_key, r.balance_before_count, r.balance_after_count, r.order_items, r.order_units,
             FALSE AS created_now, 0::bigint AS inserted_gift_count
        FROM public.recharge_records r
       WHERE r.idempotency_key = ${sqlText(idempotencyKey)}
         AND NOT EXISTS (SELECT 1 FROM inserted)
      LIMIT 1`
   ).catch((error) => {
+    if (orderItems && /DUPLICATE_OR_INACTIVE_RECHARGE_PRODUCT/.test(String(error?.message || error))) {
+      fail("充值项目已封存或重复，请重新选择。", "PRODUCT_NOT_ACTIVE");
+    }
     if (refund && /REFUND_AVAILABLE_UNITS_EXCEEDED/.test(String(error?.message || error))) {
       fail("可退次数不足，请核对待审退费和正在办理的核销后重试。", "REFUND_AVAILABLE_UNITS_EXCEEDED");
     }
@@ -4430,11 +4470,11 @@ async function createRechargeApplication(event) {
   // ON CONFLICT can wait for another transaction whose row is invisible
   // to the original statement snapshot. Re-read only the same actor's request.
   let record = rows[0];
-  if (!record && refund) {
+  if (!record) {
     const recovered = await executeSql(
       `SELECT id, recharge_code, recharge_type, store_id, teacher_id, customer_id,
               product_id, unit_count, record_status, submitted_by_account_id,
-              submitted_at, message, idempotency_key, balance_before_count, balance_after_count,
+              submitted_at, message, idempotency_key, balance_before_count, balance_after_count, order_items, order_units,
               FALSE AS created_now
          FROM public.recharge_records
         WHERE idempotency_key = ${sqlText(idempotencyKey)}
@@ -4447,6 +4487,7 @@ async function createRechargeApplication(event) {
   }
   if (!record) fail(refund ? "退费次数超过该项目当前剩余次数，请重新选择项目。" : "充值申请未能写入数据库，请稍后重试。", refund ? "REFUND_COUNT_EXCEEDS_PURCHASED" : "RECHARGE_CREATE_FAILED");
 
+  await reviewEvents().afterCommit(refund ? "refund" : "recharge", record);
   const storedProductGifts = await readRechargeProductGifts(record.id, hasGiftSchema);
   const sameGiftRequest = storedProductGifts.length === productGifts.length
     && storedProductGifts.every((stored, index) => (
@@ -4462,6 +4503,7 @@ async function createRechargeApplication(event) {
     && String(record.product_id) === String(productId)
     && Number(record.unit_count) === unitCount
     && String(record.message || "") === message
+    && sameRechargeItems(record.order_items, orderItems)
     && sameGiftRequest;
   if (!sameRequest) {
     fail(`该防重复提交编号已经用于另一张${refund ? "退费" : "充值"}单，请刷新页面后重新提交。`, "IDEMPOTENCY_CONFLICT");
@@ -4475,7 +4517,7 @@ async function createRechargeApplication(event) {
     rechargeType: record.recharge_type,
     recordStatus: record.record_status,
     submittedAt: record.submitted_at,
-    unitCount: Number(record.unit_count),
+    unitCount: Number(record.order_units || record.unit_count),
     balanceBeforeCount: record.balance_before_count === null || record.balance_before_count === undefined ? null : Number(record.balance_before_count),
     balanceAfterCount: record.balance_after_count === null || record.balance_after_count === undefined ? null : Number(record.balance_after_count),
     customer: { customerCode: customer.customer_code, customerName: customer.customer_name },
@@ -5643,6 +5685,7 @@ async function createSupplementVerificationApplication(event) {
   }
   const record = rows?.[0];
   if (!record) fail("补录核销申请未能写入数据库，请稍后重试。", "VERIFICATION_CREATE_FAILED");
+  await reviewEvents().afterCommit("verification", record);
   const sameRequest = String(record.verification_type) === "SUPPLEMENT"
     && String(record.store_id) === String(caller.storeId)
     && String(record.teacher_id || "") === String(teacherId)
@@ -5724,10 +5767,10 @@ async function recoverBusinessSubmission(event) {
   if (recordType === "RECHARGE") {
     const rows = await executeSql(
       `SELECT r.id, r.recharge_code, r.recharge_type, r.store_id, t.id AS teacher_id,
-              r.customer_id, r.product_id, r.unit_count, r.record_status,
+              r.customer_id, r.product_id, COALESCE(r.order_units,r.unit_count) AS unit_count, r.record_status,
               r.submitted_by_account_id, r.submitted_at, r.balance_before_count,
               r.balance_after_count, c.customer_code, c.customer_name,
-              p.product_code, p.product_name,
+              p.product_code, COALESCE(r.order_summary,p.product_name) AS product_name,
               t.teacher_code, t.teacher_name
          FROM public.recharge_records r
          JOIN public.customers c ON c.id = r.customer_id
@@ -5997,6 +6040,7 @@ function teacherOrderRows(rows, recordType) {
     customerName: String(row.customer_name || ""),
     productCode: String(row.product_code || ""),
     productName: String(row.product_name || ""),
+    orderItems: row.order_items || [],
     productGifts: parsedProductGiftRows(row.product_gifts)
   }));
 }
@@ -6160,6 +6204,7 @@ async function getTeacherWorkspace(event = {}, hqTarget = null) {
     const { alias, table, codeColumn, typeColumn } = config;
     const baseRecordType = config.baseRecordType;
     const clauses = [];
+    if (baseRecordType === "RECHARGE") clauses.push("r.parent_recharge_id IS NULL");
     if (caller.teamReadScopeSql) clauses.push(caller.teamReadScopeSql);
     if (detailMode) {
       clauses.push(`${alias}.id = ${options.recordId}::bigint`);
@@ -6212,7 +6257,8 @@ async function getTeacherWorkspace(event = {}, hqTarget = null) {
            WHERE gift.recharge_id = ${alias}.id) AS product_gifts`
       : `'[]'::jsonb AS product_gifts`;
     const listSql = (numberedPage = options.page) => `SELECT ${alias}.id, ${alias}.${codeColumn} AS record_code,
-              ${alias}.${typeColumn} AS original_type, ${alias}.unit_count,
+              ${alias}.${typeColumn} AS original_type,
+              ${baseRecordType === "RECHARGE" ? "COALESCE(r.order_units,r.unit_count) AS unit_count, r.order_items" : "v.unit_count"},
               ${baseRecordType === "RECHARGE" ? `${alias}.balance_before_count, ${alias}.balance_after_count` : "NULL::integer AS balance_before_count, NULL::integer AS balance_after_count"},
               ${alias}.record_status, ${alias}.void_request_status,
               ${alias}.submitted_at, ${alias}.reviewed_at,
@@ -6225,7 +6271,7 @@ async function getTeacherWorkspace(event = {}, hqTarget = null) {
               s.province AS store_province, s.city AS store_city,
               s.district AS store_district, s.address_detail AS store_address_detail,
               c.customer_code, c.customer_name,
-              p.product_code, p.product_name,
+              p.product_code, ${baseRecordType === "RECHARGE" ? "COALESCE(r.order_summary,p.product_name)" : "p.product_name"} AS product_name,
               business_teacher.id AS teacher_id,
               business_teacher.teacher_code, business_teacher.teacher_name,
               ${giftSelect}
@@ -8271,6 +8317,7 @@ exports.main = async (event = {}, context = {}) => {
       return {
         ok: true,
         version: FUNCTION_VERSION,
+        ...(event.reviewEventProbe === true ? {reviewEventReady: await reviewEvents().ready()} : {}),
         groupId: required("FACE_GROUP_ID"),
         photoBucketId: String(process.env.CUSTOMER_PHOTO_BUCKET_ID || "customer-photos").trim(),
         verificationPhotoBucketId: String(process.env.VERIFICATION_PHOTO_BUCKET_ID || "verification-photos").trim(),
@@ -8342,6 +8389,10 @@ exports.main = async (event = {}, context = {}) => {
     if (action === "listActiveProducts") return await listActiveProducts(event);
     if (action === "listActiveRetailProducts") return await listActiveRetailProducts(event);
     if (action === "getTeacherExperienceEntitlements") return await getTeacherExperienceEntitlements(event);
+    if (action === "createMultiRechargeApplication") {
+      if (!Array.isArray(event.orderItems)) fail("请先确认充值项目。", "BAD_REQUEST");
+      return await createRechargeApplication(event);
+    }
     if (action === "createRechargeApplication") return await createRechargeApplication(event);
     if (action === "createRetailProductPurchaseApplication") return await createRetailProductPurchaseApplication(event);
     if (action === "createSupplementVerificationApplication") return await createSupplementVerificationApplication(event);

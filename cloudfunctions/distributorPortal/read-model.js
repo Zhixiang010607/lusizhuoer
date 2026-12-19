@@ -880,6 +880,7 @@ async function queryStoreBusinessRecords(event = {}) {
     ? `JOIN public.customers customer_filter ON customer_filter.id = ${alias}.customer_id`
     : "";
   const baseClauses = [scopedStoreClause(caller, `${alias}.store_id`)];
+  if (recordType === "RECHARGE") baseClauses.push("r.parent_recharge_id IS NULL");
   if (recordType === "RECHARGE" && rechargeType !== "ALL") {
     baseClauses.push(`r.recharge_type = ${sqlText(rechargeType)}`);
   }
@@ -887,7 +888,9 @@ async function queryStoreBusinessRecords(event = {}) {
     if (customerName) baseClauses.push(`customer_filter.customer_name ILIKE '%' || ${sqlText(customerName)} || '%'`);
     if (birthDate) baseClauses.push(`customer_filter.birth_date = ${sqlText(birthDate)}::date`);
   } else {
-    if (productId) baseClauses.push(`${alias}.product_id = ${productId}`);
+    if (productId) baseClauses.push(recordType === "RECHARGE"
+      ? `(r.product_id = ${productId} OR r.order_items @> jsonb_build_array(jsonb_build_object('productId',${sqlText(String(productId))}::text)))`
+      : `${alias}.product_id = ${productId}`);
     if (recordType === "VERIFICATION" && verificationType !== "ALL") {
       baseClauses.push(verificationType === "NORMAL"
         ? "v.verification_type IN ('NORMAL', 'SUPPLEMENT')"
@@ -907,7 +910,7 @@ async function queryStoreBusinessRecords(event = {}) {
 
   const recordSelect = recordType === "RECHARGE"
     ? `r.id, r.recharge_code AS record_code, r.recharge_type AS original_type,
-       r.unit_count, r.balance_before_count, r.balance_after_count,
+       COALESCE(r.order_units,r.unit_count) AS unit_count, r.balance_before_count, r.balance_after_count,
        r.record_status, r.void_request_status, r.submitted_at, r.reviewed_at,
        TO_CHAR(r.submitted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_submitted_at,
        FALSE AS has_face_request`
@@ -944,7 +947,7 @@ async function queryStoreBusinessRecords(event = {}) {
                           s.id AS store_id, s.store_code, s.store_name,
                           s.province AS store_province, s.city AS store_city,
                           s.district AS store_district, s.address_detail AS store_address_detail,
-                          p.id AS product_id, p.product_code, p.product_name,
+                          p.id AS product_id, p.product_code, ${recordType === "RECHARGE" ? "COALESCE(r.order_summary,p.product_name)" : "p.product_name"} AS product_name,
                           t.id AS teacher_id, t.teacher_code, t.teacher_name
                      FROM page_records ${alias}
                     ${baseJoin}
@@ -1583,11 +1586,11 @@ async function getCustomerProfile(event) {
   const cursorSql = historyOptions.cursorSubmittedAt
     ? (alias) => `AND (${alias}.submitted_at, ${alias}.id) < (${sqlText(historyOptions.cursorSubmittedAt)}::timestamptz, ${historyOptions.cursorId}::bigint)`
     : () => "";
-  const rechargeSql = (refundOnly = false) => `SELECT r.id, r.recharge_code, r.recharge_type, r.unit_count,
+  const rechargeSql = (refundOnly = false) => `SELECT r.id, r.recharge_code, r.recharge_type, COALESCE(r.order_units,r.unit_count) AS unit_count,
                r.balance_before_count, r.balance_after_count,
                r.record_status, r.void_request_status, r.submitted_at, r.reviewed_at,
                TO_CHAR(r.submitted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_submitted_at,
-               p.id AS product_id, p.product_code, p.product_name,
+               p.id AS product_id, p.product_code, COALESCE(r.order_summary,p.product_name) AS product_name,
                business_teacher.id AS teacher_id,
                business_teacher.teacher_code,
                business_teacher.teacher_name
@@ -1597,7 +1600,7 @@ async function getCustomerProfile(event) {
             ON business_teacher.id = r.teacher_id
            AND ${teacherBusinessAttributionSourceCondition("r", "RECHARGE")}
          WHERE ${storeScope('r.store_id')} AND r.customer_id = ${sqlText(customerId)}::bigint
-           AND r.recharge_type = '${refundOnly ? "REFUND" : "NEW"}'
+           AND r.parent_recharge_id IS NULL AND r.recharge_type = '${refundOnly ? "REFUND" : "NEW"}'
            ${historyOptions.type === (refundOnly ? "REFUND" : "RECHARGE") ? cursorSql("r") : ""}
          ORDER BY r.submitted_at DESC, r.id DESC
          LIMIT ${historyOptions.limit + 1}`;
@@ -1635,7 +1638,7 @@ async function getCustomerProfile(event) {
 
   const historySql = (type) => {
     const config = {
-      RECHARGE: [rechargeSql(false), "recharge_records", "recharge_type = 'NEW'"],
+      RECHARGE: [rechargeSql(false), "recharge_records", "recharge_type = 'NEW' AND parent_recharge_id IS NULL"],
       REFUND: [rechargeSql(true), "recharge_records", "recharge_type = 'REFUND'"],
       VERIFICATION: [verificationSql(false), "verification_records", "verification_type <> 'EXPERIENCE'"],
       EXPERIENCE: [verificationSql(true), "verification_records", "verification_type = 'EXPERIENCE'"],
@@ -2303,7 +2306,7 @@ async function listReviewOrders(caller, event) {
         LEFT JOIN public.teachers t
                ON t.id = r.teacher_id
               AND ${reviewOrderTeacherAttributionCondition("r", "RECHARGE")}`;
-    const whereSql = `WHERE ${exactLookup ? "TRUE" : "r.recharge_type IN ('NEW', 'REFUND')"}
+    const whereSql = `WHERE r.parent_recharge_id IS NULL AND ${exactLookup ? "TRUE" : "r.recharge_type IN ('NEW', 'REFUND')"}
               ${reviewFilterSql(reviewListEvent, "r", "r.recharge_code", statusExpression, typeExpression)}
               ${cursorClause}`;
     sql = `SELECT r.id, r.recharge_code AS record_code, 'RECHARGE'::text AS record_type,
@@ -2312,7 +2315,7 @@ async function listReviewOrders(caller, event) {
                   ${timeExpression} AS application_time,
                   TO_CHAR(${timeExpression} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_application_time,
                   r.record_status AS original_status, r.recharge_type AS original_type,
-                  r.unit_count, r.balance_before_count, r.balance_after_count,
+                  COALESCE(r.order_units,r.unit_count) AS unit_count, r.order_items, r.balance_before_count, r.balance_after_count,
                   r.message AS initial_store_note, r.review_note AS initial_review_note,
                   r.submitted_at AS original_submitted_at, r.reviewed_at AS original_reviewed_at,
                   r.void_request_status, r.void_request_note, r.void_requested_at,
@@ -2321,7 +2324,7 @@ async function listReviewOrders(caller, event) {
                   s.province AS store_province, s.city AS store_city,
                   s.district AS store_district, s.address_detail AS store_address_detail,
                   c.id AS customer_id, c.customer_code, c.customer_name,
-                  p.id AS product_id, p.product_code, p.product_name,
+                  p.id AS product_id, p.product_code, COALESCE(r.order_summary,p.product_name) AS product_name,
                   t.id AS teacher_id, t.teacher_code, t.teacher_name,
                   ${rechargeProductGiftSelect} AS product_gifts
              ${fromSql}

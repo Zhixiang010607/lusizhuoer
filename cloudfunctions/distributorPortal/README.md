@@ -1,6 +1,16 @@
+# distributorPortal v6 多项目充值
+
+当前版本：`v6`，交付包 `distributorPortal-v6.zip`。health 示例 `{"version": "v6"}`。
+
+品牌商仅在已授权门店查询充值主单和项目明细，统计继续按项目实际次数计算。
+
+完整备份并验收 SQL 121 后部署 staffAccount v119、distributorPortal v6、faceRecognition v165。包内使用已核验的原 Linux 依赖目录，关闭云端重新安装。验证运行版本、下载文件及新发送路径后单独移除 send-hq-review-sms，每月额度和每小时照片清理保持。上传小程序开发版 0.3.109，不提审。其余版本见 docs/releases/current-cloud-versions.md。
+
+## 历史版本（以下定时器配置仅供追溯，禁止恢复分钟轮询）
+
 # distributorPortal v5 体验核销方式
 
-当前版本：`v5`，交付包 `distributorPortal-v5.zip`。仅在已授权名下门店的体验工单中读取不开机标记，品牌商没有办理权限。
+历史版本：`v5`，交付包 `distributorPortal-v5.zip`。仅在已授权名下门店的体验工单中读取不开机标记，品牌商没有办理权限。
 
 备份并执行 SQL 120，经独立验证后依次部署 faceRecognition v164 和 distributorPortal v5，核验 health 和下载字节，再上传小程序 0.3.107。其余函数见 docs/releases/current-cloud-versions.md。
 

@@ -54,6 +54,7 @@ async function main() {
       CREATE TABLE recharge_records(id BIGINT PRIMARY KEY,recharge_code TEXT,recharge_type TEXT,original_recharge_id BIGINT,store_id BIGINT,
         teacher_id BIGINT,customer_id BIGINT,product_id BIGINT,unit_count INT CHECK(unit_count BETWEEN 1 AND 999),record_status TEXT,
         submitted_by_account_id BIGINT,submitted_at TIMESTAMPTZ,reviewed_by_account_id BIGINT,reviewed_at TIMESTAMPTZ,message TEXT DEFAULT '',review_note TEXT DEFAULT '',
+        parent_recharge_id BIGINT,order_items JSONB,order_summary TEXT,order_units INT,
         idempotency_key TEXT UNIQUE,void_request_status TEXT DEFAULT 'NONE',balance_before_count INT DEFAULT 0,balance_after_count INT DEFAULT 0,updated_at TIMESTAMPTZ);
       CREATE TABLE verification_records(id BIGINT PRIMARY KEY,verification_code TEXT,verification_type TEXT,store_id BIGINT,teacher_id BIGINT,customer_id BIGINT,
         product_id BIGINT,unit_count INT CHECK(unit_count BETWEEN 1 AND 999),record_status TEXT,submitted_by_account_id BIGINT,submitted_at TIMESTAMPTZ,

@@ -6,7 +6,7 @@ const {EventEmitter}=require("node:events");
 const root=path.resolve(__dirname,".."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
 async function main(){
  const {Client,Pool}=require(path.resolve(process.argv[2]));
- const port=Number(process.env.PG_PORT||55486);assert.ok([55486,55487,55488].includes(port),"Only named loopback audit ports are supported");
+ const port=Number(process.env.PG_PORT||55486);assert.ok([55486,55487,55488,55621].includes(port),"Only named loopback audit ports are supported");
  const options={host:"127.0.0.1",port,user:"audit",password:"local-audit-only"};
  const name="distributor_fixture_"+Date.now(),admin=new Client({...options,database:"postgres"});
  let db,pool,checks=0;const eq=(a,b)=>{assert.deepEqual(a,b);checks++;};
@@ -164,6 +164,21 @@ async function main(){
   eq((await portal('listStores',{distributorId:second.staffId})).code,'FORBIDDEN');
   eq((await portal('queryStoreBusinessRecords',{recordType:'VERIFICATION',exportAll:true})).records.map(r=>r.recordCode),['QA-V-OWN']);
   eq((await portal('queryStoreBusinessRecords',{recordType:'RECHARGE',exportAll:true})).records.map(r=>r.recordCode),['QA-R-OWN']);
+  // The second project must find the full assigned order, never a sibling or an unassigned store.
+  await db.query(`UPDATE recharge_records SET order_units=25,order_summary='甲 × 20次、乙 × 5次',
+    order_items='[{"productId":"1","unitCount":20},{"productId":"2","unitCount":5}]' WHERE id=100;
+    INSERT INTO recharge_records(id,recharge_code,recharge_type,store_id,customer_id,product_id,unit_count,record_status,submitted_by_account_id,submitted_at,parent_recharge_id)
+    VALUES(101,'RI100-2','NEW',1,1,2,5,'APPROVED',2,now(),100);
+    UPDATE recharge_records SET product_id=2 WHERE id=200;`);
+  const grouped=await portal('queryStoreBusinessRecords',{recordType:'RECHARGE',productId:'2',exportAll:true});
+  eq(grouped.records.map(r=>[r.recordCode,r.unitCount]),[['QA-R-OWN',25]]);
+  const groupDetail=recordId=>portal('listReviewOrders',{recordType:'RECHARGE',recordId,detailRead:true});
+  eq((await groupDetail(100)).orders[0].order_items.length,2);
+  eq((await groupDetail(101)).orders,[]);
+  eq((await groupDetail(200)).orders,[]);
+  await db.query(`DELETE FROM recharge_records WHERE id=101;
+    UPDATE recharge_records SET order_units=NULL,order_summary=NULL,order_items=NULL WHERE id=100;
+    UPDATE recharge_records SET product_id=1 WHERE id=200;`);
   eq((await portal('listReviewOrders',{recordType:'VERIFICATION',recordId:200,detailRead:true})).orders,[]);
   eq((await portal('listReviewOrders',{recordType:'VERIFICATION',recordId:100,detailRead:true})).orders.length,1);
   eq((await portal('listReviewOrders',{recordType:'RECHARGE',paged:true,limit:10,pageNumber:1})).stores.map(s=>String(s.store_id)),['1']);

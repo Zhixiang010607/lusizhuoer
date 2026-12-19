@@ -51,6 +51,11 @@ function optionalNumber(input) {
   return Number.isFinite(number) ? `${number} 次` : "—";
 }
 function normalizedInstructions(input) { return clean(input).replace(/\r\n?/g, "\n"); }
+function orderItems(source) {
+  let items = value(source, "order_items", "orderItems");
+  if (typeof items === "string" && items) items = JSON.parse(items);
+  return Array.isArray(items) ? items : [];
+}
 function normalizeProductGifts(input) {
   let rows = input;
   if (typeof rows === "string") {
@@ -336,6 +341,7 @@ function normalizeStaffOrder(row, baseType) {
     voidReviewNote: clean(value(source, "void_review_note", "voidReviewNote")),
     voidSubmittedAt: query.displayDateTimeAny(source.voidRequestedAt, source.void_requested_at),
     voidReviewedAt: query.displayDateTimeAny(source.voidReviewedAt, source.void_reviewed_at),
+    orderItems: orderItems(source),
     productGifts: normalizeProductGifts(value(source, "product_gifts", "productGifts"))
   };
 }
@@ -358,6 +364,7 @@ function normalizeTeacherOrder(row, baseType) {
     message: clean(source.message), reviewNote: clean(source.reviewNote), supplementNote: clean(source.supplementNote),
     balanceBeforeLabel: optionalNumber(source.balanceBeforeCount), balanceAfterLabel: optionalNumber(source.balanceAfterCount),
     voidStatus: clean(source.voidRequestStatus), voidNote: "", voidReviewNote: "", voidSubmittedAt: "—", voidReviewedAt: "—",
+    orderItems: orderItems(source),
     productGifts: normalizeProductGifts(source.productGifts)
   };
 }
@@ -679,7 +686,7 @@ Page({
       const facts = [
         { label: "门店", value: order.storeName, note: "门店编号 " + (order.storeCode || "—") },
         { label: "客户", value: order.customerName, note: order.customerCode || "—" },
-        { label: "项目", value: order.productName },
+        order.orderItems?.length ? { label: "项目", value: `共 ${order.orderItems.length} 项` } : { label: "项目", value: order.productName },
         { label: "业务老师", value: order.teacherName || "未指定" }
       ];
       const notes = [
