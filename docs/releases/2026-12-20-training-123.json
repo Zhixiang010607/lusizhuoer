@@ -1,0 +1,67 @@
+{
+  "dateLocalSydney": "2026-12-20",
+  "sql": {
+    "migration": 123,
+    "tableCount": 59,
+    "sequenceCount": 51,
+    "rowCountMismatches": 0,
+    "applied": true,
+    "independentReadback": true,
+    "unchangedPublicRoutines": 150,
+    "originalTrainingMetadataUnchanged": true,
+    "preview": true,
+    "columnsAndUnrelatedConstraintsUnchanged": true
+  },
+  "deployedFunction": {
+    "name": "staffAccount",
+    "version": "v122",
+    "status": "Active",
+    "configurationUnchanged": true,
+    "healthOK": true,
+    "zipSha256": "2c898e5c1b225ee6f2399e696df7f2671db2530b90ec8c71f7c967869789490d",
+    "downloadedMatchingFiles": 9558
+  },
+  "unchangedVerification": {
+    "faceRecognition": "v166",
+    "verificationPhoto": "v15"
+  },
+  "picker": {
+    "safe": true,
+    "verified": true,
+    "publicFiles": {
+      "training-picker/index.html": "486611b93d7e7957de6b94ec0d7b24f96f75ec8eef809736f90ccaa1c813734c",
+      "training-picker/picker.js": "773c0b172daf5ac05633e3f19da8982f3e653036bf15d1889349a4ae0d49abbe"
+    },
+    "existingHomeAndAuthBytesUnchanged": true,
+    "archiveSha256": "5495473e7f74a70f21d5e96379f5d0723680f702fc6a108c13b44ca39d8bef61",
+    "wechatBusinessDomainVerified": false
+  },
+  "developmentUpload": {
+    "version": "0.3.113",
+    "officialConfirmation": true,
+    "mainPackageBytes": 1807031,
+    "trainingPackageBytes": 65096,
+    "totalPackageBytes": 4243872,
+    "source": "3e5dcf769ab3457a51ba00435f4a083fa02c9648",
+    "stagedFiles": 344,
+    "realDeviceTested": false,
+    "experiencePromoted": false,
+    "reviewSubmitted": false,
+    "publicRelease": false
+  },
+  "tests": {
+    "passed": {
+      "all": 1432,
+      "training": 157,
+      "verification": 158,
+      "stagedMiniProgram": 149
+    },
+    "pickerSimulatedWidths": 9,
+    "downloadedRendererSyntheticInputsPassed": true,
+    "liveRedemptionPerformed": false
+  },
+  "pending": [
+    "微信业务域名校验和手机本地文件夹试传",
+    "相册无缩略图时的视频解码真机验证"
+  ]
+}

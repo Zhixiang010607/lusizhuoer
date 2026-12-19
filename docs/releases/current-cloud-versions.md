@@ -4,7 +4,7 @@
 
 交付目标为 staffAccount v122、distributorPortal v6、faceRecognition v166、verificationPhoto v15（共享实现 v14）、customerRating v11、teacherCreate v11。
 
-本次培训封面待部署。先按 [SQL 123 指引](../../database/cloudbase-console/123-README.md) 预检、备份、迁移和独立核验，再部署 staffAccount v122 完整包，保留现有配置，核对 health、IM 和回下载代码。单独更新 training-picker 两个静态文件并回读，最后上传小程序开发版。无需部署其他云函数。
+培训封面已按 [SQL 123 指引](../../database/cloudbase-console/123-README.md) 完成预检、备份、迁移和独立核验。staffAccount v122 已部署，健康检查和 IM 检查通过，配置保持不变，下载的 9,558 个文件与交付包一致。已更新并回读 training-picker 两个文件。微信开发版 0.3.113 已上传，未提审。手机本地文件夹入口仍待微信业务域名校验。其他云函数和核销链路未改动。[部署记录](2026-12-20-training-123.json)
 
 前一版培训学习已按 [SQL 122 指引](../../database/cloudbase-console/122-README.md) 预检、备份、迁移并独立核验，已部署 staffAccount v121，核对运行版本、配置与下载文件。内嵌页单独发布并回读。微信开发版 0.3.112 已上传，未提审。手机本地文件入口待微信业务域名校验，聊天 PDF 和相册视频可先试用。其他云函数、审核短信和核销保持原状。[部署记录](2026-12-20-training-122.json)
 
