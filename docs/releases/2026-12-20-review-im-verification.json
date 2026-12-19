@@ -1,0 +1,112 @@
+{
+  "dateLocalSydney": "2026-12-20",
+  "cloudFunctions": [
+    {
+      "name": "staffAccount",
+      "version": "v120",
+      "status": "Active",
+      "configurationUnchanged": true,
+      "healthOK": true,
+      "zipSha256": "013c9b30b4bccc93b13e0e16ca6d7fd0806e85a78c88a73b9bd0f638bfc43f2f",
+      "downloadedMatchingFiles": 9512
+    },
+    {
+      "name": "faceRecognition",
+      "version": "v166",
+      "status": "Active",
+      "configurationUnchanged": true,
+      "healthOK": true,
+      "zipSha256": "fa29e8c687a38dd8ad78809ac0d09251f6e693cc0d22ea724831c8709f29c805",
+      "downloadedMatchingFiles": 13281
+    }
+  ],
+  "productionSQLForIM": false,
+  "reviewSmsTimerCallsIn40Minutes": 0,
+  "cloudRunFixedIpReleased": true,
+  "homepageAndAdminHttp200": true,
+  "webStatic": {
+    "safe": true,
+    "verified": true,
+    "files": {
+      "auth-ui.js": "b0e7da9786b33a633c0b7050de94b7d56c9d5d42874010658fabc00a718cf2f7",
+      "web-review-notifications.js": "193e0b738ac8ed26bb1a5dda87a317522017ee29fa31d0c397722c33b10d76cc",
+      "cloudbase-phone-auth.js": "0c9568a1c6dc1dd3a2d8d386213fba10c1ee5fc741f71f273138d815ac7e8cf6",
+      "assets/vendor/tencent-lite-chat-basic-4.4.11.js": "375a90e5e7f7bfb0abb60a9acc488c9d4bc311c11f7694fdc4853f7e3ffa4517"
+    },
+    "publicSha256Readback": [
+      "default",
+      "custom"
+    ]
+  },
+  "tests": {
+    "total": 1393,
+    "passed": 1393,
+    "realIMOnlineTest": true,
+    "realIMBrowserDemoCounts": [
+      0,
+      1,
+      0
+    ],
+    "countsSource": "simulated",
+    "businessOrdersCreated": false
+  },
+  "developmentUpload": {
+    "source": "0236fc3d1b26f7707745ebd77d269171ad71307e",
+    "version": "0.3.111",
+    "developmentUpload": true,
+    "experiencePromoted": false,
+    "reviewSubmitted": false,
+    "publicRelease": false,
+    "officialConfirmation": "WeChat DevTools backend progressSuccess and reportNewRemoteDebug",
+    "progressSuccessCount": 1,
+    "stagedFiles": 339,
+    "unchangedGeneratedDependencies": 24,
+    "mainPackageBytes": null,
+    "reviewSubpackageBytes": null,
+    "totalPackageBytes": null,
+    "miniProgramRealDeviceVerified": false,
+    "cliTimedOut": true,
+    "infoOutputReceived": false,
+    "mpVersionVerified": false,
+    "backendEvents": [
+      {
+        "timestamp": "2026-12-19T23:43:32.417+08:00",
+        "event": "doUpload"
+      },
+      {
+        "timestamp": "2026-12-19T23:43:32.417+08:00",
+        "event": "parseError"
+      },
+      {
+        "timestamp": "2026-12-19T23:43:32.417+08:00",
+        "event": "progressSuccess"
+      },
+      {
+        "timestamp": "2026-12-19T23:43:32.418+08:00",
+        "event": "reportNewRemoteDebug"
+      },
+      {
+        "timestamp": "2026-12-19T23:43:32.418+08:00",
+        "event": "ms"
+      }
+    ],
+    "retried": false
+  },
+  "afterFixedIpRelease": {
+    "targetedTestsPassed": 191,
+    "healthChecks": [
+      "staffAccount v120",
+      "faceRecognition v166",
+      "verificationPhoto v15"
+    ],
+    "isolatedPostgres": {
+      "duplicateSubmissions": 32,
+      "debits": 1,
+      "mixedConcurrency": 48,
+      "availableBeforeRefund": 10,
+      "pendingRefund": 3,
+      "acceptedPaidHolds": 7
+    },
+    "realDeviceVerified": false
+  }
+}

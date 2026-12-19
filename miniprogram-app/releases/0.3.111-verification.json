@@ -1,0 +1,62 @@
+{
+  "version": "0.3.111",
+  "developmentUpload": true,
+  "experiencePromoted": false,
+  "reviewSubmitted": false,
+  "publicRelease": false,
+  "officialConfirmation": "WeChat DevTools backend progressSuccess and reportNewRemoteDebug",
+  "progressSuccessCount": 1,
+  "stagedFiles": 339,
+  "unchangedGeneratedDependencies": 24,
+  "mainPackageBytes": null,
+  "reviewSubpackageBytes": null,
+  "totalPackageBytes": null,
+  "miniProgramRealDeviceVerified": false,
+  "cliTimedOut": true,
+  "infoOutputReceived": false,
+  "mpVersionVerified": false,
+  "backendEvents": [
+    {
+      "timestamp": "2026-12-19T23:43:32.417+08:00",
+      "event": "doUpload"
+    },
+    {
+      "timestamp": "2026-12-19T23:43:32.417+08:00",
+      "event": "parseError"
+    },
+    {
+      "timestamp": "2026-12-19T23:43:32.417+08:00",
+      "event": "progressSuccess"
+    },
+    {
+      "timestamp": "2026-12-19T23:43:32.418+08:00",
+      "event": "reportNewRemoteDebug"
+    },
+    {
+      "timestamp": "2026-12-19T23:43:32.418+08:00",
+      "event": "ms"
+    }
+  ],
+  "retried": false,
+  "completedAtSydney": "2026-12-20T02:43:32.417000+11:00",
+  "sourceCommit": "0236fc3d1b26f7707745ebd77d269171ad71307e",
+  "previousVersion": "0.3.110",
+  "devToolsBackendSuccess": true,
+  "cliSuccessLineReceived": false,
+  "exitCode": 0,
+  "officialReceipt": "WeChat DevTools upload backend events only",
+  "runtimeFilesChanged": [
+    "miniprogram/pages/reviews/lite-chat-basic.js",
+    "miniprogram/pages/reviews/review-im.js",
+    "miniprogram/services/review-notifications.js"
+  ],
+  "bleServiceByteIdentical": true,
+  "verificationByteIdentical": true,
+  "tests": {
+    "passed": 1393,
+    "failed": 0,
+    "skipped": 0,
+    "isolatedPostgres": true,
+    "physicalDeviceTested": false
+  }
+}
