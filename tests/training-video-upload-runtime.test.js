@@ -42,7 +42,8 @@ const fixture = (bytes, options = {}) => {
     }),
     request(req) {
       assert.equal(req.header["x-signature"], "qa-only");
-      const method = req.header["X-HTTP-Method-Override"] || req.method;
+      const method = req.method;
+      assert.equal(req.header["X-HTTP-Method-Override"], undefined);
       calls.push(method);
       if (method === "POST") {
         assert.equal(req.url, base + "/sign");
@@ -52,6 +53,7 @@ const fixture = (bytes, options = {}) => {
       } else if (method === "HEAD") {
         req.success({ statusCode: options.gone ? 410 : 200, header: { "upload-offset": String(cursor), "Upload-Length": String(bytes) } });
       } else {
+        assert.equal(method, "PATCH");
         assert.equal(req.url, location);
         assert.equal(req.header["Content-Type"], "application/offset+octet-stream");
         assert.equal(+req.header["Upload-Offset"], cursor);
@@ -86,6 +88,13 @@ const fixture = (bytes, options = {}) => {
   return { owner, api, video, reads, calls, progress, published, pending: () => pending, start: () => api.start(owner, video, title, id) };
 };
 
+test("TUS creates with POST and sends 4 MiB plus 1 MiB using actual PATCH requests", async () => {
+  const h = fixture(5 * MB);
+  await h.start();
+  assert.deepEqual(h.calls, ["beginTrainingVideoUpload", "POST", "PATCH", "PATCH", "confirmTrainingVideoUpload"]);
+  assert.deepEqual(h.reads, [[0, 4 * MB], [4 * MB, MB]]);
+  assert.equal(h.published.length, 1);
+});
 test("500 MiB upload reads 125 bounded slices, no polling, no duplicate submit", async () => {
   const h = fixture(500 * MB);
   const pending = h.start();

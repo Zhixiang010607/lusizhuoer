@@ -105,13 +105,11 @@ async function request(job, method, extra = {}, data) {
   guard(job);
   let task;
   const timeout = 180000;
-  const patch = method === "PATCH";
   const header = { "Tus-Resumable": "1.0.0", "x-signature": job.token, ...extra };
-  // Use the TUS method override for WeChat runtimes without native PATCH.
-  if (patch) header["X-HTTP-Method-Override"] = "PATCH";
+  // CloudBase only routes POST to session creation. Each chunk requires PATCH.
   const work = new Promise((resolve, reject) => {
     task = wx.request({
-      url: job.url || ORIGIN + ROOT + "/sign", method: patch ? "POST" : method,
+      url: job.url || ORIGIN + ROOT + "/sign", method,
       header, ...(data ? { data } : {}), timeout, enableHttp2: true, dataType: "text", responseType: "text",
       success: resolve, fail: () => reject(issue("视频上传中断，请继续上传", "TRANSIENT"))
     });
