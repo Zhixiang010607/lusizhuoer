@@ -1,0 +1,46 @@
+{
+  "sourceCommit": "3c729cc9a157bb0bdd7949a4a8996a6e1312b016",
+  "databaseMigration": false,
+  "cloud": [
+    {
+      "name": "staffAccount",
+      "version": "v118",
+      "status": "Active",
+      "configurationUnchanged": true,
+      "healthOK": true,
+      "zipSha256": "9fb9632e75a47d06cd1a8bc4d0d8d19b5adb3dc6bc545f622fd03281bb447d1c",
+      "downloadedMatchingFiles": 9508,
+      "dependencyInstallSetting": "FALSE",
+      "dependencyMode": "bundled",
+      "dependencyFilesByteIdentical": 9493,
+      "timersUnchanged": true,
+      "identicalDependencyVersions": 276
+    }
+  ],
+  "tests": {
+    "isolatedPendingTotals": [
+      5,
+      6,
+      5
+    ],
+    "passed": 1374,
+    "failed": 0,
+    "skipped": 0,
+    "hqTests": 9,
+    "isolatedDatabase": true,
+    "auditFailureRollsBackAccount": true,
+    "simulatedSamePhoneRequests": 24,
+    "acceptedSamePhoneRequests": 1,
+    "repeatedTaps": 25,
+    "submissionsAfterRepeatedTaps": 1,
+    "wechatSimulatorWithSyntheticData": true,
+    "layoutViewports": 11,
+    "physicalDeviceTested": false
+  },
+  "developmentUpload": {
+    "version": "0.3.108",
+    "receipt": "miniprogram-app/releases/0.3.108-verification.json",
+    "verified": true
+  },
+  "subscriptionTemplateStatus": "Unconfirmed. No WeChat notifications enabled. Existing review SMS and verification workflows unchanged."
+}

@@ -1,0 +1,52 @@
+{
+  "version": "0.3.108",
+  "previousVersion": "0.3.107",
+  "sourceCommit": "3c729cc9a157bb0bdd7949a4a8996a6e1312b016",
+  "trackedClientFiles": 311,
+  "stagedFiles": 337,
+  "runtimeFilesChanged": [
+    "miniprogram/app.json",
+    "miniprogram/pages/hq-directory/create.js",
+    "miniprogram/pages/hq-directory/create.json",
+    "miniprogram/pages/hq-directory/create.wxml",
+    "miniprogram/pages/hq-directory/create.wxss",
+    "miniprogram/pages/hq-directory/index.js",
+    "miniprogram/pages/hq-directory/index.wxml"
+  ],
+  "staffAccountTarget": "v118",
+  "databaseMigration": false,
+  "bleServiceByteIdentical": true,
+  "verificationByteIdentical": true,
+  "officialFinalSuccess": true,
+  "officialReceipt": "WeChat DevTools CLI",
+  "cliSuccessLineReceived": true,
+  "exitCode": 0,
+  "completedAtSydney": "2026-12-19T16:42:10.122000+11:00",
+  "mainPackageBytes": 1804821,
+  "totalPackageBytes": 3911313,
+  "hqDirectoryBytes": 40198,
+  "developmentOnly": true,
+  "submittedForReview": false,
+  "published": false,
+  "wechatReviewNotificationsEnabled": false,
+  "tests": {
+    "isolatedPendingTotals": [
+      5,
+      6,
+      5
+    ],
+    "passed": 1374,
+    "failed": 0,
+    "skipped": 0,
+    "hqTests": 9,
+    "isolatedDatabase": true,
+    "auditFailureRollsBackAccount": true,
+    "simulatedSamePhoneRequests": 24,
+    "acceptedSamePhoneRequests": 1,
+    "repeatedTaps": 25,
+    "submissionsAfterRepeatedTaps": 1,
+    "wechatSimulatorWithSyntheticData": true,
+    "layoutViewports": 11,
+    "physicalDeviceTested": false
+  }
+}
