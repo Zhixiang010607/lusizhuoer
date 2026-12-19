@@ -1,0 +1,67 @@
+{
+  "sourceCommit": "c27a0c9d3d86bfd29e2b1af1add721400bc859e9",
+  "database": {
+    "migration": 120,
+    "backupVerified": true,
+    "snapshotCountMismatches": 0,
+    "executed": true,
+    "independentReadbackPassed": true,
+    "functionBodiesMatch": true,
+    "historicalOrderUsageAndSignalCountsUnchanged": true,
+    "legacyScanFunctionsUnchanged": true,
+    "triggerRouting": "Only dx: orders use the additional deferred receipt check."
+  },
+  "cloud": [
+    {
+      "name": "faceRecognition",
+      "version": "v164",
+      "status": "Active",
+      "healthOK": true,
+      "zipSha256": "ab7d99bf422ddcd45fd52420cd78e74dd6d412b4423bb066ab51e340319ca8b5",
+      "downloadedMatchingFiles": 13276,
+      "dependencyInstallSetting": "FALSE",
+      "dependencyMode": "bundled",
+      "dependencyFilesByteIdentical": 13263,
+      "timersUnchanged": true,
+      "identicalDependencyVersions": 283,
+      "imageProbeUnchanged": true,
+      "runtimeConfigurationUnchanged": true,
+      "dependencyInstallSettingBefore": "TRUE"
+    },
+    {
+      "name": "distributorPortal",
+      "version": "v5",
+      "status": "Active",
+      "configurationUnchanged": true,
+      "healthOK": true,
+      "zipSha256": "83f2344d156585a2c530ce2fd311487b9ca1d30195b0d598bdee46efbfa0027c",
+      "downloadedMatchingFiles": 5,
+      "identicalDependencyVersions": 266,
+      "dependencyFilesByteIdentical": 9375,
+      "timersUnchanged": true
+    }
+  ],
+  "tests": {
+    "passed": 1365,
+    "failed": 0,
+    "skipped": 0,
+    "newDirectExperienceTests": 21,
+    "isolatedDatabaseRounds": 6,
+    "duplicateRequestsPerRound": 32,
+    "ordersPerDuplicateBatch": 1,
+    "mixedDeviceAndDirectRequestsPerRound": 40,
+    "deviceAndDirectReservationsPerRound": 32,
+    "normalReservationsWithDirectSubmissionsAndPendingRefundPerRound": 48,
+    "noReviewOrSms": true,
+    "historicalCoreDigestsPreserved": true,
+    "wechatSimulatorWithSyntheticData": true,
+    "layoutViewports": 10,
+    "physicalDeviceTested": false,
+    "liveBusinessTransactionsTested": false
+  },
+  "developmentUpload": {
+    "version": "0.3.107",
+    "receipt": "miniprogram-app/releases/0.3.107-verification.json",
+    "verified": true
+  }
+}
