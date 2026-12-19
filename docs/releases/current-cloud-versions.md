@@ -2,9 +2,9 @@
 
 本文件与current-cloud-versions.json是当前跨函数部署基线；各旧ZIP内README的日期矩阵是该包发布时的历史快照，不为更新矩阵而重新上传未变更函数。
 
-交付目标：staffAccount v117；distributorPortal v4；faceRecognition v163；verificationPhoto v15（共享实现v14）；customerRating v11；teacherCreate v11。
+交付目标：staffAccount v117；distributorPortal v5；faceRecognition v164；verificationPhoto v15（共享实现v14）；customerRating v11；teacherCreate v11。
 
-完整备份后执行并独立验收 SQL 120，依次部署 faceRecognition v163 与 distributorPortal v4，核验运行版本、配置和回下载源码后上传小程序 0.3.107。不开机体验独立提交并保留老师额度流水。其余云函数不变。
+完整备份后执行并独立验收 SQL 120，依次部署 faceRecognition v164 与 distributorPortal v5，核验运行版本、配置和回下载源码后上传小程序 0.3.107。两种体验核销均无需审核。不开机体验独立提交并保留老师额度流水。云端安装后须核对锁文件对应的实际依赖版本。其余云函数不变。
 
 历史 v162 只修正客户建档的失败清理和提交后结果回读，先部署v162、核对health／配置／下载字节，再上传0.3.106。无新SQL，不改变原核销链路；SQL118／119历史转店授权保持，禁止为本轮修复重跑旧迁移。
 

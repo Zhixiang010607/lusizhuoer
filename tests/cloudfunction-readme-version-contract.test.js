@@ -81,11 +81,26 @@ console.log("cloud function README version contract: PASS");
 
 const distributorSource = read("cloudfunctions/distributorPortal/index.js");
 const distributorVersion = /const FUNCTION_VERSION\s*=\s*"(v\d+)"/.exec(distributorSource)?.[1];
-assert.equal(distributorVersion, "v4");
-assert.equal(faceVersions[2], "v163");
+assert.equal(distributorVersion, "v5");
+assert.equal(faceVersions[2], "v164");
 const distributorPackage = JSON.parse(read("cloudfunctions/distributorPortal/package.json"));
 assert.equal(`v${distributorPackage.version.split('.')[0]}`, distributorVersion);
 assert.equal(JSON.parse(read("cloudfunctions/distributorPortal/package-lock.json")).version, distributorPackage.version);
 assert.match(read("cloudfunctions/distributorPortal/README.md"), new RegExp(`当前版本：\\x60${distributorVersion}\\x60`));
 assert.match(read("cloudfunctions/distributorPortal/README.md"), new RegExp(`distributorPortal-${distributorVersion}\\.zip`));
 assert.equal(JSON.parse(read("docs/releases/current-cloud-versions.json")).distributorPortal, distributorVersion);
+
+for (const service of ['faceRecognition','distributorPortal']) {
+  const pkg=JSON.parse(read('cloudfunctions/'+service+'/package.json'));
+  const lock=JSON.parse(read('cloudfunctions/'+service+'/package-lock.json'));
+  assert.equal(lock.version,pkg.version);
+  assert.equal(lock.packages[''].version,pkg.version);
+  assert.deepEqual(lock.packages[''].dependencies,pkg.dependencies);
+  for(const [name,version] of Object.entries(pkg.dependencies)){
+    assert.equal(lock.packages['node_modules/'+name].version,version);
+  }
+  for(const [pattern,version] of Object.entries(pkg.overrides)){
+    const entry=pattern.startsWith('ws@^8')?'@cloudbase/node-sdk/node_modules/ws':pattern.split('@')[0];
+    assert.equal(lock.packages['node_modules/'+entry].version,version);
+  }
+}

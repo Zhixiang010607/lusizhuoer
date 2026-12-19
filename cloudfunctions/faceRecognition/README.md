@@ -1,8 +1,10 @@
-# faceRecognition v163 体验核销方式
+# faceRecognition v164 体验核销方式
 
-当前版本：`v163`，交付包 `faceRecognition-v163.zip`。老师可选不开机体验。两个独立操作 createDirectExperience、resolveDirectExperience 仅限老师本人。采用 SQL 120 事务和专属请求号，扣老师额度并留存工单与流水。机器编号读取按授权后工单标记返回 DIRECT。
+当前版本：`v164`，交付包 `faceRecognition-v164.zip`。老师可选不开机体验。两个独立操作 createDirectExperience、resolveDirectExperience 仅限老师本人。采用 SQL 120 事务和专属请求号，扣老师额度并留存工单与流水。机器编号读取按授权后工单标记返回 DIRECT。
 
-备份并执行 SQL 120，经独立验证后依次部署 faceRecognition v163 和 distributorPortal v4，核验 health 和下载字节，再上传小程序 0.3.107。其余函数见 docs/releases/current-cloud-versions.md。
+备份并执行 SQL 120，经独立验证后依次部署 faceRecognition v164 和 distributorPortal v5，核验 health 和下载字节，再上传小程序 0.3.107。其余函数见 docs/releases/current-cloud-versions.md。
+
+锁文件与依赖版本约束沿用本次变更前已验收的运行包。验证下载源码时，同时检查依赖目录和原有定时器。两种体验核销均直接完成，不进入审核。
 
 ## 历史版本
 

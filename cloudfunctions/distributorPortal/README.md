@@ -1,8 +1,10 @@
-# distributorPortal v4 体验核销方式
+# distributorPortal v5 体验核销方式
 
-当前版本：`v4`，交付包 `distributorPortal-v4.zip`。仅在已授权名下门店的体验工单中读取不开机标记，品牌商没有办理权限。
+当前版本：`v5`，交付包 `distributorPortal-v5.zip`。仅在已授权名下门店的体验工单中读取不开机标记，品牌商没有办理权限。
 
-备份并执行 SQL 120，经独立验证后依次部署 faceRecognition v163 和 distributorPortal v4，核验 health 和下载字节，再上传小程序 0.3.107。其余函数见 docs/releases/current-cloud-versions.md。
+备份并执行 SQL 120，经独立验证后依次部署 faceRecognition v164 和 distributorPortal v5，核验 health 和下载字节，再上传小程序 0.3.107。其余函数见 docs/releases/current-cloud-versions.md。
+
+锁文件与依赖版本约束沿用本次变更前已验收的运行包。验证下载源码时，同时检查依赖目录和原有定时器。两种体验核销均直接完成，不进入审核。
 
 ## 历史版本
 

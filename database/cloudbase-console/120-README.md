@@ -5,4 +5,4 @@
 1. 用 `scripts/cloudbase-pg-readonly.js` 执行 [只读预览](120-preview.sql)，确认目标环境、三个原函数指纹、无前缀冲突及未安装。避开进行中的扫码业务。
 2. 仅通过 `scripts/cloudbase-pg-change.js` 的全库备份与校验门禁执行 [SQL 120](120-01-direct-experience.sql) 一次。备份、序列或行数校验失败立即停止。保留快照和私有回执。DDL 在同一事务中安装两个互斥的延迟校验触发器，沿用原扫码校验函数及预留、落单函数。
 3. 另用只读工具执行 [安装验收](120-readonly-verify.sql)。核对环境、全部布尔项为真，以及工单、额度流水和设备信号计数。不得用真实业务请求试扣。
-4. 依次部署并回读核验 faceRecognition v163、distributorPortal v4，再上传小程序。异常时先停用新入口，保留已扣流水和请求记录。存在新工单时不得直接撤销新约束或删除表。
+4. 依次部署并回读核验 faceRecognition v164、distributorPortal v5，再上传小程序。异常时先停用新入口，保留已扣流水和请求记录。存在新工单时不得直接撤销新约束或删除表。
