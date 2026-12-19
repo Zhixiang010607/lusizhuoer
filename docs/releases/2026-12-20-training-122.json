@@ -1,0 +1,108 @@
+{
+  "dateLocalSydney": "2026-12-20",
+  "sql": {
+    "migration": 122,
+    "preview": true,
+    "verifiedPublicTablesAndSequences": true,
+    "tableCount": 59,
+    "rowCountMismatches": 0,
+    "applied": true,
+    "readOnlyChecksPassed": 5,
+    "publicRoutinesUnchanged": 150,
+    "columnsAndUnrelatedConstraintsUnchanged": true
+  },
+  "deployedFunction": {
+    "name": "staffAccount",
+    "version": "v121",
+    "status": "Active",
+    "configurationUnchanged": true,
+    "healthOK": true,
+    "zipSha256": "f450ed2c44625419e47859d2faddba1dd06a0b8de8f0fd476929882da488a1f1",
+    "downloadedMatchingFiles": 9512
+  },
+  "unchangedVerification": {
+    "faceRecognition": "v166",
+    "verificationPhoto": "v15"
+  },
+  "picker": {
+    "safe": true,
+    "verified": true,
+    "publicFiles": {
+      "training-picker/index.html": "df55cb3b729a545e6f3ec5435bf551515a893ccc05dd0371821f7d17bccb801b",
+      "training-picker/picker.js": "32a5a24d7253bbaf0f2035f52a13f2b50ab48798cd34b99ccaef414dd467e9fe"
+    },
+    "existingHomeAndAuthBytesUnchanged": true,
+    "archiveSha256": "3eb5fe2c324c33e098a221b40bde2e07320723673b756c44758d03fe5ff52f37",
+    "wechatBusinessDomainVerified": false,
+    "pending": "Verify custom business domain in WeChat and repeat in-app test"
+  },
+  "developmentUpload": {
+    "version": "0.3.112",
+    "officialConfirmation": true,
+    "mainPackageBytes": 1806140,
+    "trainingPackageBytes": 58893,
+    "totalPackageBytes": 4236778,
+    "source": "bd39129854c030c21706513966718a079290ac63",
+    "stagedFiles": 344,
+    "realDeviceTested": false,
+    "experiencePromoted": false,
+    "reviewSubmitted": false,
+    "publicRelease": false
+  },
+  "tests": {
+    "passed": 1421,
+    "trainingPassed": 146,
+    "liveStorageMacOnly": [
+      {
+        "id": "direct",
+        "size": 2621440,
+        "ms": 2869,
+        "signMs": 1212,
+        "verified": true
+      },
+      {
+        "id": "picker",
+        "size": 2621440,
+        "ms": 5147,
+        "signMs": 540,
+        "verified": true,
+        "cors": true,
+        "pageSuccess": true
+      },
+      {
+        "id": "video",
+        "size": 5242880,
+        "ms": 9856,
+        "signMs": 1200,
+        "requests": [
+          {
+            "method": "POST",
+            "status": 201,
+            "size": 0,
+            "ms": 2388,
+            "offset": null
+          },
+          {
+            "method": "PATCH",
+            "status": 204,
+            "size": 4194304,
+            "ms": 2448,
+            "offset": "4194304"
+          },
+          {
+            "method": "PATCH",
+            "status": 204,
+            "size": 1048576,
+            "ms": 4687,
+            "offset": "5242880"
+          }
+        ],
+        "verified": true
+      }
+    ],
+    "syntheticObjectsRemoved": 3,
+    "noPublishedMaterials": true,
+    "firstPostOverrideFailed": true,
+    "shortLivedSignedRangeReads": true
+  }
+}
