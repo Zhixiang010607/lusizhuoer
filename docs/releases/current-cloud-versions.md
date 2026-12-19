@@ -4,7 +4,7 @@
 
 交付目标为 staffAccount v119、distributorPortal v6、faceRecognition v165、verificationPhoto v15（共享实现 v14）、customerRating v11、teacherCreate v11。
 
-按 SQL 121 预检、完整备份、迁移、独立验收的顺序执行。使用包含原线上 Linux 依赖的独立包，关闭云端依赖安装。依次部署 staffAccount、distributorPortal、faceRecognition，核对 health、配置和文件字节。核对新单短信发送测试、运行探针及待发队列后，单独移除 staffAccount 的 send-hq-review-sms，保留月度额度以及照片清理任务。上传微信开发版 0.3.109，不提审。
+按 SQL 121 预检、完整备份、迁移、独立验收的顺序执行。使用包含原线上 Linux 依赖的独立包，关闭云端依赖安装。依次部署 staffAccount、distributorPortal、faceRecognition，核对 health、配置和文件字节。用户最终决定暂停全部审核短信，取代包内过渡步骤。已单独移除 staffAccount 的 send-hq-review-sms，并在新备份后执行 SQL 097-02。两个短信就绪标志应为 false，不得自动恢复。保留登录验证码、待审红点、月度额度以及两项照片清理任务。上传微信开发版 0.3.110，不提审。
 
 ## 历史部署记录
 

@@ -10,7 +10,7 @@ function fixture(category,n=1,mode="OK"){
     warn(){},sqlText:x=>"'"+x+"'",
     async executeSql(sql){
       queries.push(sql);
-      if(sql.includes("delivery_state"))return [{enabled:true,installed:true,sdk_app_id:"1401179904"}];
+      if(sql.includes("delivery_state"))return [{enabled:mode!=="paused",installed:true,sdk_app_id:"1401179904"}];
       if(sql.includes("claim_review_event_v121")){
         assert(sql.includes("('"+category+"',81,"));
         return [{result:n>0?{category,phone:"+8613800000001",id:String(n--)}:null}];
@@ -45,5 +45,17 @@ test("SMS timeout is recorded once, revoked recipient is skipped, no order excep
     await sender.afterCommit("recharge",record);
     assert.equal(sends.length,mode==="timeout"?1:0);
     if(sends.length)assert.match(results[0],/'UNKNOWN'/);
+  }
+});
+
+test("global pause keeps all four categories out of the sender, including new applications",async()=>{
+  for (const category of Object.keys(TEMPLATES)) {
+    const {sender,sends,queries,results}=fixture(category,1,"paused");
+    assert.equal(await sender.ready(),false);
+    await sender.afterCommit(category,record);
+    assert.equal(sends.length,0);
+    assert.equal(results.length,0);
+    assert.equal(queries.length,2);
+    assert(queries.every(x=>x.includes("delivery_state")));
   }
 });

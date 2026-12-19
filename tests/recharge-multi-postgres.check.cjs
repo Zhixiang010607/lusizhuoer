@@ -89,6 +89,17 @@ async function run(){
     assert.equal(await one('SELECT count(*)::int FROM hq_review_sms_outbox'),3);
     await decide(legacy.rechargeId);
     assert.equal((await balance())[0].remaining_count,20);
+    // Pause without dropping a preference, blocking a new order or backfilling an alert.
+    const sentBefore=sends.length;
+    await q(file('097-02','database/cloudbase-console'));
+    await q('UPDATE customers SET created_store_id=1 WHERE id=1');
+    const paused=await submit({...payload,clientRequestId:'paused_order'});
+    assert.equal(paused.recordStatus,'PENDING');
+    assert.equal(await one('SELECT count(*)::int FROM hq_review_sms_outbox'),3);
+    assert.equal(await one('SELECT count(*)::int FROM hq_review_sms_preferences WHERE enabled'),1);
+    assert.equal(sends.length,sentBefore);
+    await decide(paused.rechargeId);
+    assert.deepEqual(await balance(),[{product_id:1,remaining_count:30},{product_id:2,remaining_count:10}]);
     console.log('PASS concurrent submit/review ×12, one SMS, shared gifts, atomic rejection/rollback, scope, transfer, legacy single');
   }finally{
     await db.end();await admin.query('DROP DATABASE '+database);await admin.end();

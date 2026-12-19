@@ -323,6 +323,18 @@ def validate_project(project: pathlib.Path) -> pathlib.Path:
     return resolved
 
 
+def check_runtime(project: pathlib.Path) -> None:
+    """A git archive omits DevTools' generated npm tree, even on a successful upload."""
+    config = json.loads((project / "project.config.json").read_text(encoding="utf-8"))
+    root = (project / config.get("miniprogramRoot", ".")).resolve()
+    if not root.is_relative_to(project) or not (root / "app.json").is_file():
+        raise ValueError("Missing mini-program app.json in the staged project")
+    for name in ("@cloudbase/js-sdk", "@cloudbase/adapter-wx_mp"):
+        entry = root / "miniprogram_npm" / name / "index.js"
+        if not entry.resolve().is_relative_to(root) or not entry.is_file() or not entry.stat().st_size:
+            raise ValueError(f"Missing built dependency {name}. Build npm in WeChat DevTools before upload.")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", default=DEFAULT_HOST)
@@ -331,6 +343,8 @@ def main() -> int:
 
     subparsers.add_parser("check", help="Probe routes without changing the IDE")
     subparsers.add_parser("proxy-server", help=argparse.SUPPRESS)
+    verify = subparsers.add_parser("verify", help="Check generated npm dependencies without opening the IDE")
+    verify.add_argument("--project", type=pathlib.Path, default=DEFAULT_PROJECT)
 
     open_parser = subparsers.add_parser("open", help="Restart the IDE with fast COS routing")
     open_parser.add_argument("--project", type=pathlib.Path, default=DEFAULT_PROJECT)
@@ -348,6 +362,11 @@ def main() -> int:
         return serve_proxy(args.host, args.ip)
 
     try:
+        if args.command in ("preview", "upload", "verify"):
+            check_runtime(validate_project(args.project))
+            if args.command == "verify":
+                print("Mini-program runtime dependencies present")
+                return 0
         selected, results = choose_route(args.host, args.ip)
         print_results(args.host, selected, results)
         if args.command == "check":
