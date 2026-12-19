@@ -1,10 +1,16 @@
-# staffAccount v117 资料并发提示
+# staffAccount v118 新增总部账号
 
-当前版本：`v117`，交付包 `staffAccount-v117.zip`。health 示例 `{"version": "v117"}`。沿用现有表结构与 SQL 117，无需执行 SQL。部署本函数和 faceRecognition v159，核验 health、原配置及回下载源码，再上传小程序 0.3.102。其余函数见 docs/releases/current-cloud-versions.json。
+当前版本：`v118`，交付包 `staffAccount-v118.zip`。health 示例 `{"version": "v118"}`。
 
-门店、老师、子账号和品牌商资料读取的在途操作信息增加 actorName，姓名来自已通过权限检查的操作记录与员工账号。没有在途操作时不返回虚构操作者。资料写入、唯一身份、手机号更换、封存及密码规则保持原实现。小程序不因缺少凭证而自动解锁并重发请求。
+Web 与小程序新增总部账号共用 provisionStaff。只允许活跃总部创建。查重覆盖现有业务身份、待处理换号、认证手机号及登录名。同号拒绝，禁止复用、改名或激活。新身份与创建审计在同一条 SQL 中写入，回读成功后返回。现有账号遇到不确定结果只读查询，不重放创建。无需数据库迁移。先核验本函数，再上传小程序开发版。其余版本见 docs/releases/current-cloud-versions.md。
 
 ## 历史版本
+
+# staffAccount v117 资料并发提示
+
+历史版本：`v117`，交付包 `staffAccount-v117.zip`。health 示例 `{"version": "v117"}`。沿用现有表结构与 SQL 117，无需执行 SQL。部署本函数和 faceRecognition v159，核验 health、原配置及回下载源码，再上传小程序 0.3.102。其余函数见 docs/releases/current-cloud-versions.json。
+
+门店、老师、子账号和品牌商资料读取的在途操作信息增加 actorName，姓名来自已通过权限检查的操作记录与员工账号。没有在途操作时不返回虚构操作者。资料写入、唯一身份、手机号更换、封存及密码规则保持原实现。小程序不因缺少凭证而自动解锁并重发请求。
 
 # staffAccount v116 账号资料与密码
 
@@ -237,10 +243,13 @@ Saga，不保留旧发布兼容入口，也不读取或写入 `teacher_face_oper
 
 ## 部署与验收
 
-上传包文件名必须为 `staffAccount-v111.zip`。ZIP 根目录直接包含：
+本版本上传包文件名必须为 `staffAccount-v118.zip`。ZIP 根目录直接包含：
 
 ```text
 index.js
+distributor-accounts.js
+teacher-profile.js
+store-subaccount-profile.js
 store-profile.js
 store-subaccounts.js
 teacher-team.js
@@ -253,7 +262,7 @@ package.json
 README.md
 ```
 
-不得在 ZIP 中再套 `staffAccount/` 目录。平台按根目录 `package.json` 安装依赖；交付前必须回读 ZIP 根目录的 `README.md`，确认其显示当前版本 `v111`，并确认 ZIP 内 `index.js` 的运行时版本同样为 `v111`。
+不得在 ZIP 中再套 `staffAccount/` 目录。本包包含已核验的线上依赖目录 `node_modules/`，按独立目录上传并关闭云端重新安装依赖；交付前必须回读 ZIP 根目录的 `README.md`，确认其显示当前版本 `v118`，并确认 ZIP 内 `index.js` 的运行时版本同样为 `v118`。
 
 历史首次升级切换顺序（2026-11-28 v108诊断包不重跑以下SQL、不重发其他函数或客户端）：
 
@@ -269,7 +278,7 @@ README.md
 ```json
 {
   "ok": true,
-  "version": "v112",
+  "version": "v118",
   "managerNodeInstalled": true,
   "teacherExperienceResetTimerTriggerName": "reset-teacher-experience-quotas-monthly",
   "teacherCreationService": "teacherCreate"

@@ -10,7 +10,7 @@ const crypto = require("node:crypto");
 const ROLES = new Set(["hq", "store", "teacher", "distributor"]);
 // Change this whenever the function contract changes. It is intentionally
 // non-sensitive and lets the CloudBase console confirm the deployed source.
-const FUNCTION_VERSION = "v117";
+const FUNCTION_VERSION = "v118";
 // Keep every synchronous dashboard response well below CloudBase's 6 MB
 // response-body limit.  The overview returns summary metrics and these small
 // chart samples; the ranking endpoint returns one bounded page at a time.
@@ -2434,6 +2434,79 @@ async function createStaffDatabaseProfile({ uid, phone, staffName, role, storeId
   }
   profile.storeId = String(storeId);
   return profile;
+}
+
+// New HQ accounts must never inherit an old login, including an archived
+// employee, an unbound Auth user or a second operator's concurrent request.
+async function provisionHeadquarters(caller, staffName, phone, password) {
+  requireHq(caller);
+  const actor = numericId(caller.profile.staffId, "总部编号");
+  requiredText(staffName, "姓名", 64);
+  const taken = () => fail("该手机号已被占用，请更换手机号", "PHONE_ALREADY_PROVISIONED");
+  const number = sqlText(phone);
+  const reservations = `SELECT phone FROM public.staff_accounts
+    UNION ALL SELECT contact_phone FROM public.store_contacts WHERE contact_status='ACTIVE'
+    UNION ALL SELECT after_profile->>'contactPhone' FROM public.store_profile_changes WHERE state IN ('PREPARED','APPLYING')
+    UNION ALL SELECT after_profile->>'phone' FROM public.teacher_profile_changes WHERE state IN ('PREPARED','APPLYING')
+    UNION ALL SELECT after_profile->>'phone' FROM public.store_subaccount_profile_changes WHERE state IN ('PREPARED','APPLYING')
+    UNION ALL SELECT fields->>'phone' FROM public.store_subaccount_operations WHERE kind='CREATE' AND state IN ('PREPARED','APPLYING')
+    UNION ALL SELECT fields->>'phone' FROM public.distributor_operations WHERE kind IN ('CREATE','PROFILE') AND state IN ('PREPARED','APPLYING')`;
+  const available = `NOT EXISTS (SELECT 1 FROM (${reservations}) reserved WHERE phone IN (${number}, '+86' || ${number}))`;
+  const preflight = await executeSql(`SELECT ${available} AS available`);
+  if (preflight?.length !== 1) fail("暂时无法读取手机号状态", "AUTH_LOOKUP_FAILED");
+  if (!databaseBoolean(preflight[0].available)) taken();
+  const name = `staff_${phone}`;
+  const lookups = await Promise.all([describeAuthUsersByPhone(phone), describeAuthUsersByPhone(`+86${phone}`),
+    describeAuthUsersByName(name)]);
+  for (const result of lookups) {
+    const data = result?.Data;
+    if (!Array.isArray(data?.UserList) || Number(data.Total || data.TotalCount || 0) > data.UserList.length) {
+      fail("暂时无法完整读取认证账号", "AUTH_LOOKUP_FAILED");
+    }
+    if (data.UserList.some(user => normalizedMainlandPhone(user.Phone) === phone || user.Name === name)) taken();
+  }
+
+  let uid;
+  try {
+    const created = await manager().user.createUser({
+      name, password, type: "externalUser", userStatus: "ACTIVE", nickName: staffName,
+      phone, description: "业务员工登录账号"
+    });
+    uid = String(created?.Data?.Uid || "").trim();
+  } catch (error) {
+    if (isDuplicateAuthError(error)) taken();
+    fail("暂时无法确认认证账号创建结果，请勿重复提交", "AUTH_CREATE_INCOMPLETE");
+  }
+  if (!uid) fail("暂时无法确认认证账号创建结果，请勿重复提交", "AUTH_CREATE_INCOMPLETE");
+
+  // Only the new Auth UID can receive the role. Insert and audit atomically,
+  // and check the operator again under lock before granting access.
+  try {
+    await executeSql(`WITH actor AS (
+      SELECT id FROM public.staff_accounts WHERE id=${actor} AND auth_uid=${sqlText(caller.uid)}
+        AND role_code='hq' AND account_status='ACTIVE' FOR UPDATE
+    ), added AS (
+      INSERT INTO public.staff_accounts
+        (auth_uid, phone, staff_name, role_code, account_status, password_initialized_at, password_changed_at, password_change_required)
+      SELECT ${sqlText(uid)}, ${number}, ${sqlText(staffName)}, 'hq', 'ACTIVE', now(), now(), true
+      FROM actor WHERE ${available}
+      RETURNING id
+    )
+    INSERT INTO public.credential_events (target_staff_account_id, actor_staff_account_id, event_type)
+    SELECT added.id, actor.id, 'ACCOUNT_CREATED' FROM added CROSS JOIN actor`);
+  } catch (_) {
+    // The write may have committed even if the response was lost. Read only.
+  }
+  const proof = await executeSql(`SELECT a.id FROM public.staff_accounts a
+    JOIN public.credential_events e ON e.target_staff_account_id=a.id
+    WHERE a.auth_uid=${sqlText(uid)} AND a.phone=${number} AND a.staff_name=${sqlText(staffName)}
+      AND a.role_code='hq' AND a.account_status='ACTIVE' AND a.password_initialized_at IS NOT NULL
+      AND e.actor_staff_account_id=${actor} AND e.event_type='ACCOUNT_CREATED'`);
+  if (proof?.length !== 1 || !proof[0].id) {
+    fail("未确认总部账号和创建记录，请勿重复提交", "HQ_PROFILE_UNCONFIRMED");
+  }
+  return { ok: true, uid, phone, profile: { staffId: proof[0].id, role: "hq", staffName, storeId: "" },
+    authAccount: "created", passwordInitialized: true };
 }
 
 async function assertPhoneCanUseRole(phone, role) {
@@ -5950,8 +6023,10 @@ async function main(event = {}, context = {}) {
   if (action === "provisionStaff") {
     requireHq(caller);
     const staffName = String(event.staffName || "").trim();
-    const phone = validatePhone(event.phone);
     const role = String(event.role || "");
+    const rawPhone = String(event.phone || "").trim();
+    if (role === "hq" && !/^(?:\+86)?1[3-9]\d{9}$/.test(rawPhone)) fail("请输入有效的中国大陆手机号");
+    const phone = validatePhone(role === "hq" ? normalizedMainlandPhone(rawPhone) : rawPhone);
     const storeId = String(event.storeId || "").trim();
     const password = validatePassword(event.initialPassword);
     if (!staffName) fail("请填写员工姓名");
@@ -5965,6 +6040,7 @@ async function main(event = {}, context = {}) {
     }
     if (role === "store" && !/^\d+$/.test(storeId)) fail("门店员工必须绑定已创建门店的数字编号");
 
+    if (role === "hq") return provisionHeadquarters(caller, staffName, phone, password);
     await assertPhoneCanUseRole(phone, role);
 
     let authUser = await findAuthUserByExactPhone(phone);

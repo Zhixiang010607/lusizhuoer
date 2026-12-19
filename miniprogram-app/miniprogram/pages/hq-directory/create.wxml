@@ -1,0 +1,22 @@
+<view class="page">
+  <view class="page-heading"><text>新增总部账号</text><text>总部专属</text></view>
+  <view class="panel">
+    <view class="section-heading"><view><text>账号资料</text><text>账号拥有全局查询、管理和审核权限</text></view></view>
+    <view class="hq-fields">
+      <label class="field {{validationField === 'name' ? 'invalid' : ''}}"><text>姓名</text><input id="hq-name" maxlength="40" data-field="name" value="{{form.name}}" bindinput="input" placeholder="请输入姓名" disabled="{{submitting || locked}}" /><text wx:if="{{validationField === 'name'}}" class="validation-error">{{message}}</text></label>
+      <label class="field {{validationField === 'phone' ? 'invalid' : ''}}"><text>登录手机号</text><input id="hq-phone" type="text" maxlength="14" data-field="phone" value="{{form.phone}}" bindinput="input" placeholder="请输入中国大陆手机号" disabled="{{submitting || locked}}" /><text wx:if="{{validationField === 'phone'}}" class="validation-error">{{message}}</text></label>
+      <view class="field {{validationField === 'password' ? 'invalid' : ''}}">
+        <text>初始登录密码</text>
+        <view class="password-control">
+          <input id="hq-password" class="password-input" password="{{!passwordVisible}}" maxlength="32" data-field="password" value="{{form.password}}" bindinput="input" placeholder="请输入初始密码" disabled="{{submitting || locked}}" />
+          <button class="password-visibility" bindtap="togglePassword" aria-label="{{passwordVisible ? '隐藏密码' : '显示密码'}}" disabled="{{submitting || locked}}">{{passwordVisible ? '隐藏' : '显示'}}</button>
+        </view>
+        <text wx:if="{{validationField === 'password'}}" class="validation-error">{{message}}</text>
+      </view>
+    </view>
+    <text class="field-help">每个手机号只能绑定一个账号。密码为 8–32 位，以字母或数字开头。大写字母、小写字母、数字、特殊字符中至少包含三类。</text>
+  </view>
+  <view wx:if="{{message && !validationField}}" class="message {{error ? 'error' : 'success'}}">{{message}}</view>
+  <view class="actions"><button class="ghost" bindtap="back" disabled="{{submitting}}">返回总部管理</button><button class="primary" bindtap="submit" loading="{{submitting}}" disabled="{{submitting || locked}}">创建总部账号</button></view>
+  <view class="safe-bottom"></view>
+</view>

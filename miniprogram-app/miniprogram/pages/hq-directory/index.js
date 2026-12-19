@@ -193,7 +193,21 @@ Page({
     this.setData({ [`${kind}Page`]: page, message: "", error: false }, () => this.syncDirectoryPages());
   },
   openCreate() {
-    if (this.data.type === "hq") return;
+    if (this.data.type === "hq") {
+      const owner = requireSession(["hq"])?.uid;
+      if (!owner) return;
+      wx.navigateTo({
+        url: "/pages/hq-directory/create",
+        events: {
+          hqCreated: ({ phone }) => {
+            if (!this._unloaded && requireSession(["hq"])?.uid === owner) {
+              this.setData({ searchName: "", searchPhone: phone, searched: true, searchRows: [], searchPageRows: [] });
+            }
+          }
+        }
+      });
+      return;
+    }
     wx.navigateTo({ url: this.data.type === "store" ? "/pages/store-create/index" : "/pages/teacher-create/index" });
   },
   openDetail(event) {

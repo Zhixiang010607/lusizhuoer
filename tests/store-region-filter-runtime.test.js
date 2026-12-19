@@ -25,6 +25,6 @@ test('three pages keep create and complete lists on all stores, with explicit ze
  const p=fixture();Object.assign(p.data,{loading:false,rows});p.refreshRegion();assert.equal(p.data.storePage,'all');region(p);p.data.regionProvince='无匹配省份';p.runRegionSearch();assert.equal(p.data.regionTotal,0);assert.equal(p.data.activeRows.length,0);assert.equal(p.data.archivedRows.length,0);
  const view=fs.readFileSync(require('node:path').join(__dirname,'../miniprogram-app/miniprogram/pages/hq-directory/index.wxml'),'utf8');
  assert.match(view,/storePage === 'all'[\s\S]*all-stores-panel[\s\S]*bindtap="openCreate">新增门店/);
- assert.equal((view.match(/bindtap="openCreate"/g)||[]).length,2);assert.match(view,/wx:if="\{\{type === 'teacher'\}\}"[^>]*bindtap="openCreate"/);assert.match(view,/>名称查询<\/button>/);assert.match(view,/>地区查询<\/button>/);assert.match(view,/>全部门店<\/button>/);
+ assert.equal((view.match(/bindtap="openCreate"/g)||[]).length,3);assert.match(view,/wx:if="\{\{type === 'hq'\}\}"[^>]*bindtap="openCreate">新增总部账号/);assert.match(view,/wx:if="\{\{type === 'teacher'\}\}"[^>]*bindtap="openCreate"/);assert.match(view,/>名称查询<\/button>/);assert.match(view,/>地区查询<\/button>/);assert.match(view,/>全部门店<\/button>/);
  assert.match(view,/活跃\{\{noun\}\}/);assert.match(view,/封存\{\{noun\}\}/);
 });

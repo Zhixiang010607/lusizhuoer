@@ -22,7 +22,7 @@
       <label><text>{{type === 'store' ? '按门店名称查询' : '按姓名查询'}}</text><input value="{{searchName}}" bindinput="inputSearchName" bindconfirm="runSearch" confirm-type="search" placeholder="{{type === 'store' ? '输入门店名称' : (type === 'hq' ? '输入总部人员姓名' : '输入老师姓名')}}" /></label>
       <label><text>{{type === 'store' ? '按联系人电话查询' : '按联系电话查询'}}</text><input type="number" value="{{searchPhone}}" bindinput="inputSearchPhone" bindconfirm="runSearch" confirm-type="search" placeholder="输入联系电话" /></label>
     </view>
-    <view class="search-actions {{type === 'hq' ? 'single' : ''}}"><button class="primary" bindtap="runSearch" disabled="{{loading}}">开始查询</button><button wx:if="{{type === 'teacher'}}" class="secondary" bindtap="openCreate">新增{{noun}}</button></view>
+    <view class="search-actions {{type === 'store' ? 'single' : ''}}"><button class="primary" bindtap="runSearch" disabled="{{loading}}">开始查询</button><button wx:if="{{type === 'teacher'}}" class="secondary" bindtap="openCreate">新增{{noun}}</button><button wx:if="{{type === 'hq'}}" class="secondary" bindtap="openCreate">新增总部账号</button></view>
   </view>
 
   <view wx:if="{{type === 'store' && storePage === 'all'}}" class="search-panel all-stores-panel"><view class="section-heading"><text>全部门店</text><button class="secondary region-all" bindtap="openCreate">新增门店</button></view></view>

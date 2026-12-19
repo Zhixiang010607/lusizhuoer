@@ -2,11 +2,13 @@
 
 本文件与current-cloud-versions.json是当前跨函数部署基线；各旧ZIP内README的日期矩阵是该包发布时的历史快照，不为更新矩阵而重新上传未变更函数。
 
-交付目标：staffAccount v117；distributorPortal v5；faceRecognition v164；verificationPhoto v15（共享实现v14）；customerRating v11；teacherCreate v11。
+交付目标：staffAccount v118；distributorPortal v5；faceRecognition v164；verificationPhoto v15（共享实现v14）；customerRating v11；teacherCreate v11。
 
-完整备份后执行并独立验收 SQL 120，依次部署 faceRecognition v164 与 distributorPortal v5，核验运行版本、配置和回下载源码后上传小程序 0.3.107。两种体验核销均无需审核。不开机体验独立提交并保留老师额度流水。云端安装后须核对锁文件对应的实际依赖版本。其余云函数不变。
+本轮仅部署 staffAccount v118，使用原线上 Linux 依赖与独立上传目录，关闭云端重新安装依赖（`--remote-npm-install=false`）。核验 health、定时器、配置和下载代码后上传小程序开发版 0.3.108。新增总部账号沿用现有数据结构，无需执行迁移。保持其他函数和核销链路。
 
-本次 faceRecognition v164 交付包已包含从升级前生产版本回读并逐文件核验的 Linux 依赖。微信开发者工具以独立函数目录上传，关闭云端重新安装依赖（`--remote-npm-install=false`）。云端自动安装曾重新选择部分间接依赖，单独重传源码会丢失此次依赖一致性保证。运行环境、权限、定时器及照片处理探针保持。distributorPortal v5 仍在云端安装依赖，已按原版逐文件比对。任一函数重新部署都需重新验收。
+此前完整备份后执行并独立验收 SQL 120，依次部署 faceRecognition v164 与 distributorPortal v5，核验运行版本、配置和回下载源码后上传小程序 0.3.107。两种体验核销均无需审核。不开机体验独立提交并保留老师额度流水。云端安装后须核对锁文件对应的实际依赖版本。其余云函数不变。
+
+上轮 faceRecognition v164 交付包已包含从升级前生产版本回读并逐文件核验的 Linux 依赖。微信开发者工具以独立函数目录上传，关闭云端重新安装依赖（`--remote-npm-install=false`）。云端自动安装曾重新选择部分间接依赖，单独重传源码会丢失此次依赖一致性保证。运行环境、权限、定时器及照片处理探针保持。distributorPortal v5 仍在云端安装依赖，已按原版逐文件比对。任一函数重新部署都需重新验收。
 
 历史 v162 只修正客户建档的失败清理和提交后结果回读，先部署v162、核对health／配置／下载字节，再上传0.3.106。无新SQL，不改变原核销链路；SQL118／119历史转店授权保持，禁止为本轮修复重跑旧迁移。
 
