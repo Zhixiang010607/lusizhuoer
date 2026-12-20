@@ -1,6 +1,16 @@
+# staffAccount v124 老师本人修改资料
+
+当前版本：`v124`，交付包 `staffAccount-v124.zip`。health 示例 `{"version": "v124"}`。
+
+先备份并验收 [SQL 124](../../database/cloudbase-console/124-README.md)。仅部署此函数，使用包内完整 Linux 依赖，关闭远程安装。保留现有 IM、短信和定时器配置。核对 health、配置及回下载文件后再上传小程序。
+
+getOwnTeacherProfile、saveOwnTeacherProfile、recoverOwnTeacherProfileChange 只处理当前在职老师本人的资料。通过登录 UID 解析账号和老师，拒绝代改。姓名和手机号共用原资料请求账本，换号无需短信，按原 UID 单次改绑并确认新号、旧号和自动生成的登录名。changeOwnTeacherPassword 只允许在职老师在已登录情况下修改本人的密码，核对资料版本，单独提交，保存后保持当前会话并返回主页。换号、本人改密均无需验证码。登录页找回密码保留原短信验证。总部原管理入口继续要求总部身份。历史工单、人脸、体验额度、核销和其他云函数保持原样。
+
+## 历史版本
+
 # staffAccount v123 培训学习
 
-当前版本：`v123`，交付包 `staffAccount-v123.zip`。health 示例 `{"version": "v123"}`。
+历史版本：`v123`，交付包 `staffAccount-v123.zip`。health 示例 `{"version": "v123"}`。
 
 本版沿用 SQL 123，无需再迁移。总部领取 PDF 封面时只认单行更新的影响行数，另行读取私有对象信息。保存缺少返回行时按原编号和引用回读已发布的实际封面。未抢到任务的请求不下载原件。
 

@@ -237,6 +237,11 @@ const written=authWrites;pending=await call('recoverStoreSubaccountOperation',{c
  assert.deepEqual(await one('SELECT jsonb_agg(to_jsonb(t)) FROM fixture_business t'),before);checks++;
  for(const t of ['store_subaccounts','store_subaccount_operations']){assert.equal(await one(`SELECT has_table_privilege('authenticated','${t}','SELECT,INSERT,UPDATE,DELETE')`),false);checks++;}
 
+ const selfMigration=r('database/migrations/124_teacher_self_profile.sql');
+ assert.equal(selfMigration,r('database/cloudbase-console/124-01-teacher-self-profile.sql'));
+ await db.exec(selfMigration);
+ const verified=(await db.query(r('database/cloudbase-console/124-readonly-verify.sql'))).rows[0];
+ assert(verified.writer_updated && verified.definer && verified.server_only);checks++;
  const teacherService=require('../cloudfunctions/staffAccount/teacher-profile').createTeacherProfiles({executeSql:async sql=>(await db.query(sql)).rows,sqlText:v=>"'"+String(v).replace(/'/g,"''")+"'",numericId:v=>Number(v),manager:()=>({user:{
   async describeUserList({phone,name,uidList}){return{Data:{UserList:[...users.values()].filter(u=>uidList?uidList.includes(u.Uid):name?u.Name===name:u.Phone===phone.replace(/^\+86/,''))}};},
   async modifyUser(v){authWrites++;assert.deepEqual(Object.keys(v).sort(),['name','phone','uid']);if(mode==='before')throw Error('synthetic before write');const u=users.get(v.uid);u.Phone=v.phone;u.Name=v.name;if(mode==='after')throw Error('synthetic lost reply');return{Data:{Success:true}};}
@@ -262,7 +267,33 @@ const written=authWrites;pending=await call('recoverStoreSubaccountOperation',{c
  const {storeId:si,storeCode:sc,accountId:ai,authUid:au,contactId:ci,...storeFields}=storeProfile;
  await assert.rejects(one("SELECT change_store_profile_v110('hq-fixture',20,'teacher_store_reserve_fixture','PREPARE',$1,$2::jsonb)",[storeRevision,JSON.stringify({...storeFields,contactPhone:'13900002902'})]),/TEACHER_EDIT_PHONE_TAKEN/);checks++;
  users.get('teacher-fixture').Phone='13900002902';users.get('teacher-fixture').Name='staff_13900002902';assert.equal((await tc('recoverTeacherProfileChange',{clientRequestId:'teacher_pending_fixture'})).completed,true);assert.equal(authWrites,pendingWrites);checks++;
+ const me={uid:'teacher-fixture',profile:{role:'teacher',staffId:'4',teacherId:'40',accountStatus:'ACTIVE',teacherStatus:'ACTIVE'}};
+ const self=(action,data={})=>teacherService.handle(action,me,data);
+ const personal=await self('getOwnTeacherProfile');
+ assert.deepEqual(Object.keys(personal.profile).sort(),['phone','teacherName']);
+ await assert.rejects(self('getOwnTeacherProfile',{teacherId:40}),/只能修改本人/);
+ await assert.rejects(one("SELECT change_teacher_profile_v111('teacher-fixture',41,'another_teacher','PREPARE')"),/SELF_ONLY/);checks++;
+ const passClaim={passwordRevision:personal.passwordRevision,clientRequestId:'self_password_claim'};
+ await self('claimOwnTeacherPassword',passClaim);
+ await assert.rejects(self('claimOwnTeacherPassword',passClaim),/已被更新/);checks++;
+ const request={revision:personal.revision,teacherName:'本人改名',phone:'13900002904',clientRequestId:'self_test_teacher'};
+ const accountsBefore=await one('SELECT count(*)::int FROM staff_accounts');
+ const ownWrites=authWrites;
+ await assert.rejects(self('saveOwnTeacherProfile',{...request,phone:'13900000002',clientRequestId:'self_store_duplicate'}),/占用/);
+ mode='after';
+ assert((await self('saveOwnTeacherProfile',request)).completed);
+ mode='';
+ assert((await self('saveOwnTeacherProfile',request)).completed);
+ assert((await self('recoverOwnTeacherProfileChange',{clientRequestId:request.clientRequestId})).completed);
+ assert.equal(authWrites,ownWrites+1);
+ assert.equal(await one('SELECT count(*)::int FROM staff_accounts'),accountsBefore);
+ assert.equal(await one("SELECT count(*)::int FROM staff_accounts WHERE phone='13900002902'"),0);
+ assert.equal([...users.values()].some(u=>u.Phone==='13900002902'||u.Name==='staff_13900002902'),false);
+ assert.equal(users.get(me.uid).Name,'staff_13900002904');
+ assert.equal(users.get(me.uid).Password,'same-teacher-password');
+ assert.equal(await one("SELECT count(*)::int FROM teachers t JOIN staff_accounts a ON t.staff_account_id=a.id WHERE a.id=4 AND t.id=40 AND t.teacher_code='T40' AND a.staff_name=t.teacher_name AND t.teacher_name='本人改名' AND a.auth_uid='teacher-fixture'"),1);checks++;
  await db.exec("UPDATE staff_accounts SET account_status='ARCHIVED' WHERE id=4;UPDATE teachers SET teacher_status='ARCHIVED' WHERE id=40");users.get('teacher-fixture').UserStatus='BLOCKED';tp=await tc('getTeacherEditableProfile');
+ await assert.rejects(self('getOwnTeacherProfile'),/非活跃/);checks++;
  await assert.rejects(tc('saveTeacherProfile',{...ti(tp,'13900002903'),clientRequestId:'teacher_archived_fixture'}),/非活跃状态，无法修改/);
  assert.equal(tp.profile.accountStatus,'ARCHIVED');assert.equal(tp.profile.teacherStatus,'ARCHIVED');assert.equal(users.get('teacher-fixture').UserStatus,'BLOCKED');checks++;
  assert.deepEqual(await one('SELECT jsonb_agg(to_jsonb(f)) FROM fixture_teacher_face f'),faceBefore);assert.deepEqual(await one('SELECT jsonb_agg(to_jsonb(t)) FROM fixture_business t'),before);checks++;

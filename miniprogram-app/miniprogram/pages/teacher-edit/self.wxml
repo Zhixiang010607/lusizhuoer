@@ -1,0 +1,30 @@
+<view class="page">
+  <view class="edit-heading">
+    <text>{{password ? '修改密码' : '修改资料'}}</text>
+    <button class="ghost" bindtap="back" disabled="{{busy}}">返回</button>
+  </view>
+  <view wx:if="{{error}}" class="message error">{{error}}</view>
+  <view wx:if="{{loading}}" class="panel loading">正在读取本人资料…</view>
+  <block wx:elif="{{originalPhone && !password}}">
+    <view class="panel">
+      <view class="section-heading"><view><text>基本资料</text></view><text>本人账号</text></view>
+      <view class="edit-fields">
+        <view class="field"><text>老师姓名</text><input value="{{teacherName}}" maxlength="64" data-field="teacherName" bindinput="input" disabled="{{busy || locked}}" placeholder="填写老师姓名"/></view>
+        <view class="field"><text>登录手机号 / 联系电话</text><input value="{{phone}}" type="number" maxlength="11" data-field="phone" bindinput="input" disabled="{{busy || locked}}" placeholder="11位中国大陆手机号"/></view>
+      </view>
+      <view wx:if="{{phone !== originalPhone}}" class="edit-help">请核对新号码。保存后用新手机号登录，原号码将释放，历史工单仍在本人账号下。</view>
+      <view class="edit-actions"><button class="primary" bindtap="save" loading="{{busy}}" disabled="{{busy || locked}}">保存资料</button></view>
+    </view>
+    <view class="panel password-heading"><text>登录密码</text><button class="ghost" bindtap="editPassword" disabled="{{busy || locked}}">修改密码</button></view>
+  </block>
+  <view wx:elif="{{password}}" class="panel">
+    <view class="password-heading"><text>登录手机号</text><text>{{originalPhone}}</text></view>
+    <view class="edit-fields secrets">
+      <view class="field"><text>新密码</text><input value="{{newPassword}}" password="{{true}}" maxlength="32" data-field="newPassword" bindinput="input" disabled="{{busy || locked}}" placeholder="填写新密码"/></view>
+      <view class="field"><text>确认新密码</text><input value="{{confirmation}}" password="{{true}}" maxlength="32" data-field="confirmation" bindinput="input" disabled="{{busy || locked}}" placeholder="再次输入新密码"/></view>
+    </view>
+    <view class="edit-help">8–32 位，以字母或数字开头。大写字母、小写字母、数字、特殊符号中至少包含三类。</view>
+    <view class="edit-actions"><button class="primary" bindtap="savePassword" disabled="{{busy || locked}}" loading="{{busy}}">确认修改</button></view>
+  </view>
+  <view class="safe-bottom"></view>
+</view>

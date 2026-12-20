@@ -242,6 +242,11 @@ async function completePasswordReset(codeValue, newPassword) {
   }
 }
 
+function refreshTeacherName(uid, staffName) {
+  const s = readSession();
+  if (s && s.uid === uid && s.role === "teacher") writeSession({ ...s, staffName });
+}
+
 async function restoreAndValidateSession() {
   const stored = readSession();
   if (!stored || !stored.uid || !ROLES.has(stored.role)) return null;
@@ -322,7 +327,7 @@ async function signOut() {
 
 module.exports = {
   passwordLogin, wechatPhoneLogin, requestPasswordResetCode, completePasswordReset,
-  passwordResetCooldownRemaining,
+  passwordResetCooldownRemaining, refreshTeacherName,
   restoreAndValidateSession, waitForStartupSession, requireSession, readSession,
   getSelectedStore, setSelectedStore, clearSession, signOut, normalizePhone
 };

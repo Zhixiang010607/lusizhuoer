@@ -6,6 +6,7 @@ const FIELDS = Object.freeze({teacherName:64,phone:11});
 const MESSAGES = {
   TEACHER_EDIT_INACTIVE:"非活跃状态，无法修改",
   TEACHER_EDIT_HQ_ONLY:"仅在职总部可以修改老师资料",
+  TEACHER_EDIT_SELF_ONLY:"只能修改本人资料",
   TEACHER_EDIT_INVALID:"请完整填写老师姓名和有效手机号",
   TEACHER_EDIT_BINDING:"老师与登录账号资料不一致，请先由总部核对",
   TEACHER_EDIT_REQUEST_CONFLICT:"本次保存编号与原操作不一致，请重新读取资料",
@@ -43,11 +44,13 @@ function createTeacherProfiles({executeSql,sqlText,numericId,manager}) {
   async function profile(teacherId,actorId) {
     const rows=await executeSql(`SELECT public.teacher_profile_snapshot_v111(${teacherId}) AS profile,
       md5(public.teacher_profile_snapshot_v111(${teacherId})::text) AS revision,
+      (SELECT md5(public.teacher_profile_snapshot_v111(${teacherId})::text||a.xmin::text)
+       FROM public.staff_accounts a WHERE a.id=${actorId} AND a.role_code='teacher') AS password_revision,
       (SELECT jsonb_build_object('requestId',request_id,'actorName',(SELECT staff_name FROM public.staff_accounts op_actor WHERE op_actor.id=profile_change.actor_id),'owned',actor_id=${actorId})
        FROM public.teacher_profile_changes profile_change WHERE teacher_id=${teacherId} AND state IN ('PREPARED','APPLYING') LIMIT 1) AS pending`);
     const row=rows[0], value=json(row?.profile);
     if(!value) fail("TEACHER_EDIT_BINDING");
-    return {profile:value,revision:row.revision,pending:json(row.pending)};
+    return {profile:value,revision:row.revision,...(row.password_revision?{passwordRevision:row.password_revision}:{}),pending:json(row.pending)};
   }
   async function receipt(teacherId,id,actorId) {
     const rows=await executeSql(`SELECT to_jsonb(c) AS entry FROM public.teacher_profile_changes c
@@ -69,6 +72,25 @@ function createTeacherProfiles({executeSql,sqlText,numericId,manager}) {
     const matches=(await authList({uidList:[uid]})).filter(u=>String(u.Uid)===uid);
     if(matches.length!==1) fail("TEACHER_EDIT_BINDING");
     return matches[0];
+  }
+  function ownIdentity(caller,event,password=false) {
+    const p=caller.profile;
+    if(!caller.uid || p?.role!=="teacher" || !p.staffId || !p.teacherId ||
+       ["uid","authUid","role","teacherId","teacherCode","accountId","staffId","accountStatus","teacherStatus"].some(key=>key in event) || (!password && "newPassword" in event)) {
+      fail("TEACHER_EDIT_SELF_ONLY");
+    }
+    if(p.accountStatus!=="ACTIVE" || p.teacherStatus!=="ACTIVE") fail("TEACHER_EDIT_INACTIVE");
+    return {actorId:String(numericId(p.staffId,"账号编号")),teacherId:numericId(p.teacherId,"老师编号")};
+  }
+  function ownResult(result,caller) {
+    const {profile:p,pending,revision,completed,failed,notFound,pendingResult}=result;
+    if(p.authUid!==caller.uid || String(p.accountId)!==String(caller.profile.staffId) ||
+       String(p.teacherId)!==String(caller.profile.teacherId)) fail("TEACHER_EDIT_SELF_ONLY");
+    if(p.accountStatus!=="ACTIVE" || p.teacherStatus!=="ACTIVE") fail("TEACHER_EDIT_INACTIVE");
+    return {ok:true,profile:{teacherName:p.teacherName,phone:p.phone},revision,passwordRevision:result.passwordRevision,
+      pending:pending?.owned ? {owned:true,requestId:pending.requestId} :
+        pending ? {owned:false,actorName:pending.actorName} : null,
+      completed,failed,notFound,pendingResult};
   }
   async function available(target,uid,newName) {
     const lists=await Promise.all([authList({phone:target}),authList({phone:`+86${target}`}),...(newName?[authList({name:newName})]:[])]);
@@ -96,12 +118,23 @@ function createTeacherProfiles({executeSql,sqlText,numericId,manager}) {
         try {
           user=await authUser(uid);
           if(phone(user.Phone)!==before.phone) fail("TEACHER_EDIT_BINDING");
+          if(caller.profile.role==="teacher" && user.UserStatus!=="ACTIVE") fail("TEACHER_EDIT_INACTIVE");
           newName=user.Name===`staff_${before.phone}`?`staff_${after.phone}`:null;
-          await available(after.phone,uid,newName);
+          await available(after.phone,uid,`staff_${after.phone}`);
+          if(caller.profile.role==="teacher") await available(before.phone,uid,`staff_${before.phone}`);
         } catch(error) {
           // No identity write has started. Cancel only if the database still
           // proves PREPARED; a racing CLAIM can never be cancelled here.
-          await phase(caller,teacherId,id,"FAIL").catch(()=>{});
+          const cancelled=await phase(caller,teacherId,id,"FAIL").catch(()=>null);
+          // Another invocation can move Auth between our snapshot and lookup.
+          // A competing CLAIM owns the only write. Follow its receipt instead
+          // of reporting a mismatched phone for an already successful change.
+          if(cancelled?.state!=="FAILED") {
+            const latest=await receipt(teacherId,id,actorId);
+            if(latest?.state==="APPLYING" || latest?.state==="COMPLETED") {
+              return drive(caller,teacherId,id,actorId,latest);
+            }
+          }
           throw error;
         }
         entry=await phase(caller,teacherId,id,"CLAIM","",{}, {uid,phone:before.phone,name:String(user.Name || ""),status:String(user.UserStatus || "")});
@@ -128,21 +161,35 @@ function createTeacherProfiles({executeSql,sqlText,numericId,manager}) {
   }
   async function handle(action,caller,event) {
     try {
-      const actorId=await actor(caller), teacherId=numericId(event.teacherId,"老师编号");
-      if(action==="getTeacherEditableProfile") return {ok:true,...await profile(teacherId,actorId)};
+      if(action==="claimOwnTeacherPassword") {
+        const {teacherId}=ownIdentity(caller,event,true);
+        if(!/^[a-f0-9]{32}$/.test(String(event.passwordRevision || ""))) fail("TEACHER_EDIT_STALE");
+        const claim=await phase(caller,teacherId,request(event),"CLAIM_PASSWORD",event.passwordRevision);
+        if(claim?.claimed!==true) fail("TEACHER_EDIT_STALE");
+        return;
+      }
+      const self=["getOwnTeacherProfile","saveOwnTeacherProfile","recoverOwnTeacherProfileChange"].includes(action);
+      const {actorId,teacherId}=self ? ownIdentity(caller,event) :
+        {actorId:await actor(caller),teacherId:numericId(event.teacherId,"老师编号")};
+      const present=result=>self?ownResult(result,caller):result;
+      if(action==="getTeacherEditableProfile" || action==="getOwnTeacherProfile") return present({ok:true,...await profile(teacherId,actorId)});
       const id=request(event);
       let entry;
-      if(action==="saveTeacherProfile") {
+      if(action==="saveTeacherProfile" || action==="saveOwnTeacherProfile") {
         const input=fields(event);
         if(!/^[a-f0-9]{32}$/.test(String(event.revision || ""))) fail("TEACHER_EDIT_STALE");
         const current=await profile(teacherId,actorId);
         if(current.profile.accountStatus!=="ACTIVE" || current.profile.teacherStatus!=="ACTIVE") fail("TEACHER_EDIT_INACTIVE");
-        if(current.profile.phone!==input.phone && event.confirmPhoneChange!==true) fail("TEACHER_EDIT_PHONE_CONFIRMATION");
+        if(self) ownResult(current,caller);
+        else if(current.profile.phone!==input.phone && event.confirmPhoneChange!==true) fail("TEACHER_EDIT_PHONE_CONFIRMATION");
         entry=await phase(caller,teacherId,id,"PREPARE",event.revision,input);
-      } else if(action==="recoverTeacherProfileChange") entry=await receipt(teacherId,id,actorId);
+      } else if(action==="recoverTeacherProfileChange" || action==="recoverOwnTeacherProfileChange") entry=await receipt(teacherId,id,actorId);
       else fail("TEACHER_EDIT_INVALID");
-      return await drive(caller,teacherId,id,actorId,entry);
+      if(self && entry && (String(entry.actor_id)!==actorId || String(entry.account_id)!==actorId ||
+         entry.before_profile?.authUid!==caller.uid || String(entry.teacher_id)!==String(teacherId))) fail("TEACHER_EDIT_SELF_ONLY");
+      return present(await drive(caller,teacherId,id,actorId,entry));
     } catch(error) {
+      if(/CHILD_EDIT_PENDING|DISTRIBUTOR_PENDING/.test(error.message)) fail("TEACHER_EDIT_PHONE_TAKEN");
       const marker=Object.keys(MESSAGES).find(key=>String(error.message).includes(key));
       if(marker) fail(marker);
       if(error.code && String(error.code).startsWith("TEACHER_EDIT_")) throw error;

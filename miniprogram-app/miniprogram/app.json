@@ -12,7 +12,7 @@
     { "root": "pages/project-intro", "pages": ["index"] },
     { "root": "pages/store-detail", "pages": ["index"] },
     { "root": "pages/store-edit", "pages": ["index"] },
-    { "root": "pages/teacher-edit", "pages": ["index"] },
+    { "root": "pages/teacher-edit", "pages": ["index", "self"] },
     { "root": "pages/store-subaccounts", "pages": ["index"] },
     { "root": "pages/store-subaccount-edit", "pages": ["index"] },
     { "root": "pages/teacher-detail", "pages": ["index"] },

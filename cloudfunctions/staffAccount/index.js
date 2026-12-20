@@ -10,7 +10,7 @@ const crypto = require("node:crypto");
 const ROLES = new Set(["hq", "store", "teacher", "distributor"]);
 // Change this whenever the function contract changes. It is intentionally
 // non-sensitive and lets the CloudBase console confirm the deployed source.
-const FUNCTION_VERSION = "v123";
+const FUNCTION_VERSION = "v124";
 // Keep every synchronous dashboard response well below CloudBase's 6 MB
 // response-body limit.  The overview returns summary metrics and these small
 // chart samples; the ranking endpoint returns one bounded page at a time.
@@ -5830,7 +5830,8 @@ async function main(event = {}, context = {}) {
   try {
     caller = await currentUser(false);
   } catch (error) {
-    if (action === "changeOwnPassword" && ["ARCHIVED_ACCOUNT", "ARCHIVED_STORE", "ARCHIVED_TEACHER"].includes(error.code)) {
+    if (["changeOwnPassword", "changeOwnTeacherPassword", "getOwnTeacherProfile", "saveOwnTeacherProfile", "recoverOwnTeacherProfileChange"].includes(action)
+        && ["ARCHIVED_ACCOUNT", "ARCHIVED_STORE", "ARCHIVED_TEACHER"].includes(error.code)) {
       fail("非活跃状态，无法修改", "ACCOUNT_INACTIVE");
     }
     throw error;
@@ -5846,6 +5847,9 @@ async function main(event = {}, context = {}) {
   }
   if (["listDistributors", "listDistributorStoreCandidates", "getDistributorAccount", "createDistributorAccount", "saveDistributorProfile", "resetDistributorPassword", "setDistributorStatus", "saveDistributorStores", "recoverDistributorOperation"].includes(action)) {
     return require("./distributor-accounts").createDistributorAccounts({executeSql,sqlText,numericId,validatePassword,manager}).handle(action,caller,event);
+  }
+  if (["getOwnTeacherProfile", "saveOwnTeacherProfile", "recoverOwnTeacherProfileChange"].includes(action)) {
+    return require("./teacher-profile").createTeacherProfiles({ executeSql, sqlText, numericId, manager }).handle(action, caller, event);
   }
   if (["getTeacherEditableProfile", "saveTeacherProfile", "recoverTeacherProfileChange"].includes(action)) {
     requireHq(caller);
@@ -6454,14 +6458,24 @@ async function main(event = {}, context = {}) {
     });
     return { ok: true };
   }
-  if (action === "changeOwnPassword") {
+  if (action === "changeOwnPassword" || action === "changeOwnTeacherPassword") {
     const newPassword = validatePassword(event.newPassword);
+    if (action === "changeOwnTeacherPassword") {
+      await require("./teacher-profile").createTeacherProfiles({ executeSql, sqlText, numericId, manager })
+        .handle("claimOwnTeacherPassword", caller, event);
+    }
     if (!caller.profile?.staffId) fail("This login account has no staff identity", "UNASSIGNED_PHONE");
     if (caller.profile.accountStatus !== "ACTIVE" ||
         (caller.profile.role === "teacher" && caller.profile.teacherStatus !== "ACTIVE")) {
       fail("非活跃状态，无法修改", "ACCOUNT_INACTIVE");
     }
-    const credentialResult = await manager().user.modifyUser({ uid: caller.uid, password: newPassword });
+    let credentialResult;
+    try {
+      credentialResult = await manager().user.modifyUser({ uid: caller.uid, password: newPassword });
+    } catch (error) {
+      if (action === "changeOwnTeacherPassword") fail("暂时无法确认密码修改结果", "AUTH_PASSWORD_UNCONFIRMED");
+      throw error;
+    }
     if (credentialResult?.Data?.Success !== true) fail("密码修改结果尚未确认，请先核对实际登录，勿重复提交。", "AUTH_PASSWORD_UNCONFIRMED");
     await writeCredentialEvent({
       targetStaffId: caller.profile.staffId,

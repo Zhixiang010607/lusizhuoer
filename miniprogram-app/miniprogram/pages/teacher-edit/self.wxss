@@ -1,0 +1,6 @@
+@import "./index.wxss";
+.secrets { margin-top: 20rpx; }
+.page button[disabled] { color: #897d6e; background: #f2ede5; }
+@media (min-width: 700px) {
+  .secrets { margin-top: 18px; }
+}
