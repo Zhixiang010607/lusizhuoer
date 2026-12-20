@@ -9,12 +9,7 @@
 .teacher-profile-meta { min-width: 0; display: flex; align-items: center; gap: 18rpx; margin-top: 8rpx; color: #7c7062; }
 .teacher-profile-meta text { min-width: 0; display: block; overflow: hidden; font-size: 24rpx; text-overflow: ellipsis; white-space: nowrap; }
 .teacher-profile-meta text:last-child { flex: 1; }
-.security-panel .button-row button { min-height: 72rpx; font-size: 24rpx; }
-.security-panel .input, .experience-panel .input, .experience-panel .picker, .experience-panel .textarea { background: #fff; border-color: #dcc8a6; }
-.temporary-password-control { position: relative; min-width: 0; }
-.temporary-password-control .input { padding-right: 116rpx; }
-.temporary-password-toggle { position: absolute; top: 0; right: 0; width: 108rpx !important; min-height: 82rpx; height: 100%; margin: 0; padding: 0 12rpx; display: flex; align-items: center; justify-content: center; color: #74592d; background: transparent; border: 0; border-radius: 15rpx; font-size: 24rpx; line-height: 1.3; }
-.temporary-password-toggle::after { border: 0; }
+.experience-panel .input, .experience-panel .picker, .experience-panel .textarea { background: #fff; border-color: #dcc8a6; }
 .monthly-summary-note { display: block; }
 .monthly-overview-scroll { width: 100%; max-width: 100%; box-sizing: border-box; border: 1px solid #dfcfb4; border-radius: 14px; }
 .monthly-overview-grid { display: table; table-layout: auto; border-collapse: collapse; width: 100%; min-width: 650rpx; }
@@ -71,7 +66,6 @@
 @media (min-width: 700px) {
   .workspace-main { max-width: 1120px; margin: 20px auto 0; }
   .teacher-detail-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
-  .teacher-detail-sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-content: start; }
   .teacher-detail-sidebar > .web-panel, .teacher-detail-grid > .experience-panel { margin-bottom: 0; }
   .experience-project-panel, .experience-operations-panel { grid-column: 1 / -1; }
 
@@ -80,11 +74,7 @@
   .teacher-profile-meta { gap: 12px; margin-top: 6px; }
   .teacher-profile-meta text { font-size: 14px; }
   .security-panel, .experience-panel { padding: 20px; border-width: 1px; border-radius: 18px; }
-  .security-panel .panel-heading, .experience-panel .panel-heading { margin-bottom: 16px; }
-  .security-panel .button-row { gap: 10px; }
-  .security-panel .button-row button { min-height: 46px; padding: 0 10px; font-size: 14px; }
-  .temporary-password-control .input { padding-right: 70px; }
-  .temporary-password-toggle { width: 64px !important; min-height: 50px; padding: 0 8px; border-radius: 12px; font-size: 14px; }
+  .experience-panel .panel-heading { margin-bottom: 16px; }
 
   .monthly-overview-grid { min-width: 680px; }
   .monthly-overview-header { font-size: 14px; }
@@ -114,18 +104,13 @@
   .history-count { padding: 4px 9px; font-size: 14px; }
 }
 
-.security-panel .button-row { margin-top: 20rpx; flex-wrap: wrap; }
-.security-panel .button-row button { flex: 1 1 220rpx; }
 @media (min-width: 700px) {
   .detail-topbar { width: calc(100% - 48px); max-width: 1120px; min-height: 84px; padding: 18px 0 0; }
   .detail-heading-block { gap: 2px; }
   .detail-topbar .back-button { min-width: 0; min-height: 28px; padding: 0; font-size: 14px; }
-  .security-panel .button-row { margin-top: 14px; }
-  .security-panel .button-row button { flex-basis: 120px; }
 }
 @media (min-width: 1100px) {
   .teacher-detail-grid { grid-template-columns: minmax(280px, .7fr) minmax(0, 1.3fr); }
-  .teacher-detail-sidebar { grid-template-columns: minmax(0, 1fr); }
   .experience-project-panel { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
 }
 
@@ -245,7 +230,6 @@
 /* Only the extra HQ tab and scoped member view change geometry. */
 .team-role-hero { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; align-self: start; min-height: 0; gap: 20rpx; }
 .team-role-heading { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16rpx; }
-.team-role-heading .team-role-button { justify-self: end; margin: 0; }
 .team-role-heading .profile-type { color: #7c7062; font-size: 24rpx; font-weight: 800; white-space: nowrap; }
 .team-role-profile { min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18rpx; }
 .team-role-profile .profile-copy { min-width: 0; width: 100%; }
@@ -255,7 +239,7 @@
   .team-role-heading .profile-type { font-size: 14px; }
   .team-role-profile { gap: 14px; }
 }
-.teacher-section-tabs.team-five-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}.teacher-section-tabs.team-read-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.team-five-tabs .teacher-section-tab{font-size:24rpx;padding:0 2rpx}.team-role-button{flex-shrink:0;box-sizing:border-box;width:auto!important;margin:0;padding:0 16rpx;height:70rpx;min-height:70rpx;display:flex;align-items:center;justify-content:center;font-size:24rpx;line-height:1;color:#74592d;background:#f5e8cf;border:1rpx solid #d8c5a3;border-radius:12rpx;white-space:nowrap}.team-role-note{display:block;margin:12rpx 0;color:#8b6b3b;font-size:24rpx;line-height:1.7}@media(min-width:700px){.team-five-tabs .teacher-section-tab{font-size:14px;padding:0 6px}.team-role-button{height:42px;min-height:42px;padding:0 16px;font-size:14px;border-width:1px;border-radius:9px}.team-role-note{font-size:14px;margin:10px 0}}
+.teacher-section-tabs.team-five-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}.teacher-section-tabs.team-read-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.team-five-tabs .teacher-section-tab{font-size:24rpx;padding:0 2rpx}.team-role-note{display:block;margin-top:12rpx;color:#8b6b3b;font-size:24rpx;line-height:1.7}@media(min-width:700px){.team-five-tabs .teacher-section-tab{font-size:14px;padding:0 6px}.team-role-note{font-size:14px;margin-top:10px}}
 
 .teacher-leader-line { min-width: 0; max-width: 100%; display: flex; align-items: flex-start; gap: 16rpx; margin-top: 12rpx; color: #7c7062; font-size: 26rpx; line-height: 1.5; }
 .teacher-leader-line > text:first-child { flex: none; white-space: nowrap; }
@@ -264,11 +248,6 @@
 
 .teacher-face-profile-panel{margin-top:24rpx}.teacher-face-photo{display:block;max-width:100%;width:240rpx;height:320rpx;margin:0 auto 16rpx;background:#f3ede2;border-radius:12rpx}.teacher-face-profile-panel .panel-heading{display:flex;align-items:center;justify-content:space-between;gap:16rpx}.teacher-face-profile-panel .panel-heading button{box-sizing:border-box;flex:none;width:140rpx!important;min-width:0;margin:0;padding:0 12rpx;display:flex;align-items:center;justify-content:center;min-height:64rpx;line-height:1;font-size:24rpx;white-space:nowrap}.teacher-face-profile-panel>.panel-note{display:block;text-align:center}@media(min-width:700px){.teacher-face-profile-panel{margin-top:18px}.teacher-face-photo{width:150px;height:200px;margin-bottom:12px}.teacher-face-profile-panel .panel-heading button{width:92px!important;min-height:36px;padding:0 12px;font-size:14px}}
 
-.teacher-edit-heading { display:flex;align-items:center;justify-content:space-between;gap:14rpx; }.teacher-edit-heading .panel-title {min-width:0;white-space:nowrap;}.teacher-edit-entry { flex:none;width:150rpx!important;min-height:70rpx;margin:0;padding:0 12rpx;display:flex;align-items:center;justify-content:center;font-size:24rpx;line-height:1;white-space:nowrap;box-sizing:border-box; }
-@media(min-width:700px){.teacher-edit-entry{width:100px!important;min-height:42px;padding:0 12px;font-size:14px;}}
-
-.security-panel .teacher-edit-heading { width: 100%; display: grid; grid-template-columns: minmax(0,1fr) auto; }
-.security-panel .teacher-edit-entry { justify-self: end; margin: 0 0 0 auto; }
 .phone-quota-table { display: none; }
 @media(max-width:699px) {
   .configuration-section .monthly-overview-scroll, .configuration-section .quota-table-scroll { display: none; }
@@ -282,11 +261,28 @@
   .phone-table-head > text, .phone-table-row > text, .phone-table-action { min-width: 0; padding: 12rpx 4rpx; display: flex; align-items: center; justify-content: center; font-size: 24rpx; line-height: 1.45; text-align: center; white-space: normal; overflow-wrap: anywhere; word-break: break-all; }
   .phone-table-row .phone-cell-name { padding: 12rpx 8rpx; font-weight: 800; }
   .phone-delete-configuration { width: auto !important; min-width: 64rpx; min-height: 64rpx; margin: 0; padding: 0 6rpx; display: flex; align-items: center; justify-content: center; color: #74592d; background: #fffaf3; border: 1rpx solid #d8c5a3; border-radius: 8rpx; font-size: 24rpx; line-height: 1; white-space: nowrap; }
-  .security-panel .teacher-edit-entry { width: 140rpx !important; min-height: 64rpx; }
 }
 
-/* Account actions share the right edge; the separate teacher profile card is retired. */
-.teacher-edit-actions { justify-self: end; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12rpx; }
-.teacher-edit-actions .team-role-button { width: 140rpx !important; height: 64rpx; min-height: 64rpx; padding: 0 8rpx; }
-@media(min-width:700px) { .teacher-edit-actions { gap: 8px; } .teacher-edit-actions .team-role-button { width: 100px !important; height: 42px; min-height: 42px; padding: 0 12px; } }
-@media(min-width:700px) { .teacher-edit-actions .teacher-edit-entry { width:100px !important; height:42px; min-height:42px; padding:0 12px; border-width:1px; border-radius:9px; font-size:14px; } }
+.teacher-edit-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12rpx;
+}
+.teacher-edit-actions .ui-button {
+  box-sizing: border-box;
+  width: 100% !important;
+  min-width: 0;
+  min-height: 72rpx;
+  margin: 0;
+  padding: 0 6rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+  line-height: 1;
+  white-space: nowrap;
+}
+@media (min-width: 700px) {
+  .teacher-edit-actions { gap: 10px; }
+  .teacher-edit-actions .ui-button { min-height: 44px; padding: 0 4px; font-size: 14px; }
+}

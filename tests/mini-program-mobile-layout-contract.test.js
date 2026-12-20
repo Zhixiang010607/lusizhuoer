@@ -266,7 +266,12 @@ test("mobile management controls stay centered without breaking data into charac
   assert.match(teacherWxml, /<teacher-workspace[^>]*teacher-name="\{\{profile\.name\}\}"[^>]*teacher-phone="\{\{profile\.phone\}\}"/,
     "the teacher home identifies the teacher by name and unique phone after the basic profile card is retired");
   assert.doesNotMatch(teacherWxml, /class="web-panel profile-hero teacher-profile-hero team-role-hero"/);
-  assert.match(teacherWxml, /class="teacher-edit-actions"><button[^>]*bindtap="toggleTeamLeader"[\s\S]*bindtap="editProfile"/);
+  const accountActions = teacherWxml.match(/class="teacher-edit-actions"[^>]*>([\s\S]*?)<\/view>/)[1];
+  assert.deepEqual([...accountActions.matchAll(/<button\b[^>]*bindtap="([^"]+)"/g)].map(match => match[1]),
+    ["toggleStatus", "toggleTeamLeader", "editProfile"]);
+  assert.doesNotMatch(accountActions, /<input|<text/);
+  assert.match(teacher, /\.teacher-edit-actions \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(teacher, /\.teacher-edit-actions button \{[^}]*min-width: 0;[^}]*align-items: center;[^}]*justify-content: center;[^}]*white-space: nowrap;/);
   assert.doesNotMatch(teacherWxml, /profile\.code|老师编号|老师短编号/);
   assert.doesNotMatch(teacherWxml, /class="web-panel teacher-record-panel"|<text class="panel-title">老师档案<\/text>/,
     "the redundant standalone teacher profile panel must be removed");

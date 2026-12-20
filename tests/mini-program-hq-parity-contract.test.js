@@ -164,17 +164,19 @@ test("HQ store and teacher workspaces reuse authoritative services without a gen
   assert.doesNotMatch(directoryWxml, /class="modal|detail-mask/, "directory must route to dedicated pages instead of opening a generic detail modal");
   for (const action of ["getStoreDashboard", "getStoreBusinessAnalytics", "queryStoreBusinessRecords", "setMasterStatus"]) assert.match(storeDetail, new RegExp(action));
   assert.match(storeDetail, /storeId[\s\S]*queryStoreBusinessRecords/);
-  for (const action of ["getTeacherExperienceEntitlements", "upsertTeacherExperienceEntitlement", "rechargeTeacherExperienceEntitlement", "deleteTeacherExperienceEntitlement", "resetPassword", "setStaffStatus"]) assert.match(teacherDetail, new RegExp(action));
+  for (const action of ["getTeacherExperienceEntitlements", "upsertTeacherExperienceEntitlement", "rechargeTeacherExperienceEntitlement", "deleteTeacherExperienceEntitlement", "setTeacherTeamLeader", "setStaffStatus"]) assert.match(teacherDetail, new RegExp(action));
   assert.match(teacherDetail, /const refreshed = await this\.refreshStaff\(\);[\s\S]*archived\(refreshed\) !== \(next === "ARCHIVED"\)/,
     "teacher status changes must be confirmed by a fresh database read on the dedicated detail page");
-  for (const label of ["老师账号管理", "保存新临时密码", "配置项目当月汇总", "已配置项目", "配置新产品", "单独充值体验次数", "额度变更记录"]) assert.match(teacherDetailWxml, new RegExp(label));
+  for (const label of ["封存账号", "激活账号", "设为组长", "取消组长", "修改资料", "配置项目当月汇总", "已配置项目", "配置新产品", "单独充值体验次数", "额度变更记录"]) assert.match(teacherDetailWxml, new RegExp(label));
   assert.doesNotMatch(teacherDetailWxml, /项目体验汇总/, "retired summary is removed while configured projects remain");
-  assert.match(teacherDetailWxml, /password="\{\{!newPasswordVisible\}\}"[\s\S]*bindtap="toggleNewPassword"[\s\S]*\{\{newPasswordVisible \? '隐藏' : '显示'\}\}/,
-    "HQ can explicitly show or hide the new temporary teacher password");
-  assert.match(teacherDetail, /toggleNewPassword\(\)[\s\S]*newPasswordVisible: !this\.data\.newPasswordVisible/,
-    "temporary password visibility is a local UI state");
-  assert.match(teacherDetail, /newPassword: "", newPasswordVisible: false, message: "新临时密码已保存。"/,
-    "a saved temporary password is cleared and hidden again");
+  assert.doesNotMatch(teacherDetailWxml, /新临时密码|修改密码|password=|bindtap="resetPassword"|>老师账号管理</);
+  assert.doesNotMatch(teacherDetail, /resetPassword|newPassword|validPassword/);
+  assert.match(teacherDetail, /pages\/teacher-edit\/index\?teacherId=/);
+  const teacherEditWxml = read("pages", "teacher-edit", "index.wxml");
+  const teacherEdit = read("pages", "teacher-edit", "index.js");
+  assert.match(teacherEditWxml, /bindtap="editPassword"[\s\S]*修改密码[\s\S]*password="\{\{!passwordVisible\}\}"[\s\S]*bindtap="togglePassword"[\s\S]*bindtap="savePassword"/);
+  assert.match(teacherEdit, /newPassword:"",passwordConfirmation:"",passwordVisible:false\}\);\s*await callStaff\("resetPassword"/,
+    "HQ resets only inside edit and clears both password fields before the request");
   assert.match(teacherDetailWxml, /项目<\/text><text>本月充值[\s\S]*本月体验[\s\S]*当前可用[\s\S]*wx:for="\{\{entitlements\}\}"[\s\S]*monthlyRechargeCount[\s\S]*monthlyExperienceCount/,
     "HQ teacher overview must show a separate current-month summary for every configured project");
   assert.doesNotMatch(teacherDetailWxml, /按上海自然月|删除后重新配置不会清空已完成体验/,

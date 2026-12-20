@@ -49,7 +49,6 @@ function summaryRows(rows, totals) {
   totals.forEach((total) => { const current = map.get(total.productId); if (current) current.totalExperienceCount = total.totalExperienceCount; else map.set(total.productId, { ...total, monthlyAllowance: 0, usedCount: 0, monthlyExperienceCount: 0, monthlyRechargeCount: 0, availableCount: 0, productArchived: total.productStatus === "ARCHIVED" }); });
   return [...map.values()].map((row) => ({ ...row, totalDisplay: row.totalExperienceCount === null ? row.usedCount : row.totalExperienceCount })).sort((left, right) => left.productName.localeCompare(right.productName, "zh-CN"));
 }
-function validPassword(value) { const password = String(value || ""); const groups = [/[A-Z]/, /[a-z]/, /\d/, /[^A-Za-z\d]/].filter((rule) => rule.test(password)).length; return password.length >= 8 && password.length <= 32 && /^[A-Za-z0-9]/.test(password) && groups >= 3; }
 function confirm(content, confirmText) { return new Promise((resolve) => wx.showModal({ title: "请确认", content, confirmText, success: (result) => resolve(result.confirm), fail: () => resolve(false) })); }
 function faceReplacementKey(teacherId) { return `hq_teacher_attendance_face_replacement:${requireSession(["hq"])?.uid}:${text(teacherId)}`; }
 function faceReplacementRequestId(teacherId) {
@@ -208,7 +207,7 @@ Page({
     entitlements: [], summaryRows: [], history: [],
     products: [], configureProducts: [], configureLabels: [], configureIndex: 0, configureProductId: "", monthlyAllowance: "",
     rechargeProducts: [], rechargeLabels: [], rechargeIndex: 0, rechargeProductId: "", rechargeCount: "", rechargeNote: "", rechargePending: false,
-    overview: { available: 0, used: 0, lifetime: 0, activeProducts: 0 }, newPassword: "", newPasswordVisible: false,
+    overview: { available: 0, used: 0, lifetime: 0, activeProducts: 0 },
     activeSection: "home", workMode: "attendance", workMonth: shanghaiMonth(), workMonthTitle: monthTitle(shanghaiMonth()),
     ...monthNavigationState(shanghaiMonth()), employmentStartDate: "",
     weekdays: ["一", "二", "三", "四", "五", "六", "日"], calendarDays: [], selectedWorkDate: "", selectedWorkDay: null,
@@ -247,7 +246,7 @@ Page({
   },
   editProfile(){
     if (this.data.profile?.archived) return wx.showToast({title:"非活跃状态，无法修改",icon:"none"});
-    if(!this.data.teamScope && !this.data.mutating && this.data.teacherId && requireSession(["hq"])) wx.navigateTo({url:`/pages/teacher-edit/index?teacherId=${encodeURIComponent(this.data.teacherId)}`});},
+    if(!this.data.teamScope && !this.data.mutating && !this.data.teamMutating && this.data.teacherId && requireSession(["hq"])) wx.navigateTo({url:`/pages/teacher-edit/index?teacherId=${encodeURIComponent(this.data.teacherId)}`});},
   back() { wx.navigateBack(); },
   switchSection(event) {
     const section = text(event.currentTarget.dataset.section);
@@ -533,9 +532,6 @@ Page({
   chooseConfigureProduct(event) { const index = Number(event.detail.value || 0); this.setData({ configureIndex: index, configureProductId: this.data.configureProducts[index] && this.data.configureProducts[index].id || "" }); },
   chooseRechargeProduct(event) { const index = Number(event.detail.value || 0); this.setData({ rechargeIndex: index, rechargeProductId: this.data.rechargeProducts[index] && this.data.rechargeProducts[index].productId || "" }); },
   input(event) { const field = event.currentTarget.dataset.field; this.setData({ [field]: event.detail.value }); },
-  toggleNewPassword() {
-    if (!this.data.profile.archived && !this.data.mutating && this.data.profile.authUid) this.setData({ newPasswordVisible: !this.data.newPasswordVisible });
-  },
   syncRechargePending() {
     let intent = null;
     try { intent = rechargeIntent.read(); }
@@ -668,31 +664,8 @@ Page({
       if (current(this, "_mutationRequestEpoch", request.epoch)) this.setData({ mutating: "" });
     }
   },
-  async resetPassword() {
-    if (this.data.profile.archived) return wx.showToast({ title: "非活跃状态，无法修改", icon: "none" });
-    if (this.data.mutating || !this.data.profile.authUid) return;
-    if (!validPassword(this.data.newPassword)) return this.setData({ message: "新临时密码需为 8–32 位，以字母或数字开头，并至少包含三类字符。", error: true });
-    if (!await confirm(`确认重置“${this.data.profile.name}”的临时密码？老师下次登录后仍需自行修改。`, "确认重置")) return;
-    if (this._unloaded) return;
-    const request = Object.freeze({
-      epoch: bump(this, "_mutationRequestEpoch"), uid: text(this.data.profile.authUid),
-      newPassword: String(this.data.newPassword), teacherId: text(this.data.teacherId), teacherRef: text(this.data.teacherRef)
-    });
-    this.setData({ mutating: "password", message: "正在保存新临时密码…", error: false });
-    try {
-      await callStaff("resetPassword", Object.freeze({ uid: request.uid, newPassword: request.newPassword }));
-      if (!current(this, "_mutationRequestEpoch", request.epoch)) return;
-      const refreshed = await this.refreshStaff();
-      if (!refreshed || !current(this, "_mutationRequestEpoch", request.epoch)) return;
-      this.setData({ newPassword: "", newPasswordVisible: false, message: "新临时密码已保存。", error: false });
-    } catch (error) {
-      if (current(this, "_mutationRequestEpoch", request.epoch)) this.setData({ message: error.message || "密码重置失败", error: true });
-    } finally {
-      if (current(this, "_mutationRequestEpoch", request.epoch)) this.setData({ mutating: "" });
-    }
-  },
   async toggleStatus() {
-    if (this.data.mutating || !this.data.staff) return;
+    if (this.data.teamScope || this.data.mutating || this.data.teamMutating || !this.data.staff) return;
     const next = this.data.profile.archived ? "ACTIVE" : "ARCHIVED";
     const action = next === "ARCHIVED" ? "封存" : "激活";
     if (!await confirm(`确认${action}老师“${this.data.profile.name}”？历史业务和体验额度记录会完整保留。${next === "ARCHIVED" ? "将退出小组；如为组长，同时取消资格并释放全部组员。恢复后不自动归组。" : ""}`, action)) return;
@@ -710,6 +683,7 @@ Page({
       const refreshed = await this.refreshStaff();
       if (!refreshed || !current(this, "_mutationRequestEpoch", request.epoch)) return;
       if (archived(refreshed) !== (next === "ARCHIVED")) throw new Error("数据库回读状态与本次操作不一致");
+      this.loadTeamState();
       if (!await this.loadExperience({ teacherId: request.teacherId })) return;
       if (!current(this, "_mutationRequestEpoch", request.epoch)) return;
       this.setData({ message: `老师已${request.action}。`, error: false });

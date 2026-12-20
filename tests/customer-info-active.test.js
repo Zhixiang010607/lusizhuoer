@@ -13,7 +13,7 @@ function page(name, reply) {
   const call = async (action, args) => { calls.push({ action, args }); return reply(action, args); };
   vm.runInNewContext(fs.readFileSync(file, "utf8"), {
     Page: opts => { instance = opts; },
-    wx: { showToast: ({ title }) => notices.push(title), navigateTo: opts => navigations.push(opts) },
+    wx: { showModal: options => options.success({ confirm:true }), showToast: ({ title }) => notices.push(title), navigateTo: opts => navigations.push(opts) },
     require(id) {
       if (id === "../../services/api") return { callFace: call, callStaff: call };
       if (id === "../../services/session") return { requireSession: () => ({ uid:"fixture-hq",role: "hq" }) };
@@ -101,7 +101,6 @@ test("inactive customer keeps visible controls, all editing and messaging attemp
 });
 test("archived teacher, store, employee and brand cannot enter edit or password forms",async()=>{
   for(const [name,data,method,event] of [
-    ["teacher-detail",{profile:{archived:true,authUid:"qa"}},"resetPassword"],
     ["teacher-detail",{profile:{archived:true}},"editProfile"],
     ["store-detail",{storeHero:{archived:true},storeId:"1"},"editProfile"],
     ["store-subaccounts",{loading:false,allowed:true,groups:[{status:"ARCHIVED",rows:[{id:"2",status:"ARCHIVED"}]}]},"edit",{currentTarget:{dataset:{id:"2",status:"ARCHIVED"}}}],
@@ -112,6 +111,34 @@ test("archived teacher, store, employee and brand cannot enter edit or password 
     assert.deepEqual(notices,[notice],name+" "+method);
     assert.deepEqual(navigations,[]);assert.deepEqual(calls,[]);
   }
+});
+test("HQ teacher actions refresh membership after archive and never reset a password on the detail page", async () => {
+  let status = "ACTIVE";
+  const {instance:p, navigations, calls, notices} = page("teacher-detail", (action, args) => {
+    if (action === "setStaffStatus") { status = args.status; return {}; }
+    if (action === "listStaff") return {staff:[{teacher_id:"7", auth_uid:"qa", account_status:status}]};
+    if (action === "getTeacherTeam") return {teacher:{isTeamLeader:false},members:{total:0}};
+    if (action === "getTeacherExperienceEntitlements") return {entitlements:[], history:[]};
+    throw new Error(action);
+  });
+  p.setData({teacherId:"7", staff:{teacher_id:"7"}, profile:{authUid:"qa",archived:false},teamLeader:true,teamReady:true,teamMutating:true});
+  assert.equal(p.resetPassword, undefined);
+  p.editProfile();
+  await p.toggleStatus();
+  assert.deepEqual(calls, []);
+  assert.deepEqual(navigations, []);
+  p.setData({teamMutating:false});
+  await p.toggleStatus();
+  assert.equal(p.data.profile.archived, true);
+  assert.equal(p.data.teamLeader, false);
+  assert.equal(p.data.teamReady, true);
+  p.editProfile();
+  assert.deepEqual(notices, [notice]);
+  await p.toggleStatus();
+  assert.equal(p.data.profile.archived, false);
+  p.editProfile();
+  assert.deepEqual(navigations.map(n => n.url), ["/pages/teacher-edit/index?teacherId=7"]);
+  assert.deepEqual(calls.filter(c=>c.action==="setStaffStatus").map(c=>c.args.status), ["ARCHIVED","ACTIVE"]);
 });
 test("inactive account or inactive associated store/teacher fails before any password write",async()=>{
   const source=fs.readFileSync(path.resolve(mini,"../../cloudfunctions/staffAccount/index.js"),"utf8");
