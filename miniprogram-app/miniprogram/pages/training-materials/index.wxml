@@ -1,4 +1,24 @@
-<view class="training-page">
+<page-meta page-style="{{reader || expanded ? 'overflow:hidden' : ''}}" />
+<view wx:if="{{reader}}" class="pdf-reader">
+  <view class="reader-toolbar">
+    <text class="reader-pages">{{reader.number}} / {{reader.count}}</text>
+    <button class="zoom-out" aria-label="缩小" data-step="-0.5" bindtap="zoomPdf" disabled="{{reader.zoom <= 1}}">−</button>
+    <text class="zoom-level">{{reader.percent}}%</text>
+    <button class="zoom-in" aria-label="放大" data-step="0.5" bindtap="zoomPdf" disabled="{{reader.zoom >= 3}}">＋</button>
+    <button class="close-reader" bindtap="closeReader">关闭</button>
+  </view>
+  <canvas type="2d" class="sheet-canvas" />
+  <view class="reader-window">
+    <scroll-view class="reader-scroll" scroll-y scroll-x scroll-top="{{pdfTop}}" scroll-left="{{pdfLeft}}" bindscroll="scrollPdf" bindtouchstart="touchPdf" bindtouchmove="touchPdf" bindtouchend="touchPdf" bindtouchcancel="touchPdf">
+      <view class="reader-sheets" style="width:{{reader.width}}px;height:{{reader.extent}}px">
+        <block wx:for="{{reader.slots}}" wx:key="index">
+          <image wx:if="{{item.src}}" src="{{item.src}}" class="sheet-image" mode="scaleToFill" show-menu-by-longpress="{{false}}" style="width:{{reader.width}}px;height:{{item.h}}px;top:{{item.y}}px" />
+        </block>
+      </view>
+    </scroll-view>
+  </view>
+</view>
+<view wx:else class="training-page">
   <view class="page-heading">
     <view><text class="title">培训学习</text></view>
     <button class="back" bindtap="back">返回工作台</button>
@@ -80,7 +100,19 @@
           <button wx:if="{{isHq}}" class="status-button" data-id="{{item.id}}" bindtap="archiveMaterial" disabled="{{busy}}">删除</button>
         </view>
       </view>
-      <video wx:if="{{player && player.id === item.id}}" data-id="{{item.id}}" class="training-video" src="{{player.url}}" controls autoplay object-fit="contain" binderror="videoError" />
+      <view wx:if="{{player && player.id === item.id}}" class="video-box {{expanded ? 'video-expanded' : ''}}">
+        <view class="video-tools">
+          <button class="video-expand" bindtap="expandVideo">{{expanded ? '退出全屏' : '全屏'}}</button>
+          <button bindtap="closeVideo">关闭</button>
+        </view>
+        <view class="video-frame">
+          <video data-id="{{item.id}}" class="training-video" src="{{player.url}}" controls autoplay object-fit="contain" show-fullscreen-btn="{{false}}" show-casting-button="{{false}}" show-background-playback-button="{{false}}" binderror="videoError">
+            <cover-view class="viewer-mark video-mark mark-{{mark.position}}">
+              <cover-view>{{mark.name}} · {{mark.code}}</cover-view><cover-view>{{mark.time}}</cover-view>
+            </cover-view>
+          </video>
+        </view>
+      </view>
       </block>
     </view>
     <view wx:elif="{{kind === 'VIDEO'}}" class="empty">暂无符合条件的视频</view>

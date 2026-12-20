@@ -6,20 +6,32 @@ const source = fs.readFileSync(`${__dirname}/../miniprogram-app/miniprogram/page
 const tap = { currentTarget: { dataset: { id: "pdf" } } };
 
 function harness(options = {}) {
-  let page, current = { staffId: "teacher", uid: "uid", role: options.role || "teacher" };
+  let page, current = { staffName: "示例姓名", staffCode: "TCH007", staffId: "teacher", uid: "uid", role: options.role || "teacher" };
   const calls = [], opened = [], loading = [], invalidated = [];
   let openCount = 0;
+  const material = { id: "pdf", title: "测试", kind: "PDF", status: "PUBLISHED", createdAt: "", publishedAt: "", bytes: 280 * 1024 };
   vm.runInNewContext(source, {
     setTimeout, clearTimeout,
     Page: (value) => { page = value; },
     getApp: () => ({ globalData: { startupReady: true, session: current } }),
     require: (name) => {
       if (name.endsWith("session")) return { requireSession: () => current };
+      if (name.endsWith("pdf-reader")) return { open: async (owner, filePath, item, check) => {
+        check();
+        options.beforeOpen?.();
+        opened.push({ filePath });
+        if (options.allOpenFail || options.firstOpenFail && openCount++ === 0) throw new Error("invalid PDF");
+        owner._reader = { close() { owner.closed = true; } };
+        owner.setData({ reader: { count: 2 } });
+      } };
       if (name.endsWith("api")) return { callStaff: async (action, payload) => {
         calls.push(action);
-        if (options.access) return options.access(payload);
+        if (options.access) {
+          const result = await options.access(payload);
+          return result.access ? { access: { material, ...result.access } } : result;
+        }
         if (options.denied) throw Object.assign(new Error("denied"), { code: options.denied });
-        return { access: { url: "https://private.example.test/signed" } };
+        return { access: { material, url: "https://private.example.test/signed" } };
       } };
       if (name.endsWith("training-material-cache")) return {
         hasEntry: () => Boolean(options.cached || options.staleEntry),
@@ -41,15 +53,10 @@ function harness(options = {}) {
         return { onProgressUpdate: (callback) => callback({ progress: 34 }), abort: () => {} };
       },
       getFileSystemManager: () => ({ getFileInfo: ({ success }) => success({ size: options.bytes ?? 280 * 1024 }) }),
-      openDocument: (request) => {
-        options.beforeOpen?.();
-        opened.push({ filePath: request.filePath, showMenu: request.showMenu, fileType: request.fileType });
-        if (options.allOpenFail || options.firstOpenFail && openCount++ === 0) request.fail({ errMsg: "openDocument:fail invalid file" });
-        else request.success({});
-      }
+      openDocument: () => assert.fail("readers must not leave the watermarked page")
     }
   });
-  page.data = { ...page.data, session: { ...current }, materials: [{ id: "pdf", title: "测试", bytes: 280 * 1024 }], isHq: current.role === "hq" };
+  page.data = { ...page.data, session: { ...current }, materials: [material], isHq: current.role === "hq" };
   page.setData = (data) => Object.assign(page.data, data);
   return { page, calls, opened, loading, invalidated, switchActor: () => { current = { ...current, staffId: "other", uid: "other-uid" }; } };
 }
@@ -58,7 +65,7 @@ test("teacher reauthorizes cached PDF, reuses bytes and disables native document
   const h = harness({ cached: "/private/cached.pdf" });
   await h.page.openMaterial(tap);
   assert.deepEqual(h.calls, ["getTrainingMaterialAccess", "cache"]);
-  assert.deepEqual(h.opened, [{ filePath: "/private/cached.pdf", showMenu: false, fileType: "pdf" }]);
+  assert.deepEqual(h.opened, [{ filePath: "/private/cached.pdf" }]);
 });
 
 test("valid private cache opens after permission without signing or downloading", async () => {
@@ -125,7 +132,7 @@ test("partial PDF is never cached or opened", async () => {
   assert.equal(h.page.data.message, "PDF 文件不完整，请重新读取");
 });
 
-test("failed native cached PDF is invalidated and redownloaded exactly once", async () => {
+test("failed in-app cached PDF is invalidated and redownloaded exactly once", async () => {
   const h = harness({ cached: "/private/broken.pdf", firstOpenFail: true });
   await h.page.openMaterial(tap);
   assert.deepEqual(h.invalidated, ["pdf"]);
@@ -134,7 +141,7 @@ test("failed native cached PDF is invalidated and redownloaded exactly once", as
   assert.equal(h.page.data.error, false);
 });
 
-test("native failure after one refresh does not loop or keep a broken cache", async () => {
+test("reader failure after one refresh does not loop or keep a broken cache", async () => {
   const h = harness({ cached: "/private/broken.pdf", allOpenFail: true });
   await h.page.openMaterial(tap);
   assert.equal(h.opened.length, 2);
@@ -174,15 +181,23 @@ test("unloaded page or switched account cannot open a late authorized document",
   }
 });
 
-test("native PDF capture protection precedes opening and resets on return or unload", async () => {
+test("in-app PDF capture protection precedes opening and resets on return or unload", async () => {
   for (const role of ["hq","teacher"]) {
     const seen = [];
     const h = harness({ role, cached: "/private/cached.pdf", capture: o => {
       seen.push(o.visualEffect); o.success?.();
     }, beforeOpen: () => seen.push("reader") });
     await h.page.openMaterial(tap);
-    h.page.onHide();
     assert.deepEqual(seen, ["hidden","reader"]);
+    assert.equal(h.page.data.mark.name, "示例姓名");
+    assert.equal(h.page.data.mark.code, "TCH007");
+    assert.match(h.page.data.mark.time, /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/);
+    h.page.onHide();
+    assert.equal(h.page.data.mark, null);
+    assert.equal(h.page._markTimer, null);
+    assert.equal(h.page.data.reader, null);
+    assert.equal(h.page.closed, true);
+    assert.deepEqual(seen, ["hidden","reader","none"]);
     if (role === "teacher") h.page.onShow();
     h.page.onUnload();
     assert.deepEqual(seen, ["hidden","reader","none"]);
@@ -205,4 +220,29 @@ test("PDF retry, failure and unsupported controls never lock the rest of the min
     assert.equal(fallback.opened.length, 1);
     fallback.page.onUnload();
   }
+});
+
+test("missing authorization, swapped media and missing publication cannot reuse PDF cache", async () => {
+  for (const access of [{}, {cacheAuthorized:true,material:null},
+    ...[{id:"other"},{kind:"VIDEO"},{status:"ARCHIVED"}].map(changes =>
+      ({cacheAuthorized:true,material:{id:"pdf",kind:"PDF",status:"PUBLISHED",...changes}}))]) {
+    const h=harness({cached:"/private/cached.pdf",access:async()=>({access})});
+    await h.page.openMaterial(tap);
+    assert.equal(h.opened.length,0);
+    assert.equal(h.page.data.mark,null);
+    assert.equal(h.page.data.error,true);
+  }
+});
+
+test("a hidden reader cannot reopen from late access even after immediate return", async () => {
+  let done;
+  const h=harness({cached:"/private/cached.pdf",access:()=>new Promise(resolve=>{done=resolve;})});
+  const op=h.page.openMaterial(tap);
+  h.page.onHide();
+  h.page._visible=true;
+  done({access:{cacheAuthorized:true}});
+  await op;
+  assert.equal(h.opened.length,0);
+  assert.equal(h.page.data.openingId,"");
+  assert.equal(h.page.data.mark,null);
 });

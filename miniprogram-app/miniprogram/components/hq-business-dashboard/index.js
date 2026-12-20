@@ -9,10 +9,15 @@ function pageView(value = {}) {
   const page = dashboard.pageState(value);
   return { ...page, previousDisabled: page.page <= 1, nextDisabled: page.page >= page.totalPages };
 }
-function recordView(items, type) {
+function recordView(items, type, showTeacher = false) {
   const records = dashboard.records(items, type);
+  if (showTeacher) records.forEach((row, i) => {
+    const name = String(items[i].teacherName || items[i].teacher_name || "").trim();
+    row.teacherName = name || "未指定";
+    row.teacherId = name ? String(items[i].teacherId || items[i].teacher_id || "") : "";
+  });
   const visibleRows = Math.min(PAGE_SIZE, records.length);
-  return { businessRecords: records, businessTabletVisibleRows: visibleRows,
+  return { showTeacher, businessRecords: records, businessTabletVisibleRows: visibleRows,
     businessViewportHeight: 64 + (visibleRows ? visibleRows * 72 : 104) };
 }
 function summaryPayload(scope) {
@@ -124,7 +129,8 @@ Component({
         if (!current()) return;
         if (!Array.isArray(value?.records) || !Number.isFinite(Number(value.total))) throw new Error("业务明细返回不完整，请重新读取");
         const businessPage = pageView(value);
-        this.setData({ ...recordView(value.records, type), businessPage,
+        const showTeacher = !this.data.distributorId && requireSession(["hq", "distributor"])?.role === "hq";
+        this.setData({ ...recordView(value.records, type, showTeacher), businessPage,
           businessPageInput: String(businessPage.page), businessScrollLeft: 0 });
       } catch (error) {
         if (current()) this.setData({ businessError: error.message || "业务明细读取失败，请重新读取" });
@@ -173,6 +179,13 @@ Component({
     rememberScroll(event) {
       const value = Number(event.detail?.scrollLeft);
       if (Number.isFinite(value) && value >= 0) this.data.businessScrollLeft = value;
+    },
+    openTeacher(event) {
+      const id = String(event.currentTarget.dataset.id || "");
+      if (!this._attached || !this.data.showTeacher || this.data.distributorId || !/^[1-9]\d*$/.test(id)) return;
+      if (requireSession(["hq", "distributor"])?.role === "hq" && this.data.businessRecords.some(row => row.teacherId === id)) {
+        wx.navigateTo({ url: `/pages/teacher-detail/index?teacherId=${encodeURIComponent(id)}` });
+      }
     },
     openCustomer(event) {
       const code = String(event.currentTarget.dataset.code || "");

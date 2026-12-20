@@ -177,3 +177,23 @@ test("ranking caption shows at most three names without narrowing the applied sc
   r.page.openHqProductPicker();for(const id of ["1","2","3","4","5"])r.page.toggleHqDraftProduct({currentTarget:{dataset:{id}}});await r.page.confirmHqProductPicker();
   assert.equal(r.page.data.hqProductScopeLabel,"项目1、项目2、项目3等共 5 个项目");assert.equal(r.page.data.hqProductScopeFullLabel,"项目1、项目2、项目3、项目4、项目5");assert.deepEqual(clone(r.page.data.hqProductIds),["1","2","3","4","5"]);
 });
+
+test("HQ overview shows only the attributed teacher name across tabs, scoped views stay unchanged", async () => {
+  const face = async () => pageData([{...record(),teacherName:"示例老师",teacherId:"83",teacherCode:"TCH099"}, {...record("2"),submitterName:"经办人"}]);
+  for (const role of ["hq","distributor"]) {
+    const {component,navigations} = fixture({face, session:{role}});
+    await component.refresh();
+    for (const type of ["RECHARGE","REFUND","EXPERIENCE","VERIFICATION"]) {
+      component.data.businessType=type;
+      await component.loadRecords(1);
+      assert.equal(component.data.showTeacher, role==="hq");
+      for (const id of ["", "999", "83"]) component.openTeacher({currentTarget:{dataset:{id}}});
+      assert.deepEqual(navigations.splice(0),role==="hq"?["/pages/teacher-detail/index?teacherId=83"]:[]);
+      assert.equal(component.data.businessRecords[0].teacherName,role==="hq"?"示例老师":undefined);
+      assert.equal(component.data.businessRecords[1].teacherName,role==="hq"?"未指定":undefined);
+    }
+  }
+  const markup=fs.readFileSync(path.join(mini,"components/hq-business-dashboard/index.wxml"),"utf8");
+  assert.ok(markup.includes('>次数</view><view wx:if="{{showTeacher}}" class="table-cell">老师</view><view class="table-cell">提交时间</view>'));
+  assert.match(markup, /item.unitCount.*showTeacher.*catchtap="openTeacher".*item.teacherName.*item.submittedAt/);
+});

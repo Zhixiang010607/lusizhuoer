@@ -1,6 +1,16 @@
+# faceRecognition v167 客户查询按建档老师筛选
+
+当前版本：`v167`，交付包 `faceRecognition-v167.zip`。health 示例 `{"version": "v167"}`。
+
+客户查询按当前授权门店读取建档老师，支持全部、未指定和指定老师。保留旧版业务阶段筛选。门店建档不关联业务老师，转店不改变建档人。无数据库迁移或核销改动。
+
+核对原包和配置备份后依次部署 distributorPortal v7、faceRecognition v167，使用包内 Linux 依赖，关闭远程 npm 安装。核对 health、配置、定时器及回下载字节，再上传小程序开发版 0.3.115。其他版本见 docs/releases/current-cloud-versions.md。
+
+## 历史版本
+
 # faceRecognition v166 总部待审红点
 
-当前版本：`v166`，交付包 `faceRecognition-v166.zip`。health 示例 `{"version": "v166"}`。
+历史版本：`v166`，交付包 `faceRecognition-v166.zip`。health 示例 `{"version": "v166"}`。
 
 staffAccount v120、faceRecognition v166 使用同一免费 IM 应用。仅在服务器环境变量设置 REVIEW_IM_APP_ID 和 REVIEW_IM_KEY。切勿将密钥放入源码、客户端、日志或交付包。使用已打包的 Linux 依赖，关闭远程 npm 安装。部署后以 reviewIMProbe=true 调用 health，只核对 IM 状态，不发送消息。审核短信总开关保持关闭，禁止重建分钟任务。无需新 SQL。
 

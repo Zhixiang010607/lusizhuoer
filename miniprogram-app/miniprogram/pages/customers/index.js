@@ -7,20 +7,15 @@ const PAGE_SIZE = 10;
 const EMPTY_SUMMARY = Object.freeze({ total: 0, selectedTotal: 0, active: 0, archived: 0, informationOnly: 0, rechargedNoConsumption: 0, rechargedWithConsumption: 0 });
 function labels(options) { return options.map((item) => item.label); }
 function values(options) { return options.map((item) => item.value); }
-function processLabel(value) {
-  return ({
-    INFORMATION_ONLY: "有信息但没有充值",
-    RECHARGED_NO_CONSUMPTION: "已充值但没有消费",
-    RECHARGED_WITH_CONSUMPTION: "已充值并已有消费"
-  })[String(value || "").toUpperCase()] || "—";
-}
+const DEFAULT_TEACHERS = [{ id: "ALL", name: "全部老师" }, { id: "UNASSIGNED", name: "未指定" }];
 function customerRows(rows = []) {
   return rows.map((item) => ({
     ...item,
     customerCode: String(item.customerCode || ""), customerName: String(item.customerName || "—"),
     birthDate: query.displayDateAny(item.birthDate, item.birth_date), ageLabel: formatCustomerAge(query.displayDateAny(item.birthDate, item.birth_date)), storeName: String(item.storeName || item.store_name || "—"),
     statusLabel: String(item.customerStatus || "").toUpperCase() === "ARCHIVED" ? "已封存" : "活跃",
-    processLabel: processLabel(item.customerProcessStatus),
+    creatorTeacherName: String(item.creatorTeacherName || "").trim() || "未指定",
+    creatorTeacherId: String(item.creatorTeacherName || "").trim() ? String(item.creatorTeacherId || "") : "",
     rechargeCount: Number(item.totalRechargeCount !== undefined ? item.totalRechargeCount : item.rechargeCount || 0),
     verificationCount: Number(item.totalVerificationCount !== undefined ? item.totalVerificationCount : item.verificationCount || 0),
     createdAtLabel: query.displayDateAny(item.createdAt, item.created_at)
@@ -39,7 +34,7 @@ Page({
     cursorStack: [null], nextCursor: null,
     storeSearchOptions: [{ id: "ALL", name: "全部门店" }], selectedStoreId: "ALL", queryStoreId: "",
     stores: [], storeLabels: ["全部门店"], storeIndex: 0,
-    processLabels: labels(query.CUSTOMER_PROCESS_OPTIONS), processValues: values(query.CUSTOMER_PROCESS_OPTIONS), processIndex: 0,
+    teachers: DEFAULT_TEACHERS, teacherIndex: 0, teachersLoading: false, teachersFailed: false,
     statusLabels: labels(query.CUSTOMER_STATUS_OPTIONS), statusValues: values(query.CUSTOMER_STATUS_OPTIONS), statusIndex: 0,
     timeLabels: labels(query.TIME_OPTIONS), timeValues: values(query.TIME_OPTIONS), ...query.defaultTimeFilter(),
     today: query.businessToday(),
@@ -52,10 +47,10 @@ Page({
     if (!session) return;
     this.setData({ session });
     if (["hq", "distributor"].includes(session.role)) await this.loadStores();
-    await this.load(1);
+    if (!this._unloaded) await Promise.all([this.load(1), this.loadTeachers()]);
   },
-  onShow() { if (this._needsCustomerRefresh && !this._unloaded) { this._needsCustomerRefresh = false; this.resetPaging(); return this.load(1); } },
-  onPullDownRefresh() { this.resetPaging(); this.load(1).finally(() => wx.stopPullDownRefresh()); },
+  onShow() { if (this._needsCustomerRefresh && !this._unloaded) { this._needsCustomerRefresh = false; this.resetPaging(); return Promise.all([this.load(1), this.loadTeachers()]); } },
+  onPullDownRefresh() { this.resetPaging(); Promise.all([this.load(1), this.loadTeachers()]).finally(() => wx.stopPullDownRefresh()); },
   onUnload() { this._unloaded = true; this._exportPayload = null;
     this._requestEpoch = Number(this._requestEpoch || 0) + 1;
     this._scrollResetEpoch = Number(this._scrollResetEpoch || 0) + 1;
@@ -80,6 +75,30 @@ Page({
     } catch (error) { this.setData({ message: error.message || "门店范围读取失败", error: true }); }
   },
 
+  async loadTeachers() {
+    const epoch = this._teacherEpoch = (this._teacherEpoch || 0) + 1;
+    const storeId = this.data.queryStoreId;
+    const selected = this.data.teachers[this.data.teacherIndex]?.id;
+    const valid = () => !this._unloaded && epoch === this._teacherEpoch;
+    this.setData({ teachersLoading: true, teachersFailed: false });
+    try {
+      const result = await callFace("queryStoreCustomers", {
+        creatorTeachersOnly: true, ...(storeId ? { storeId } : {})
+      });
+      if (!valid()) return;
+      if (!Array.isArray(result.creatorTeachers)) throw new Error("老师列表读取失败");
+      const teachers = [...DEFAULT_TEACHERS, ...result.creatorTeachers];
+      const index = teachers.findIndex(item => item.id === selected);
+      this.setData({ teachers, teacherIndex: Math.max(0, index), teachersLoading: false });
+      if (index < 0 && this.data.mode === "browse") {
+        this.resetPaging();
+        await this.load(1);
+      }
+    } catch (_) {
+      if (valid()) this.setData({ teachersLoading: false, teachersFailed: true });
+    }
+  },
+
   resetPaging() { this.setData({ page: 1, pageJump: "1", cursorStack: [null], nextCursor: null }); },
   scopedPayload(cursor = null, basePayload = null) {
     if (basePayload) {
@@ -93,7 +112,7 @@ Page({
       payload.name = String(this.data.name || "").trim();
       payload.birthDate = this.data.birthDate;
     } else {
-      payload.processStatus = this.data.processValues[this.data.processIndex] || "ALL";
+      payload.creatorTeacherId = this.data.teachers[this.data.teacherIndex].id;
       payload.customerStatus = this.data.statusValues[this.data.statusIndex] || "ALL";
       payload.startDate = this.data.startDate;
       payload.endDate = this.data.endDate;
@@ -169,11 +188,20 @@ Page({
     const value = Number(event.detail.value) || 0;
     const storeIndex = Math.max(0, value - 1);
     const selectedStoreId = value ? this.data.storeSearchOptions[value - 1]?.id || "" : "";
-    this.invalidateRequest({ storeIndex, selectedStoreId, queryStoreId: selectedStoreId === "ALL" ? "" : selectedStoreId, name: "", birthDate: "" });
+    const queryStoreId = selectedStoreId === "ALL" ? "" : selectedStoreId;
+    const changed = queryStoreId !== this.data.queryStoreId;
+    this.invalidateRequest({ storeIndex, selectedStoreId, queryStoreId, name: "", birthDate: "",
+      ...(changed ? { teachers: DEFAULT_TEACHERS, teacherIndex: 0 } : {}) });
+    this.resetPaging();
+    if (changed) return this.loadTeachers();
   },
   queryCustomerChanged(event) { this.invalidateRequest({ name: event.detail.customerName || "", birthDate: event.detail.birthDate || "" }); },
-  chooseStore(event) { this.invalidateRequest({ storeIndex: Number(event.detail.value) }); },
-  chooseProcess(event) { this.invalidateRequest({ processIndex: Number(event.detail.value) }); },
+  chooseTeacher(event) {
+    const teacherIndex = Number(event.detail.value);
+    if (this.data.teachersLoading || !this.data.teachers[teacherIndex]) return;
+    this.invalidateRequest({ teacherIndex });
+    this.resetPaging();
+  },
   chooseStatus(event) { this.invalidateRequest({ statusIndex: Number(event.detail.value) }); },
   chooseTime(event) {
     const timeIndex = Number(event.detail.value);
@@ -193,10 +221,10 @@ Page({
   },
   resetSearch() {
     this.invalidateRequest({
-      mode: "browse", storeIndex: 0, selectedStoreId: "ALL", queryStoreId: "", processIndex: 0, statusIndex: 0,
+      mode: "browse", storeIndex: 0, selectedStoreId: "ALL", queryStoreId: "", teachers: DEFAULT_TEACHERS, teacherIndex: 0, statusIndex: 0,
       ...query.defaultTimeFilter(), name: "", birthDate: ""
     });
-    this.resetPaging(); this.load(1);
+    this.resetPaging(); this.load(1); this.loadTeachers();
   },
   previousPage() { if (!this.data.loading && this.data.page > 1) this.load(this.data.page - 1); },
   nextPage() { if (!this.data.loading && this.data.page < this.data.totalPages) this.load(this.data.page + 1); },
@@ -207,6 +235,13 @@ Page({
       this.setData({ message: `请输入 1 到 ${this.data.totalPages} 的有效页码`, error: true }); return;
     }
     this.load(page);
+  },
+  openTeacher(event) {
+    const id = String(event.currentTarget.dataset.id || "");
+    if (this.data.session.role !== "hq" || !/^[1-9]\d*$/.test(id) || !this.data.customers.some(row => row.creatorTeacherId === id)) return;
+    if (requireSession(["hq", "store", "distributor"])?.role !== "hq") return;
+    this._needsCustomerRefresh = true;
+    wx.navigateTo({ url: `/pages/teacher-detail/index?teacherId=${encodeURIComponent(id)}` });
   },
   openCustomer(event) {
     const code = String(event.currentTarget.dataset.code || "");

@@ -2,7 +2,9 @@
 
 本文件与current-cloud-versions.json是当前跨函数部署基线；各旧ZIP内README的日期矩阵是该包发布时的历史快照，不为更新矩阵而重新上传未变更函数。
 
-交付目标为 staffAccount v123、distributorPortal v6、faceRecognition v166、verificationPhoto v15（共享实现 v14）、customerRating v11、teacherCreate v11。
+交付目标为 staffAccount v123、distributorPortal v7、faceRecognition v167、verificationPhoto v15（共享实现 v14）、customerRating v11、teacherCreate v11。
+
+客户查询新增建档老师筛选。核对原版本与备份后先部署 distributorPortal v7 和 faceRecognition v167，关闭远程依赖安装，验证版本、配置、定时器和回下载代码，再上传小程序 0.3.115 开发版。保留业务阶段旧协议和原有数据权限。不执行 SQL。
 
 PDF 首页修复已部署 staffAccount v123，沿用 SQL 123。核对运行版本、配置、IM 和回下载的 9,558 个文件均通过。经备份校验后已为一份已发布的 PDF 补上封面，并独立回读。开发版 0.3.114 已上传，未提审。培训资料阅读和播放在支持的设备上请求隐藏截屏和录屏内容。iOS 截图和微信原生阅读器需注意平台限制。[部署记录](2026-12-20-training-114.json)
 

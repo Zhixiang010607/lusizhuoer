@@ -1,6 +1,16 @@
+# distributorPortal v7 客户查询按建档老师筛选
+
+当前版本：`v7`，交付包 `distributorPortal-v7.zip`。health 示例 `{"version": "v7"}`。
+
+客户查询按当前授权门店读取建档老师，支持全部、未指定和指定老师。保留旧版业务阶段筛选。门店建档不关联业务老师，转店不改变建档人。无数据库迁移或核销改动。
+
+核对原包和配置备份后依次部署 distributorPortal v7、faceRecognition v167，使用包内 Linux 依赖，关闭远程 npm 安装。核对 health、配置、定时器及回下载字节，再上传小程序开发版 0.3.115。其他版本见 docs/releases/current-cloud-versions.md。
+
+## 历史版本
+
 # distributorPortal v6 多项目充值
 
-当前版本：`v6`，交付包 `distributorPortal-v6.zip`。health 示例 `{"version": "v6"}`。
+历史版本：`v6`，交付包 `distributorPortal-v6.zip`。health 示例 `{"version": "v6"}`。
 
 品牌商仅在已授权门店查询充值主单和项目明细，统计继续按项目实际次数计算。
 

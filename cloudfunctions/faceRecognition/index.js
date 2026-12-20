@@ -7,7 +7,7 @@ const https = require("https");
 const { parseTeacherLookup, lookupCustomerCondition } = require("./teacher-customer-lookup");
 
 const PHOTO_ONLY_FUNCTION = String(process.env.VERIFICATION_PHOTO_ONLY_FUNCTION || "").trim() === "1";
-const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v166";
+const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v167";
 const OPERATIONAL_EXPORT_MAX_ROWS = 1000;
 const CLEANUP_TIMER_TRIGGER_NAME = PHOTO_ONLY_FUNCTION
   ? "cleanup-verification-photo-uploads-hourly"
@@ -2619,7 +2619,28 @@ async function queryStoreCustomers(event = {}) {
   if (Boolean(cursorCreatedAt) !== Boolean(cursorIdText)) fail("分页游标不完整。", "BAD_REQUEST");
   const cursorId = cursorIdText ? businessQueryDatabaseId(cursorIdText, "分页客户") : "";
 
-  const baseClauses = [scopedStoreClause(caller, "c.created_store_id")];
+  // The creator stays with the customer after a transfer. Scope always follows
+  // the current store, including when loading the picker without a date range.
+  const scope = scopedStoreClause(caller, "c.created_store_id");
+  const creatorJoin = `LEFT JOIN public.staff_accounts creator
+          ON creator.id = c.created_by_account_id AND creator.role_code = 'teacher'
+     LEFT JOIN public.teachers creator_teacher ON creator_teacher.staff_account_id = creator.id`;
+  if (event.creatorTeachersOnly === true) {
+    const rows = await executeSql(`SELECT DISTINCT creator_teacher.id, creator_teacher.teacher_name
+         FROM public.customers c
+         ${creatorJoin}
+        WHERE ${scope} AND creator_teacher.id IS NOT NULL
+        ORDER BY creator_teacher.teacher_name, creator_teacher.id`);
+    return { ok: true, creatorTeachers: rows.map(row => ({
+      id: String(row.id), name: String(row.teacher_name || "").trim()
+    })) };
+  }
+  const baseClauses = [scope];
+  const teacher = mode === "browse" ? String(event.creatorTeacherId ?? "ALL").trim() : "ALL";
+  if (teacher === "UNASSIGNED") baseClauses.push("creator_teacher.id IS NULL");
+  else if (teacher !== "ALL") {
+    baseClauses.push(`creator_teacher.id = ${businessQueryDatabaseId(teacher, "建档老师")}::bigint`);
+  }
   if (mode === "manual") {
     if (name) baseClauses.push(`c.customer_name ILIKE '%' || ${sqlText(name)} || '%'`);
     if (birthDate) baseClauses.push(`c.birth_date = ${sqlText(birthDate)}::date`);
@@ -2647,9 +2668,11 @@ async function queryStoreCustomers(event = {}) {
                              COUNT(*) FILTER (WHERE c.customer_process_status = 'RECHARGED_NO_CONSUMPTION') AS recharged_no_consumption,
                              COUNT(*) FILTER (WHERE c.customer_process_status = 'RECHARGED_WITH_CONSUMPTION') AS recharged_with_consumption
                         FROM public.customers c
+                        ${teacher === "ALL" ? "" : creatorJoin}
                        WHERE ${baseClauses.join(" AND ")}`;
   const listSql = `SELECT c.id, c.customer_code, c.customer_name, c.birth_date, c.customer_status,
-            c.customer_process_status,
+            c.customer_process_status, creator_teacher.id::text AS creator_teacher_id,
+            creator_teacher.teacher_name AS creator_teacher_name,
             (SELECT COALESCE(SUM(recharge.unit_count), 0)::bigint
                FROM public.recharge_records recharge
               WHERE recharge.customer_id = c.id
@@ -2664,6 +2687,7 @@ async function queryStoreCustomers(event = {}) {
             TO_CHAR(c.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_created_at
        FROM public.customers c
        JOIN public.stores s ON s.id = c.created_store_id
+       ${creatorJoin}
       WHERE ${listClauses.join(" AND ")}
       ORDER BY c.created_at DESC, c.id DESC
       LIMIT ${limit + 1}`;
@@ -2704,6 +2728,8 @@ async function queryStoreCustomers(event = {}) {
       customerCode: customer.customer_code, customerName: customer.customer_name,
       birthDate: customer.birth_date, customerStatus: customer.customer_status,
       customerProcessStatus: customer.customer_process_status,
+      creatorTeacherName: String(customer.creator_teacher_name || "").trim(),
+      ...(caller.role === "hq" && customer.creator_teacher_id ? { creatorTeacherId: String(customer.creator_teacher_id) } : {}),
       totalRechargeCount: Number(customer.total_recharge_count || 0),
       totalVerificationCount: Number(customer.normal_verification_count || 0),
       createdAt: customer.created_at, storeId: String(customer.store_id),

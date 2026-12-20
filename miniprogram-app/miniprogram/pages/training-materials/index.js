@@ -6,6 +6,7 @@ const uploadQueue = require("../../services/training-material-upload-queue");
 const materialCache = require("../../services/training-material-cache");
 
 const videos = require("./video-upload");
+const pdfReader = require("./pdf-reader");
 const { envId } = require("../../config/env");
 
 function withDeadline(work) {
@@ -111,6 +112,7 @@ function sameReader(session) {
 
 Page({
   data: {
+    reader: null, pdfTop: 0, pdfLeft: 0, mark: null, expanded: false,
     kind: "PDF", covers: {}, player: null, videoTask: null, localRetry: false,
     session: {}, isHq: false, loading: true, busy: false, openingId: "", keyword: "",
     title: "", selectedFile: null, materials: [], pendingTasks: [], failedTasks: [], cancellingId: "",
@@ -141,7 +143,6 @@ Page({
   },
   onShow() {
     this._visible = true;
-    this.releaseCapture("PDF");
     if (this.data.isHq) { this.syncPendingTasks(); void uploadQueue.resume({ ownerStaffId: this.data.session.staffId }); }
     if (this._local && this.data.isHq && this.data.kind === "PDF" && !this._localRecovering) {
       this._refreshOnShow = false;
@@ -153,22 +154,80 @@ Page({
       void this.loadMaterials({ background: true });
     }
   },
-  onHide() { this.stopCovers(); this.setData({ covers: {} }); this.closeVideo(); this._visible = false; this._refreshOnShow = true; this.stopProgressTicker(); },
+  onHide() { this.closeReader(); this.stopCovers(); this.setData({ covers: {} }); this.closeVideo(); this._visible = false; this._refreshOnShow = true; this.stopProgressTicker(); },
   onUnload() {
     this._unloaded = true;
+    this.closeReader();
+    this.stopMark();
     this.releaseCapture();
     this.stopCovers();
     this._visible = false;
     this.stopProgressTicker();
-    this._downloadTask?.abort?.();
-    this._downloadTask = null;
     this._epoch = Number(this._epoch || 0) + 1;
     this._stopVideo?.();
     this._unsubscribe?.();
     this._unsubscribe = null;
   },
-  // WeChat applies this setting beyond the current page. Keep it while the
-  // native PDF viewer covers this page, then restore on return or unload.
+  startMark(kind) {
+    this.stopMark();
+    this._markKind = kind;
+    const owner = this.data.session;
+    const name = String(owner.staffName || (owner.role === "hq" ? "总部" : "老师")).trim();
+    const code = String(owner.teacherCode || owner.staffCode || owner.teacherId || owner.staffId);
+    let position = 0;
+    const update = () => {
+      if (this._markKind !== kind || this._unloaded) return;
+      if (!sameReader(owner) || this._visible === false) {
+        if (kind === "PDF") this.closeReader();
+        else this.closeVideo();
+        return;
+      }
+      const time = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 19).replace("T", " ");
+      this.setData({ mark: { name, code, time, position } });
+      if (kind === "PDF") this._reader?.refreshMark();
+      position = (position + 1) % 4;
+      this._markTimer = setTimeout(update, 60000);
+      this._markTimer?.unref?.();
+    };
+    update();
+  },
+  stopMark(kind) {
+    if (kind && this._markKind !== kind) return;
+    if (this._markTimer != null) clearTimeout(this._markTimer);
+    this._markTimer = null;
+    this._markKind = null;
+    if (!this._unloaded && this.data.mark) this.setData({ mark: null });
+  },
+  closeReader() {
+    this._readEpoch = (this._readEpoch || 0) + 1;
+    this._downloadTask?.abort?.();
+    this._downloadTask = null;
+    if (this.data.kind === "PDF" && this.data.openingId) wx.hideLoading();
+    this._reader?.close();
+    this._reader = null;
+    if (!this._unloaded && this.data.kind === "PDF") {
+      this.setData({ reader: null, openingId: "", pdfTop: 0, pdfLeft: 0 });
+    }
+    this.stopMark("PDF");
+    this.releaseCapture("PDF");
+  },
+  pdfFailed() {
+    this.closeReader();
+    if (!this._unloaded) this.setData({ message: "此页显示失败，请重新打开课件", error: true });
+  },
+  readerAction(action, value) {
+    if (!this._reader) return;
+    if (!sameReader(this.data.session)) return this.closeReader();
+    try { this._reader[action](value); } catch (_) { this.pdfFailed(); }
+  },
+  scrollPdf(event) { this.readerAction("scroll", event.detail); },
+  touchPdf(event) { this.readerAction("touch", event.touches); },
+  zoomPdf(event) { this.readerAction("zoom", Number(event.currentTarget.dataset.step)); },
+  onResize(event) { this.readerAction("resize", event.size); },
+  expandVideo() {
+    if (this.data.player && sameReader(this.data.session)) this.setData({ expanded: !this.data.expanded });
+  },
+  // WeChat applies this setting beyond the current page. Restore it on exit.
   async protectCapture(kind) {
     if (typeof wx.setVisualEffectOnCapture !== "function") return;
     this._captureKind = kind;
@@ -336,6 +395,7 @@ Page({
       // snapshot. Later searches/returns still use the current server list.
       const confirmed = options.confirmedMaterial;
       if (confirmed?.id && !rows.some((item) => item.id === confirmed.id)) rows.unshift(confirmed);
+      if (this.data.player && !rows.some(row => row.id === this.data.player.id && row.status === "PUBLISHED")) this.closeVideo();
       this.setData({ materials: rows, covers: {} });
     } catch (error) {
       if (isCurrent()) this.setData({ message: options.confirmedMaterial
@@ -361,7 +421,7 @@ Page({
   switchLearning(event) {
     const kind = event.currentTarget.dataset.kind;
     if (!["PDF", "VIDEO"].includes(kind) || kind === this.data.kind || this.data.busy || this.data.openingId) return;
-    this.releaseCapture("PDF");
+    this.closeReader();
     this.closeVideo();
     this._drafts = this._drafts || {};
     const { title, selectedFile, keyword } = this.data;
@@ -397,6 +457,7 @@ Page({
   },
   async openVideo(row) {
     if (!sameReader(this.data.session) || row.status !== "PUBLISHED") return;
+    if (this.data.player) this.closeVideo();
     const epoch = this._playEpoch = (this._playEpoch || 0) + 1;
     this.setData({ openingId: row.id, message: "", error: false, player: null });
     const valid = () => !this._unloaded && this._visible !== false && this._playEpoch === epoch && sameReader(this.data.session);
@@ -410,6 +471,7 @@ Page({
         if (this._playEpoch === epoch) this.releaseCapture("VIDEO");
         return;
       }
+      this.startMark("VIDEO");
       this.setData({ player: { id: row.id, url: access.url } });
     } catch (_) {
       if (this._playEpoch === epoch) this.releaseCapture("VIDEO");
@@ -419,7 +481,8 @@ Page({
   closeVideo() {
     this._playEpoch = (this._playEpoch || 0) + 1;
     this.releaseCapture("VIDEO");
-    if (this.data.kind === "VIDEO") this.setData({ player: null, openingId: "" });
+    this.stopMark("VIDEO");
+    if (!this._unloaded && (this.data.kind === "VIDEO" || this.data.player)) this.setData({ player: null, expanded: false, openingId: "" });
   },
   videoError(event) {
     if (event.currentTarget.dataset.id !== this.data.player?.id) return;
@@ -602,17 +665,15 @@ Page({
     const id = String(event.currentTarget.dataset.id || "");
     if (!id || this.data.openingId || this.data.busy || this.data.materials.find((item) => item.id === id)?.status === "ARCHIVED") return;
     const row = this.data.materials.find(item => item.id === id);
-    if (row?.kind === "VIDEO") return this.openVideo(row);
+    if (!row || row.status !== "PUBLISHED" || this.data.reader || this._visible === false || !sameReader(this.data.session)) return;
+    if (row.kind === "VIDEO") return this.openVideo(row);
+    const epoch = this._readEpoch = (this._readEpoch || 0) + 1;
     this.setData({ openingId: id, message: "正在打开全屏 PDF…", error: false });
     wx.showLoading({ title: "正在打开", mask: true });
     const owner = { ...this.data.session };
     let stage = "ACCESS";
     const assertCurrentReader = () => {
-      let current;
-      if (!this._unloaded) {
-        try { const data = getApp().globalData; current = data.startupReady === true ? data.session : null; } catch (_) {}
-      }
-      if (!current || !["hq", "teacher"].includes(current.role) || current.staffId !== owner.staffId || current.uid !== owner.uid || current.role !== owner.role || current.loginAt !== owner.loginAt) {
+      if (this._unloaded || this._visible === false || this._readEpoch !== epoch || !sameReader(owner)) {
         const error = new Error("阅读已取消");
         error.code = "READER_CANCELLED";
         throw error;
@@ -630,11 +691,14 @@ Page({
         materialCache.find(material)
       ]);
       assertCurrentReader();
+      if (!result.access?.material || (result.access.cacheAuthorized !== true && !/^https:\/\//.test(result.access.url))) {
+        throw new Error("没有取得阅读权限");
+      }
       let url = String(result.access?.url || "");
       let filePath = cachedPath;
       if (result.access?.material) {
         const latest = materialView(result.access.material);
-        if (latest.id !== id || latest.status !== "PUBLISHED") throw new Error("没有取得有效的资料信息");
+        if (latest.id !== id || latest.kind !== "PDF" || latest.status !== "PUBLISHED") throw new Error("没有取得有效的资料信息");
         if (latest.bytes !== material.bytes || latest.publishedAt !== material.publishedAt || latest.createdAt !== material.createdAt) filePath = "";
         material = latest;
       }
@@ -647,9 +711,10 @@ Page({
           assertCurrentReader();
           url = String(fresh.access?.url || "");
           if (!/^https:\/\//.test(url)) throw new Error("没有取得有效的临时阅读地址");
-          if (fresh.access?.material) {
+          if (!fresh.access?.material) throw new Error("没有取得有效的资料信息");
+          {
             const latest = materialView(fresh.access.material);
-            if (latest.id !== id || latest.status !== "PUBLISHED") throw new Error("没有取得有效的资料信息");
+            if (latest.id !== id || latest.kind !== "PDF" || latest.status !== "PUBLISHED") throw new Error("没有取得有效的资料信息");
             material = latest;
           }
         }
@@ -666,8 +731,8 @@ Page({
             wx.showLoading({ title: `读取 PDF ${Math.floor(percent)}%`, mask: true });
           });
         });
-        this._downloadTask = null;
         assertCurrentReader();
+        this._downloadTask = null;
         if (Number(downloaded.statusCode) < 200 || Number(downloaded.statusCode) >= 300 || !downloaded.tempFilePath) {
           throw new Error("PDF 临时读取失败");
         }
@@ -684,11 +749,14 @@ Page({
         stage = "OPEN";
         await this.protectCapture("PDF");
         assertCurrentReader();
-        if (this._visible === false) throw Object.assign(new Error("阅读已取消"), { code: "READER_CANCELLED" });
-        wx.hideLoading();
+        this.startMark("PDF");
         try {
-          await wxCall((resolve, reject) => wx.openDocument({ filePath: path, fileType: "pdf", showMenu: false, success: resolve, fail: reject }));
+          await pdfReader.open(this, path, material, assertCurrentReader);
+          assertCurrentReader();
+          wx.hideLoading();
         } catch (error) {
+          assertCurrentReader();
+          this.stopMark("PDF");
           this.releaseCapture("PDF");
           throw error;
         }
@@ -702,23 +770,27 @@ Page({
         assertCurrentReader();
         filePath = await readFreshFile();
         try { await openFile(filePath); }
-        catch (retryError) { await materialCache.invalidate(id); throw retryError; }
+        catch (retryError) { assertCurrentReader(); await materialCache.invalidate(id); throw retryError; }
       }
       if (this._unloaded) return;
       assertCurrentReader();
-      // Open the complete native temporary file first. Copying a 100MB PDF
+      // Open the complete temporary file first. Copying a 100MB PDF
       // into private cache must not sit on the reader's critical path.
       if (!fromCache || filePath !== cachedPath) void materialCache.store(filePath, material).catch(() => {});
       this.setData({ message: "", error: false });
     } catch (error) {
+      if (epoch !== this._readEpoch) return;
+      this.stopMark("PDF");
       this.releaseCapture("PDF");
       wx.hideLoading();
       if (this._unloaded || error.code === "READER_CANCELLED") return;
       if (["NOT_FOUND", "FORBIDDEN"].includes(String(error.code || "").toUpperCase())) await materialCache.invalidate(id);
-      if (!this._unloaded) this.setData({ message: readingError(error, stage), error: true });
+      if (!this._unloaded && epoch === this._readEpoch && sameReader(owner)) this.setData({ message: readingError(error, stage), error: true });
     } finally {
-      this._downloadTask = null;
-      if (!this._unloaded) this.setData({ openingId: "" });
+      if (epoch === this._readEpoch) {
+        this._downloadTask = null;
+        if (!this._unloaded) this.setData({ openingId: "" });
+      }
     }
   },
   async archiveMaterial(event) {

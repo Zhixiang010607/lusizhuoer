@@ -92,7 +92,7 @@
   {
     "source": "cloudfunctions/faceRecognition/index.js",
     "function": "queryStoreCustomers",
-    "sha256": "13a90688953b97197dcf443d2be02af29e01dd3f7b5ffef225460225c9c34bad"
+    "sha256": "489b0422a0f87ccafc5d818d2fe5c75ab63ebafb6e5add356a01a4e826c16f43"
   },
   {
     "source": "cloudfunctions/faceRecognition/index.js",

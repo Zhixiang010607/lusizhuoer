@@ -25,19 +25,18 @@ function rowIdentity(kind, row) {
   return identityPart(row.id);
 }
 const status = value => ({ACTIVE:"活跃",ARCHIVED:"已封存",PENDING:"待审核",APPROVED:"已通过",REJECTED:"已驳回",VOIDED:"已作废"})[String(value)] || "—";
-const stage = value => ({INFORMATION_ONLY:"有信息但没有充值",RECHARGED_NO_CONSUMPTION:"已充值但没有消费",RECHARGED_WITH_CONSUMPTION:"已充值并已有消费"})[value] || "—";
 const day = value => value ? formatShanghaiTimestamp(value).slice(0,10) : "—";
 const time = value => value ? formatShanghaiTimestamp(value).slice(11) : "—";
 function duration(seconds) { if(seconds === null || seconds === undefined) return "—"; const m=Math.floor(Number(seconds)/60); return `${Math.floor(m/60)}小时${m%60}分`; }
 function reportText(r) { return [["今日完成事项",r.completedWork],["客户项目进展",r.customerProjectProgress],["问题与支持",r.problemsAndSupport],["明日计划",r.tomorrowPlan]].filter(([,v])=>v).map(([k,v])=>`${k}：${v}`).join("\n") || "—"; }
 const col=(key,header,width,type)=>({key,header,width,type});
-function documentModel(kind, result, payload = {}, team = false) {
+function documentModel(kind, result, payload = {}, team = false, role = "") {
   if (!EXPORT_KINDS.has(kind)) throw new Error("导出类型无效");
   let rows, columns, title;
   const number=col("number","序号",6,"number"), name=col("customerName","客户",14), age=col("age","年龄",7), state=col("status","状态",9);
   if(kind === "CUSTOMER") {
-    title="客户查询"; rows=(result.customers || []).map(r=>({...r,age:formatCustomerAge(r.birthDate),recharge:r.totalRechargeCount,verification:r.totalVerificationCount,stage:stage(r.customerProcessStatus),status:status(r.customerStatus),date:day(r.createdAt)}));
-    columns=[number,col("customerName","姓名",14),col("recharge","充值",10,"number"),col("verification","核销",10,"number"),col("storeName","门店",20),age,col("stage","业务阶段",23),col("date","建档日期",14),col("status","客户状态",9)];
+    title="客户查询"; rows=(result.customers || []).map(r=>({...r,age:formatCustomerAge(r.birthDate),recharge:r.totalRechargeCount,verification:r.totalVerificationCount,creatorTeacherName:String(r.creatorTeacherName||"").trim()||"未指定",status:status(r.customerStatus),date:day(r.createdAt)}));
+    columns=[number,col("customerName","姓名",14),col("recharge","充值",10,"number"),col("verification","核销",10,"number"),col("storeName","门店",20),age,col("creatorTeacherName","老师",14),col("date","建档日期",14),col("status","客户状态",9)];
   } else if(kind === "ATTENDANCE") {
     title=`${result.attendanceDate}打卡情况`; rows=(result.exportRows || []).map(r=>({...r,status:({COMPLETE:"完整打卡",CLOCK_IN_ONLY:"仅上班打卡",CLOCK_OUT_ONLY:"仅下班打卡",MISSING:"未打卡"})[r.attendanceStatus] || "—",clockIn:time(r.clockInAt),clockOut:time(r.clockOutAt),duration:duration(r.workDurationSeconds)}));
     columns=[number,col("teacherName","老师",16),col("phone","电话",16),col("status","打卡状态",14),col("clockIn","上班时间",14),col("clockOut","下班时间",14),col("duration","工作时长",15)];
@@ -49,9 +48,10 @@ function documentModel(kind, result, payload = {}, team = false) {
     columns=[number,col("recordCode","工单号",25),name,age,col("storeName","门店",20),col("product","产品",16),col("source","来源",12),col("teacher","老师",13),col("quantity","数量",8,"number"),state,col("date","提交时间",14)];
   } else {
     title=kind === "VERIFICATION"?"核销查询":payload.rechargeType === "REFUND"?"退费查询":"充值与退费查询";
-    rows=(result.records||[]).map(r=>({...r,age:formatCustomerAge(r.birthDate),type:kind === "VERIFICATION"?(r.originalType === "EXPERIENCE"?"体验核销":r.originalType === "SUPPLEMENT" && r.recordStatus !== "APPROVED"?"补录核销":"正常核销"):(r.originalType === "REFUND"?"退费":"充值"),quantity:r.unitCount,teacher:r.teacherName||"—",date:day(r.submittedAt),status:status(r.recordStatus)}));
-    columns=[number,col("recordCode","工单号",25),name,age,col("storeName","门店",20),col("productName","项目",15),col("type","类型",13),
-      ...(kind === "VERIFICATION"?[col("teacher","老师",13)]:[]),col("quantity","次数",8,"number"),
+    rows=(result.records||[]).map(r=>({...r,age:formatCustomerAge(r.birthDate),type:kind === "VERIFICATION"?(r.originalType === "EXPERIENCE"?"体验核销":r.originalType === "SUPPLEMENT" && r.recordStatus !== "APPROVED"?"补录核销":"正常核销"):(r.originalType === "REFUND"?"退费":"充值"),quantity:r.unitCount,teacher:r.teacherName || (kind === "RECHARGE" ? "未指定" : "—"),date:day(r.submittedAt),status:status(r.recordStatus)}));
+    columns=[number,col("recordCode","工单号",25),name,age,col("storeName","门店",20),
+      ...(kind === "RECHARGE" && role === "hq" ? [col("teacher","老师",13)] : []),col("productName","项目",15),col("type","类型",13),
+      ...(kind === "VERIFICATION" ? [col("teacher","老师",13)] : []),col("quantity","次数",8,"number"),
       ...(kind === "VERIFICATION"?[]:[state]),col("date","提交时间",14)];
   }
   if(result.exportAll !== true || !Number.isInteger(result.total) || result.total !== rows.length) throw new Error("导出结果不完整，请重新查询后导出");
@@ -87,7 +87,7 @@ async function exportPage(page,kind,payload,{team=false,valid=()=>true,format="p
   try{
     const result=await fetchSnapshot(kind,payload,team);
     if(!isCurrent()) return;
-    const model=documentModel(kind,result,payload,team);
+    const model=documentModel(kind,result,payload,team,readSession()?.role);
     const daily=["ATTENDANCE","DAILY_REPORT"].includes(kind);
     let output;
     if(format === "excel") {

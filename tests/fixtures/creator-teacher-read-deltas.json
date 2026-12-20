@@ -1,0 +1,22 @@
+[
+  [
+    "\n  // The creator stays with the customer after a transfer. Scope always follows\n  // the current store, including when loading the picker without a date range.\n  const scope = scopedStoreClause(caller, \"c.created_store_id\");\n  const creatorJoin = `LEFT JOIN public.staff_accounts creator\n          ON creator.id = c.created_by_account_id AND creator.role_code = 'teacher'\n     LEFT JOIN public.teachers creator_teacher ON creator_teacher.staff_account_id = creator.id`;\n  if (event.creatorTeachersOnly === true) {\n    const rows = await executeSql(`SELECT DISTINCT creator_teacher.id, creator_teacher.teacher_name\n         FROM public.customers c\n         ${creatorJoin}\n        WHERE ${scope} AND creator_teacher.id IS NOT NULL\n        ORDER BY creator_teacher.teacher_name, creator_teacher.id`);\n    return { ok: true, creatorTeachers: rows.map(row => ({\n      id: String(row.id), name: String(row.teacher_name || \"\").trim()\n    })) };\n  }\n  const baseClauses = [scope];\n  const teacher = mode === \"browse\" ? String(event.creatorTeacherId ?? \"ALL\").trim() : \"ALL\";\n  if (teacher === \"UNASSIGNED\") baseClauses.push(\"creator_teacher.id IS NULL\");\n  else if (teacher !== \"ALL\") {\n    baseClauses.push(`creator_teacher.id = ${businessQueryDatabaseId(teacher, \"建档老师\")}::bigint`);\n  }\n  if (mode === \"manual\") {\n",
+    "\n  const baseClauses = [scopedStoreClause(caller, \"c.created_store_id\")];\n  if (mode === \"manual\") {\n"
+  ],
+  [
+    "                        FROM public.customers c\n                        ${teacher === \"ALL\" ? \"\" : creatorJoin}\n                       WHERE ${baseClauses.join(\" AND \")}`;\n",
+    "                        FROM public.customers c\n                       WHERE ${baseClauses.join(\" AND \")}`;\n"
+  ],
+  [
+    "  const listSql = `SELECT c.id, c.customer_code, c.customer_name, c.birth_date, c.customer_status,\n            c.customer_process_status, creator_teacher.id::text AS creator_teacher_id,\n            creator_teacher.teacher_name AS creator_teacher_name,\n            (SELECT COALESCE(SUM(recharge.unit_count), 0)::bigint\n",
+    "  const listSql = `SELECT c.id, c.customer_code, c.customer_name, c.birth_date, c.customer_status,\n            c.customer_process_status,\n            (SELECT COALESCE(SUM(recharge.unit_count), 0)::bigint\n"
+  ],
+  [
+    "       JOIN public.stores s ON s.id = c.created_store_id\n       ${creatorJoin}\n      WHERE ${listClauses.join(\" AND \")}\n",
+    "       JOIN public.stores s ON s.id = c.created_store_id\n      WHERE ${listClauses.join(\" AND \")}\n"
+  ],
+  [
+    "      customerProcessStatus: customer.customer_process_status,\n      creatorTeacherName: String(customer.creator_teacher_name || \"\").trim(),\n      ...(caller.role === \"hq\" && customer.creator_teacher_id ? { creatorTeacherId: String(customer.creator_teacher_id) } : {}),\n      totalRechargeCount: Number(customer.total_recharge_count || 0),\n",
+    "      customerProcessStatus: customer.customer_process_status,\n      totalRechargeCount: Number(customer.total_recharge_count || 0),\n"
+  ]
+]

@@ -93,8 +93,12 @@ test("teacher PDF reading is full-screen, privately cached, and has no save or s
   assert.match(page, /materialCache\.find\(material\)/);
   assert.match(page, /materialCache\.store\(filePath, material\)/);
   assert.match(page, /wx\.downloadFile/);
-  assert.match(page, /wx\.openDocument\(\{[\s\S]*fileType: "pdf", showMenu: false/);
-  assert.doesNotMatch(pageMarkup, /web-view|pdf-canvas|reader-toolbar/);
+  assert.doesNotMatch(page, /wx\.openDocument|onScreenRecordingStateChanged|onUserCaptureScreen|pauseVideo/);
+  assert.match(page, /pdfReader\.open\(this, path, material, assertCurrentReader\)/);
+  assert.doesNotMatch(pageMarkup, /web-view/);
+  assert.match(pageMarkup, /reader-toolbar[\s\S]*zoomPdf[\s\S]*closeReader[\s\S]*sheet-canvas/);
+  assert.match(pageMarkup, /show-fullscreen-btn="\{\{false\}\}"[\s\S]*video-mark/);
+  for (const field of ["name","code","time"]) assert.equal(pageMarkup.split("{{mark." + field + "}}").length, 2);
   assert.doesNotMatch(page, /wx\.saveFile|wx\.saveFileToDisk|wx\.shareFileMessage/);
   assert.doesNotMatch(pageMarkup, />下载<|>转发<|>保存</);
   assert.match(cache, /training-material-private-cache-v1/);

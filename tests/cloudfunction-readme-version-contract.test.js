@@ -81,8 +81,8 @@ console.log("cloud function README version contract: PASS");
 
 const distributorSource = read("cloudfunctions/distributorPortal/index.js");
 const distributorVersion = /const FUNCTION_VERSION\s*=\s*"(v\d+)"/.exec(distributorSource)?.[1];
-assert.equal(distributorVersion, "v6");
-assert.equal(faceVersions[2], "v166");
+assert.equal(distributorVersion, "v7");
+assert.equal(faceVersions[2], "v167");
 const distributorPackage = JSON.parse(read("cloudfunctions/distributorPortal/package.json"));
 assert.equal(`v${distributorPackage.version.split('.')[0]}`, distributorVersion);
 assert.equal(JSON.parse(read("cloudfunctions/distributorPortal/package-lock.json")).version, distributorPackage.version);

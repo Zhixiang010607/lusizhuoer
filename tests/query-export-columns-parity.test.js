@@ -7,10 +7,10 @@ const miniModel=moduleObject.exports.documentModel;
 const window={CustomerAge:{format:()=>"36岁"}};
 for(const file of ["query-report-export.js","web-report-export.js"])vm.runInNewContext(read(file),{window,TextEncoder,Uint8Array,ArrayBuffer,DataView});
 const font=zlib.brotliDecompressSync(fs.readFileSync(path.join(mini,"packages/report-font/NotoSansCJKsc-Common-Identity.br")));
-function miniHeaders(kind){
+function miniHeaders(kind,role="store"){
  const customer=kind==="CUSTOMER",file=customer?"customers":"records",selector=customer?"customer-row customer-head":"record-row record-head";
  const body=read(`miniprogram-app/miniprogram/pages/${file}/index.wxml`).split(`class="${selector}">`)[1].split("</view>")[0];
- const context={recordType:kind};return [...body.matchAll(/<text([^>]*)>([\s\S]*?)<\/text>/g)].filter(([,attrs])=>{const conditional=attrs.match(/wx:if="\{\{(.*?)\}\}"/);return !conditional||vm.runInNewContext(conditional[1],context);}).map(([,attrs,label])=>label.replace(/\{\{(.*?)\}\}/g,(_,expression)=>vm.runInNewContext(expression,context)));
+ const context={recordType:kind,session:{role}};return [...body.matchAll(/<text([^>]*)>([\s\S]*?)<\/text>/g)].filter(([,attrs])=>{const conditional=attrs.match(/wx:if="\{\{(.*?)\}\}"/);return !conditional||vm.runInNewContext(conditional[1],context);}).map(([,attrs,label])=>label.replace(/\{\{(.*?)\}\}/g,(_,expression)=>vm.runInNewContext(expression,context)));
 }
 function webHeaders(kind){const file=({CUSTOMER:"customer",RECHARGE:"recharge",VERIFICATION:"verification",PRODUCT_PURCHASE:"product"})[kind];return ["序号",...[...read(`${file}-query.html`).match(/<thead><tr>([\s\S]*?)<\/tr><\/thead>/)[1].matchAll(/<th>(.*?)<\/th>/g)].map(m=>m[1])];}
 const cases=[
@@ -49,4 +49,23 @@ test("Web PDF aligns the same query columns across store groups with different t
  window.WebTableReport.createDocument({title:"Query",criteria:"",sections:[{title:"A",columns,rows:[{name:"A very long customer name",store:"A"}]},{title:"B",columns,rows:[{name:"B",store:"B"}]}]},new Uint8Array(1000));
  const headers=commands.filter(c=>c.includes("<53544F5245> Tj"));assert.equal(headers.length,2);
  const x=command=>Number(command.match(/ ([\d.]+) [\d.]+ Td/)[1]);assert.equal(x(headers[0]),x(headers[1]));
+});
+
+test("HQ recharge shows attributed name links and matching exports",()=>{
+ const [kind,result]=cases[1];
+ for(const role of ["store","distributor","hq"]){
+  const model=miniModel(kind,result,{},false,role);
+  const headers=Array.from(model.columns,c=>c.header);
+  assert.deepEqual(headers,miniHeaders(kind,role));
+  assert.equal(headers.includes("老师"),role==="hq");
+  if(role==="hq"){
+   assert.equal(headers.indexOf("老师"),headers.indexOf("门店")+1);
+   assert.equal(model.rows[0].teacher,"示例老师");
+   const unassigned={...result,records:[{...result.records[0],teacherName:"",submitterName:"提交人"}]};
+   assert.equal(miniModel(kind,unassigned,{},false,role).rows[0].teacher,"未指定");
+  }
+ }
+ const cell=read("miniprogram-app/miniprogram/pages/records/index.wxml").match(/<text[^>]+record-cell--teacher[^>]*>\{\{item\.teacherName[^<]+<\/text>/)[0];
+ assert.match(cell,/table-link.*item.teacherId.*catchtap="openTeacher"/);
+ assert.doesNotMatch(cell,/teacherCode|phone/);
 });

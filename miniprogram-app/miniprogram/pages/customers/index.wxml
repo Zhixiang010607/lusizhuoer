@@ -7,7 +7,7 @@
     <block wx:if="{{mode === 'browse'}}">
       <view class="query-grid customer-browse-grid">
         <view wx:if="{{(session.role === 'hq' || session.role === 'distributor')}}" class="field query-wide query-store-field"><store-search class="hq-store-search" label="门店范围" hide-all="{{mode === 'manual'}}" compact="{{true}}" stores="{{storeSearchOptions}}" selected-id="{{selectedStoreId}}" bindchange="chooseQueryStore"></store-search></view>
-        <label class="field"><text class="field-label">业务阶段</text><picker range="{{processLabels}}" value="{{processIndex}}" bindchange="chooseProcess"><view class="picker"><text class="picker-value">{{processLabels[processIndex]}}</text></view></picker></label>
+        <label class="field"><text class="field-label">老师</text><view wx:if="{{teachersFailed}}" class="picker" bindtap="loadTeachers">重试加载老师</view><picker wx:else range="{{teachers}}" range-key="name" value="{{teacherIndex}}" disabled="{{teachersLoading}}" bindchange="chooseTeacher"><view class="picker"><text class="picker-value">{{teachersLoading ? '读取中…' : teachers[teacherIndex].name}}</text></view></picker></label>
         <label class="field"><text class="field-label">客户状态</text><picker range="{{statusLabels}}" value="{{statusIndex}}" bindchange="chooseStatus"><view class="picker"><text class="picker-value">{{statusLabels[statusIndex]}}</text></view></picker></label>
       </view>
       <view class="query-grid customer-time-actions">
@@ -33,8 +33,8 @@
     <view wx:if="{{loading}}" class="empty">正在读取客户…</view>
     <scroll-view wx:elif="{{customers.length}}" class="customer-table-scroll" scroll-x="true" data-visible-rows="{{customers.length > 10 ? 10 : customers.length}}" scroll-left="{{tableScrollLeft}}" enhanced="true" show-scrollbar="{{false}}">
       <view class="customer-table">
-        <view class="customer-row customer-head"><text class="list-row-number">序号</text><text>姓名</text><text>充值</text><text>核销</text><text>门店</text><text>年龄</text><text>业务阶段</text><text>建档日期</text><text>客户状态</text></view>
-        <view wx:for="{{customers}}" wx:key="customerCode" class="customer-row" data-code="{{item.customerCode}}" bindtap="openCustomer"><text class="list-row-number">{{index + 1}}</text><text class="customer-name">{{item.customerName}}</text><text>{{item.rechargeCount}} 次</text><text>{{item.verificationCount}} 次</text><text>{{item.storeName}}</text><text>{{item.ageLabel}}</text><text>{{item.processLabel}}</text><text>{{item.createdAtLabel}}</text><text>{{item.statusLabel}}</text></view>
+        <view class="customer-row customer-head"><text class="list-row-number">序号</text><text>姓名</text><text>充值</text><text>核销</text><text>门店</text><text>年龄</text><text>老师</text><text>建档日期</text><text>客户状态</text></view>
+        <view wx:for="{{customers}}" wx:key="customerCode" class="customer-row" data-code="{{item.customerCode}}" bindtap="openCustomer"><text class="list-row-number">{{index + 1}}</text><text class="customer-name">{{item.customerName}}</text><text>{{item.rechargeCount}} 次</text><text>{{item.verificationCount}} 次</text><text>{{item.storeName}}</text><text>{{item.ageLabel}}</text><text wx:if="{{session.role === 'hq' && item.creatorTeacherId}}" class="customer-link" data-id="{{item.creatorTeacherId}}" catchtap="openTeacher">{{item.creatorTeacherName}}</text><text wx:else>{{item.creatorTeacherName}}</text><text>{{item.createdAtLabel}}</text><text>{{item.statusLabel}}</text></view>
       </view>
     </scroll-view>
     <view wx:else class="empty">当前范围暂无客户</view>

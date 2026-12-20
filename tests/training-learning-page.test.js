@@ -40,7 +40,7 @@ const fixture = (opts = {}) => {
   const load = name => {
     let page;
     vm.runInNewContext(fs.readFileSync(pageRoot + name + ".js", "utf8"), {
-      wx, setTimeout, clearTimeout, setInterval, clearInterval, Page: spec => { page = spec; },
+      wx, setTimeout, clearTimeout, setInterval, clearInterval, ...opts.clock, Page: spec => { page = spec; },
       getCurrentPages: () => pages, getApp: () => ({ globalData }),
       require: mod => mod.endsWith("/api") ? { callStaff } : mod.endsWith("/env") ? { envId: "qa" } :
         mod.endsWith("/session") ? { requireSession: roles => roles.includes(globalData.session.role) && globalData.session } :
@@ -212,4 +212,44 @@ test("video cannot reopen on a late capture callback, and unsupported devices ca
   await fallback.page.openVideo(video);
   assert.equal(fallback.page.data.player.id, video.id);
   fallback.page.onUnload();
+});
+
+for (const kind of ["PDF", "VIDEO"]) test(kind + " viewer rotates the local watermark once a minute, stops on hide and account change",async()=>{
+  let now = Date.UTC(2026,11,20,15,59,25), timer, redraws = 0;
+  const clock = {
+    Date: class extends Date { static now() { return now; } },
+    setTimeout(fn, ms) { assert.equal(timer, undefined); return timer = { fn, ms }; },
+    clearTimeout(t) { if (t === timer) timer = undefined; }
+  };
+  const {page,globalData,calls} = fixture({role:"teacher",clock});
+  Object.assign(globalData.session,{staffName:"测试老师",staffCode:"TCH021"});
+  if (kind === "VIDEO") page.switchLearning(tap(kind));
+  await tick();
+  if (kind === "PDF") page._reader = {refreshMark(){redraws++;},close(){}};
+  const startCalls = calls.length;
+  const advance = () => {
+    assert.equal(timer.ms, 60000);
+    const next = timer.fn;
+    timer = undefined;
+    now += 60000;
+    next();
+  };
+  page.startMark(kind);
+  assert.equal(page.data.mark.name,"测试老师");
+  assert.equal(page.data.mark.code,"TCH021");
+  assert.equal(page.data.mark.time,"2026-12-20 23:59:25");
+  advance();
+  assert.equal(page.data.mark.time,"2026-12-21 00:00:25");
+  assert.equal(page.data.mark.position,1);
+  assert.equal(redraws,kind === "PDF"?2:0);
+  assert.equal(calls.length,startCalls);
+  page.onHide();
+  assert.equal(timer,undefined);
+  assert.equal(page.data.mark,null);
+  page.onShow(); await tick();
+  page.startMark(kind);
+  globalData.session = {...globalData.session,loginAt:"changed"};
+  advance();
+  assert.equal(timer,undefined);
+  assert.equal(page.data.mark,null);
 });

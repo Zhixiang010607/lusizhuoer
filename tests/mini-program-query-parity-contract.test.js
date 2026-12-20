@@ -31,16 +31,16 @@ test("HQ and store mini-program navigation exposes role-appropriate database sea
     "product-purchase search must be a distinct HQ query entry");
 });
 
-test("customer query keeps the web filter dimensions, role scope, details, and direct page jump", () => {
+test("customer query uses the creator teacher filter, role scope, details, and direct page jump", () => {
   const js = read("pages", "customers", "index.js");
   const wxml = read("pages", "customers", "index.wxml");
   const wxss = read("pages", "customers", "index.wxss");
   const customerDetailJs = read("pages", "customer-detail", "index.js");
   const customerDetailWxml = read("pages", "customer-detail", "index.wxml");
-  for (const label of ["门店范围", "业务阶段", "客户状态", "建档时间", "客户姓名", "跳至"]) {
+  for (const label of ["门店范围", "老师", "客户状态", "建档时间", "客户姓名", "跳至"]) {
     assert.match(wxml, new RegExp(label), `customer query is missing ${label}`);
   }
-  for (const field of ["processStatus", "customerStatus", "startDate", "endDate", "storeId", "cursorCreatedAt", "cursorId"]) {
+  for (const field of ["creatorTeacherId", "customerStatus", "startDate", "endDate", "storeId", "cursorCreatedAt", "cursorId"]) {
     assert.match(js, new RegExp(field), `customer query does not send ${field}`);
   }
   assert.match(js, /callStaff\("listStores"\)/);
@@ -65,7 +65,7 @@ test("customer query keeps the web filter dimensions, role scope, details, and d
     "HQ and store customer queries must open on today's Shanghai business date");
   assert.match(js, /resetSearch\(\)[\s\S]*\.\.\.query\.defaultTimeFilter\(\)/,
     "resetting a customer query must return the time range to today");
-  assert.match(wxml, /<view class="customer-row customer-head"><text class="list-row-number">序号<\/text><text>姓名<\/text><text>充值<\/text><text>核销<\/text><text>门店<\/text><text>年龄<\/text><text>业务阶段<\/text><text>建档日期<\/text><text>客户状态<\/text><\/view>/,
+  assert.match(wxml, /<view class="customer-row customer-head"><text class="list-row-number">序号<\/text><text>姓名<\/text><text>充值<\/text><text>核销<\/text><text>门店<\/text><text>年龄<\/text><text>老师<\/text><text>建档日期<\/text><text>客户状态<\/text><\/view>/,
     "customer result columns keep recharge and verification after the name and status last");
   assert.match(wxml, /wx:if="\{\{\(session\.role === 'hq' \|\| session\.role === 'distributor'\)\}\}" class="field query-wide query-store-field"><store-search[^>]*label="门店范围"/);
   assert.match(wxml, /class="query-grid customer-time-actions"[\s\S]*建档时间[\s\S]*class="customer-query-action"[\s\S]*开始查询/,

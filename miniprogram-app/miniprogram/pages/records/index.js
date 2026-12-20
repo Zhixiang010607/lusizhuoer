@@ -171,6 +171,9 @@ Page({
         records: (recordType === "PRODUCT_PURCHASE" ? result.orders || [] : result.records || [])
           .map((item) => {
             const row = recordType === "PRODUCT_PURCHASE" ? query.normalizeProductPurchaseRecord(item) : query.normalizeRecord(item, recordType);
+            if (recordType === "RECHARGE" && this.data.session.role === "hq" && row.teacherName.trim()) {
+              row.teacherId = String(item.teacherId || item.teacher_id || "");
+            }
             return { ...row, ageLabel: formatCustomerAge(row.birthDate) };
           }),
         summary: result.summary || { ...EMPTY_SUMMARY },
@@ -246,6 +249,13 @@ Page({
       this.setData({ message: `请输入 1 到 ${this.data.totalPages} 的有效页码`, error: true }); return;
     }
     this.load(requested);
+  },
+  openTeacher(event) {
+    const id = String(event.currentTarget.dataset.id || "");
+    if (this.data.session.role !== "hq" || !/^[1-9]\d*$/.test(id) || !this.data.records.some(row => row.teacherId === id)) return;
+    if (requireSession(["hq", "store", "distributor"])?.role !== "hq") return;
+    this._needsCustomerRefresh = true;
+    wx.navigateTo({ url: `/pages/teacher-detail/index?teacherId=${encodeURIComponent(id)}` });
   },
   openCustomer(event) {
     const code = String(event.currentTarget.dataset.code || "");
