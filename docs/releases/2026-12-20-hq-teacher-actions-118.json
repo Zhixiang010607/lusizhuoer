@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-20",
+  "source": "5f253bcf761911c19a8ffa301a0bb41348dd2d60",
+  "change": "总部老师基本资料页保留封存账号、设为组长、修改资料三个操作。修改密码入口位于修改资料页内。",
+  "developmentUpload": {
+    "version": "0.3.118",
+    "officialConfirmation": "WeChat DevTools backend progressSuccess and reportNewRemoteDebug",
+    "cliTimedOut": true,
+    "cliSuccessLineReceived": false,
+    "infoOutputReceived": false,
+    "mainPackageBytes": null,
+    "trainingPackageBytes": null,
+    "totalPackageBytes": null,
+    "stagedFiles": 353,
+    "realDeviceTested": false,
+    "experiencePromoted": false,
+    "reviewSubmitted": false,
+    "publicRelease": false,
+    "mpVersionVerified": false,
+    "retried": false,
+    "backendEvents": [
+      {
+        "timestamp": "2026-12-20T10:35:13.008+08:00",
+        "event": "progressStart"
+      },
+      {
+        "timestamp": "2026-12-20T10:42:03.722+08:00",
+        "event": "progressSuccess"
+      },
+      {
+        "timestamp": "2026-12-20T10:42:03.722+08:00",
+        "event": "reportNewRemoteDebug"
+      }
+    ]
+  },
+  "uploadConfirmedUTC": "2026-12-20T02:42:03.722000+00:00",
+  "packageBytes": null,
+  "baseline": "0.3.117",
+  "clientFilesChanged": [
+    "miniprogram/pages/teacher-detail/index.js",
+    "miniprogram/pages/teacher-detail/index.wxml",
+    "miniprogram/pages/teacher-detail/index.wxss"
+  ],
+  "projectConfigChange": "Staging project name only",
+  "unchangedStagedFiles": 349,
+  "regression": {
+    "pass": 1478,
+    "fail": 0,
+    "skipped": 0,
+    "releaseRetestSubsetPassed": 162
+  },
+  "simulator": "WeChat DevTools with synthetic teacher accounts and mocked cloud responses. Layout checks at ten mobile and tablet sizes in six states.",
+  "verificationRuntimeChanged": false,
+  "cloudFunctionsDeployed": false,
+  "sqlExecuted": false,
+  "staticWebPublished": false,
+  "statusNote": "微信开发者工具上传命令超时，未返回包体大小。随后同次后台记录确认上传成功。未进入微信公众平台，未切换体验版、提审或正式发布。"
+}
