@@ -1,0 +1,67 @@
+{
+  "date": "2026-12-20",
+  "source": "47a9a74af76762122cfbc1aabf9230f7baca7562",
+  "change": "老师及组长在本人主页修改姓名、手机号或密码。保留原老师和账号标识，换号释放原号码，成功后返回主页，保持登录。登录页短信找回入口保留。",
+  "regression": {
+    "tests": 1477,
+    "pass": 1477,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "isolatedDatabaseChecks": 221,
+  "concurrency": "Three isolated PostgreSQL runs with simulated Auth. Ten copies of a lost-response phone request caused one Auth modification per run. Ten teachers competed for one number, one succeeded. One of ten password claims for the same revision succeeded. Old phone reused under a different UID without acquiring any prior orders. 78 synthetic records across six order kinds preserved per run.",
+  "simulator": "WeChat DevTools at 390 px with synthetic accounts and mocked cloud service. Verified duplicate number, name and phone save and dashboard refresh, password mismatch and success with teacher session retained, in-progress edit and inactive profile.",
+  "layout": {
+    "method": "Offline layout checks using client styles and synthetic state.",
+    "cases": 70,
+    "sizes": [
+      "320x568",
+      "375x812",
+      "390x844",
+      "430x932",
+      "768x1024",
+      "1024x768",
+      "834x1112",
+      "1112x834",
+      "1024x1366",
+      "1366x1024"
+    ]
+  },
+  "productionMigration": {
+    "number": 124,
+    "executed": true,
+    "backupTables": 59,
+    "sequenceCount": 51,
+    "mismatches": 0,
+    "writerVerified": true,
+    "historyTablesChecked": 16,
+    "priorRecordsUnchanged": true
+  },
+  "deployedCloudFunction": {
+    "name": "staffAccount",
+    "version": "v124",
+    "status": "Active",
+    "configurationUnchanged": true,
+    "healthOK": true,
+    "zipSha256": "d5812b6808585e6970c1761fded5d798954f0af4f46c4d3a14ece6b354dd3c5d",
+    "downloadedMatchingFiles": 9558
+  },
+  "developmentUpload": {
+    "version": "0.3.117",
+    "officialConfirmation": true,
+    "mainPackageBytes": 1806510,
+    "trainingPackageBytes": 1666422,
+    "totalPackageBytes": 5858860,
+    "source": "47a9a74af76762122cfbc1aabf9230f7baca7562",
+    "stagedFiles": 353,
+    "realDeviceTested": false,
+    "experiencePromoted": false,
+    "reviewSubmitted": false,
+    "publicRelease": false
+  },
+  "liveAccountChangedForTesting": false,
+  "staticWebPublished": false,
+  "verificationRuntimeChanged": false
+}

@@ -4,6 +4,8 @@
 
 老师本人修改资料须先预检、备份、执行并独立验收 [SQL 124](../../database/cloudbase-console/124-README.md)，再部署 staffAccount v124，使用包内 Linux 依赖，关闭在线安装。核对运行版本和下载文件后上传微信开发版。其余函数、网页、审核短信与定时器保持原状。
 
+2026-12-20 已完成 SQL 124 备份、执行与独立验收。staffAccount v124 已部署，运行版本、配置和 9,558 个回下载文件一致。小程序 0.3.117 已上传开发版，未提审。无需重复执行迁移。[验收记录](2026-12-20-teacher-self-117.json)
+
 交付目标为 staffAccount v124、distributorPortal v7、faceRecognition v167、verificationPhoto v15（共享实现 v14）、customerRating v11、teacherCreate v11。
 
 客户查询新增建档老师筛选。已核对备份并依次部署 distributorPortal v7 和 faceRecognition v167。运行版本、配置、定时器及回下载的 22,662 个文件核对通过，旧版业务阶段协议和原有数据权限保留。未执行 SQL。小程序 0.3.115 已上传开发版，未提审。总部和老师组长的打卡、日报追踪按状态切换，每页最多 20 人，名单不显示电话。总部可点老师姓名查看老师主页。课件改为小程序内阅读，视频和课件的本地水印每分钟刷新。[部署记录](2026-12-20-training-creator-115.json)
