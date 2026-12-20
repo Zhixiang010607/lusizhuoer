@@ -4,19 +4,30 @@
   <view wx:else class="tracking-layout">
     <view class="calendar-card date-query-card"><date-selector value="{{pendingDate}}" end="{{serverToday}}" disabled="{{loading}}" bindchange="chooseDate"></date-selector><button class="confirm-button" bindtap="confirmDate" disabled="{{loading}}"><text class="button-label">确认</text></button></view>
     <view class="results">
-    <view class="report-export-bar"><text>单次最多1000条</text><view class="report-export-actions"><button class="secondary" data-format="pdf" bindtap="exportFile" disabled="{{loading || exporting || !exportReady}}" loading="{{exporting}}"><text class="button-label">导出 PDF</text></button><button class="secondary" data-format="excel" bindtap="exportFile" disabled="{{loading || exporting || !exportReady}}"><text class="button-label">导出 Excel</text></button></view></view>
-      <view class="result-summary"><view><text class="section-title">{{selectedDate}}</text><text class="section-note">在职老师考勤</text></view><view class="summary-counts"><text>完整打卡 {{completed.length}}</text><text>仅上班打卡 {{clockInOnly.length}}</text><text>仅下班打卡 {{clockOutOnly.length}}</text><text>未打卡 {{missing.length}}</text></view></view>
+    <view class="report-export-bar"><text>单次导出最多1000条</text><view class="report-export-actions"><button class="secondary" data-format="pdf" bindtap="exportFile" disabled="{{loading || exporting || !exportReady}}" loading="{{exporting}}"><text class="button-label">导出 PDF</text></button><button class="secondary" data-format="excel" bindtap="exportFile" disabled="{{loading || exporting || !exportReady}}"><text class="button-label">导出 Excel</text></button></view></view>
       <view wx:if="{{loading}}" class="notice-card">正在读取上下班打卡情况…</view>
-      <view wx:else class="result-columns">
-        <view wx:for="{{statusGroups}}" wx:for-item="group" wx:key="key" class="list-card status-list status-{{group.key}}">
-          <view class="list-heading"><text>{{group.title}}</text><text>{{group.items.length}} 人</text></view>
-          <view wx:if="{{!group.items.length}}" class="empty">{{group.empty}}</view>
-          <scroll-view wx:else class="tracking-table-scroll" scroll-x="true" data-visible-rows="{{group.items.length > 5 ? 5 : group.items.length}}" scroll-y="{{group.items.length > 5}}" enhanced="true" show-scrollbar="{{group.items.length > 5}}">
-            <view class="tracking-table">
-              <view class="tracking-row tracking-head"><text>老师姓名</text><text>老师电话</text><text>上班时间（北京）</text><text>上班详情</text><text>下班时间（北京）</text><text>下班详情</text><text>工作时长</text></view>
-              <view wx:for="{{group.items}}" wx:for-item="person" wx:key="teacherId" class="tracking-row"><text class="link" data-id="{{person.teacherId}}" bindtap="openTeacher">{{person.teacherName}}</text><text>{{person.phone}}</text><text>{{person.clockInTime}}</text><text wx:if="{{person.clockIn}}" class="link" data-id="{{person.teacherId}}" data-kind="clockIn" bindtap="openDetail">查看详情</text><text wx:else>—</text><text>{{person.clockOutTime}}</text><text wx:if="{{person.clockOut}}" class="link" data-id="{{person.teacherId}}" data-kind="clockOut" bindtap="openDetail">查看详情</text><text wx:else>—</text><text>{{person.workDurationText}}</text></view>
-            </view>
-          </scroll-view>
+      <view wx:elif="{{exportReady}}" class="list-card">
+        <view class="result-summary"><text class="section-title">{{selectedDate}}</text><text class="section-note">北京时间 · 点时间看详情</text></view>
+        <view class="summary-counts">
+          <button class="status-tab {{status === 'completed' ? 'active' : ''}}" data-status="completed" bindtap="changeList"><text class="button-label">完整打卡</text><text class="status-count">{{counts.completed}} 人</text></button>
+          <button class="status-tab {{status === 'clockInOnly' ? 'active' : ''}}" data-status="clockInOnly" bindtap="changeList"><text class="button-label">仅上班打卡</text><text class="status-count">{{counts.clockInOnly}} 人</text></button>
+          <button class="status-tab {{status === 'clockOutOnly' ? 'active' : ''}}" data-status="clockOutOnly" bindtap="changeList"><text class="button-label">仅下班打卡</text><text class="status-count">{{counts.clockOutOnly}} 人</text></button>
+          <button class="status-tab {{status === 'missing' ? 'active' : ''}}" data-status="missing" bindtap="changeList"><text class="button-label">未打卡</text><text class="status-count">{{counts.missing}} 人</text></button>
+        </view>
+        <view wx:if="{{!rows.length}}" class="empty">该日期下暂无符合条件的老师</view>
+        <view wx:else class="tracking-table">
+          <view class="tracking-row tracking-head"><text>老师姓名</text><text>上班时间</text><text>下班时间</text><text>工作时长</text></view>
+          <view wx:for="{{rows}}" wx:key="teacherId" class="tracking-row">
+            <text class="link" data-id="{{item.teacherId}}" bindtap="openTeacher">{{item.teacherName}}</text>
+            <text wx:if="{{item.clockIn}}" class="link" aria-label="上班详情 {{item.clockInTime}}" data-id="{{item.teacherId}}" data-kind="clockIn" bindtap="openDetail">{{item.clockInTime}}</text><text wx:else>—</text>
+            <text wx:if="{{item.clockOut}}" class="link" aria-label="下班详情 {{item.clockOutTime}}" data-id="{{item.teacherId}}" data-kind="clockOut" bindtap="openDetail">{{item.clockOutTime}}</text><text wx:else>—</text>
+            <text>{{item.workDurationText}}</text>
+          </view>
+        </view>
+        <view wx:if="{{totalPages > 1}}" class="list-pager">
+          <button class="pager-button" bindtap="changeList" data-step="-1" disabled="{{page <= 1}}"><text class="button-label">上一页</text></button>
+          <text>第 {{page}} / {{totalPages}} 页</text>
+          <button class="pager-button" bindtap="changeList" data-step="1" disabled="{{page >= totalPages}}"><text class="button-label">下一页</text></button>
         </view>
       </view>
       <view wx:if="{{message && !loading}}" class="form-message {{error ? 'error' : ''}}">{{message}}</view>

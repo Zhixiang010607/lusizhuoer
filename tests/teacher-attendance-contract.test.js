@@ -184,18 +184,19 @@ assert.match(cameraWxss, /\.buttons button \{[^}]*height: 82rpx;[^}]*display: fl
 assert.match(attendanceWxml, /<map[\s\S]*openLocation/);
 assert.match(trackingJs, /callStaff\("getHqAttendanceTrackingDay"/);
 assert.match(trackingWxml, /完整打卡[\s\S]*仅上班打卡[\s\S]*仅下班打卡[\s\S]*未打卡/);
-assert.match(trackingJs, /allTeachers\.find/,
+assert.match(trackingJs, /this\.data\.rows\.find/,
   "punch details must remain available in every tracking group");
-assert.match(trackingWxml, /class="tracking-table-scroll"[^>]*scroll-x="true"/);
+assert.doesNotMatch(trackingWxml, /scroll-x|<scroll-view/);
+assert.doesNotMatch(trackingWxml.split('class="modal-backdrop"')[0], /phone|老师电话/);
+assert.match(trackingWxml, /class="modal-backdrop"[\s\S]*\.phone/);
 assert.match(trackingWxml, /class="tracking-row tracking-head"/);
-assert.match(trackingWxss, /\.tracking-row > text \{[^}]*display: table-cell[^}]*font-size: 24rpx/,
-  "attendance tracking headers and rows must match the mobile project-summary table size");
-assert.match(trackingWxss, /@media \(min-width: 700px\)[\s\S]*?\.tracking-row > text \{[^}]*font-size: 14px/,
-  "attendance tracking headers and rows must match the tablet project-summary table size");
+assert.match(trackingWxss, /\.tracking-row \{[^}]*display: grid;[^}]*minmax\(0,/);
+assert.match(trackingWxss, /\.tracking-row > text \{[^}]*font-size: 24rpx/);
+assert.match(trackingWxss, /@media \(min-width: 700px\)[\s\S]*?\.tracking-row > text \{[^}]*font-size: 14px/);
 assert.doesNotMatch(trackingWxml, /teacher-card|teacher-row/);
 assert.match(trackingWxml, /<map[\s\S]*openLocation/);
-assert.match(trackingWxml, /老师姓名[\s\S]*老师电话[\s\S]*上班时间[\s\S]*上班详情[\s\S]*下班时间[\s\S]*下班详情[\s\S]*工作时长/,
-  "HQ attendance rows must expose the exact seven requested columns");
+assert.match(trackingWxml, /老师姓名[\s\S]*上班时间[\s\S]*下班时间[\s\S]*工作时长/);
+assert.match(trackingWxml, /item.teacherName[\s\S]*上班详情[^>]*data-kind="clockIn" bindtap="openDetail"[\s\S]*下班详情[^>]*data-kind="clockOut" bindtap="openDetail"[\s\S]*item.workDurationText/);
 assert.doesNotMatch(trackingWxml, /人脸档案/,
   "the retired face-profile result column must not displace the seven attendance fields");
 assert.match(trackingWxml, /detail\.teacherName[\s\S]*detail\.phone[\s\S]*detail\.attendance\.checkedTime[\s\S]*<map/,

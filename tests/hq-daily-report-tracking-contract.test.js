@@ -82,21 +82,22 @@ test("HQ operations menu links to a responsive read-only tracker", () => {
   assert.match(client, /const sections = \[\["今日完成事项", report\.completedWork\]\]/);
   assert.match(miniClient, /label: "今日完成事项"/);
   assert.doesNotMatch(`${client}\n${miniClient}`, /客户或项目进展|遇到的问题|明日计划/);
-  for (const text of ["老师姓名", "老师电话", "日报内容", "提交时间", "是否完成"]) assert.match(miniPage, new RegExp(text));
+  for (const text of ["老师姓名", "日报内容", "提交时间", "是否完成"]) assert.match(miniPage, new RegExp(text));
   assert.match(miniClient, /formatShanghaiTimestamp/);
   assert.match(miniClient, /if \(!row\.completed\) return "—"/);
   assert.match(miniPage, /\{\{item\.submittedAt\}\}/);
   assert.match(miniPage, /<text>—<\/text><text>—<\/text><text class="status no">否<\/text>/);
   assert.doesNotMatch(`${miniPage}\n${miniClient}`, /老师生日|birthDate/i);
-  assert.match(miniPage, /class="tracking-table-scroll"[^>]*scroll-x="true"/);
+  assert.doesNotMatch(miniPage, /scroll-x|<scroll-view/);
+  assert.doesNotMatch(miniPage.split('class="modal-backdrop"')[0], /phone|老师电话/);
+  assert.match(miniPage, /class="modal-backdrop"[\s\S]*\.phone/);
   assert.match(miniPage, /class="tracking-row tracking-head"/);
-  assert.match(miniPage, /wx:for="\{\{completed\}\}"[^>]*class="tracking-row"/);
-  assert.match(miniPage, /wx:for="\{\{incomplete\}\}"[^>]*class="tracking-row"/);
+  assert.match(miniPage, /wx:for="\{\{rows\}\}"[^>]*class="tracking-row"/);
+  assert.match(miniPage, /data-status="completed"[\s\S]*data-status="incomplete"/);
+  assert.match(miniPage, /wx:if="\{\{item.completed\}\}"[\s\S]*bindtap="openReport"/);
   assert.doesNotMatch(miniPage, /teacher-card|teacher-row/);
-  assert.match(miniCss, /\.tracking-table \{[^}]*display: inline-table/);
-  assert.match(miniCss, /\.tracking-row > text \{[^}]*display: table-cell[^}]*font-size: 24rpx/,
-    "daily-report tracking headers and rows must match the mobile project-summary table size");
-  assert.match(miniCss, /@media \(min-width: 700px\)[\s\S]*?\.tracking-row > text \{[^}]*font-size: 14px/,
-    "daily-report tracking headers and rows must match the tablet project-summary table size");
+  assert.match(miniCss, /\.tracking-row \{[^}]*display: grid;[^}]*minmax\(0,/);
+  assert.match(miniCss, /\.tracking-row > text \{[^}]*font-size: 24rpx/);
+  assert.match(miniCss, /@media \(min-width: 700px\)[\s\S]*?\.tracking-row > text \{[^}]*font-size: 14px/);
   assert.match(miniCss, /@media \(min-width: 700px\)/);
 });
