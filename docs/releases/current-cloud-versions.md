@@ -4,7 +4,7 @@
 
 交付目标为 staffAccount v123、distributorPortal v7、faceRecognition v167、verificationPhoto v15（共享实现 v14）、customerRating v11、teacherCreate v11。
 
-客户查询新增建档老师筛选。核对原版本与备份后先部署 distributorPortal v7 和 faceRecognition v167，关闭远程依赖安装，验证版本、配置、定时器和回下载代码，再上传小程序 0.3.115 开发版。保留业务阶段旧协议和原有数据权限。不执行 SQL。
+客户查询新增建档老师筛选。已核对备份并依次部署 distributorPortal v7 和 faceRecognition v167。运行版本、配置、定时器及回下载的 22,662 个文件核对通过，旧版业务阶段协议和原有数据权限保留。未执行 SQL。小程序 0.3.115 已上传开发版，未提审。总部和老师组长的打卡、日报追踪按状态切换，每页最多 20 人，名单不显示电话。总部可点老师姓名查看老师主页。课件改为小程序内阅读，视频和课件的本地水印每分钟刷新。[部署记录](2026-12-20-training-creator-115.json)
 
 PDF 首页修复已部署 staffAccount v123，沿用 SQL 123。核对运行版本、配置、IM 和回下载的 9,558 个文件均通过。经备份校验后已为一份已发布的 PDF 补上封面，并独立回读。开发版 0.3.114 已上传，未提审。培训资料阅读和播放在支持的设备上请求隐藏截屏和录屏内容。iOS 截图和微信原生阅读器需注意平台限制。[部署记录](2026-12-20-training-114.json)
 

@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-20",
+  "source": "0e41daf36189ff5452621d3e3ae0102edbc0c02f",
+  "cloudSource": "86b6faeaa8348f61dba311a4feac96f00b2e0f45",
+  "previousVerifiedFunctions": [
+    {
+      "name": "distributorPortal",
+      "version": "v6",
+      "status": "Active",
+      "configurationUnchanged": true,
+      "healthOK": true,
+      "zipSha256": "2ad8f8a85e96da87a2ef6f17712c0f65934ca4a4dd49493327e1dcb507fb381a",
+      "downloadedMatchingFiles": 9381
+    },
+    {
+      "name": "faceRecognition",
+      "version": "v166",
+      "status": "Active",
+      "configurationUnchanged": true,
+      "healthOK": true,
+      "zipSha256": "fa29e8c687a38dd8ad78809ac0d09251f6e693cc0d22ea724831c8709f29c805",
+      "downloadedMatchingFiles": 13281
+    }
+  ],
+  "deployedFunctions": [
+    {
+      "name": "distributorPortal",
+      "version": "v7",
+      "status": "Active",
+      "configurationUnchanged": true,
+      "healthOK": true,
+      "zipSha256": "0115045dff985f277c911fb36c0cf44ca05bd11e4f8e415afa913ea96b9adbc4",
+      "downloadedMatchingFiles": 9381
+    },
+    {
+      "name": "faceRecognition",
+      "version": "v167",
+      "status": "Active",
+      "configurationUnchanged": true,
+      "healthOK": true,
+      "zipSha256": "2135a0d76c50780f309987bf6c73f8d5c4c056766afaa550f13f0301d36e6ec1",
+      "downloadedMatchingFiles": 13281
+    }
+  ],
+  "scope": [
+    "HQ and team leader attendance and daily-report status lists: 20 teachers per page, vertical scrolling only, names without phones",
+    "HQ customer, recharge and business overview detail teacher links",
+    "Customer filter and export by creator teacher within current scope",
+    "In-app training PDF reader and local 60-second PDF/video watermarks"
+  ],
+  "regression": {
+    "tests": 1464,
+    "pass": 1464,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "todo": 0
+  },
+  "isolatedPostgres": {
+    "creatorChecks": 67,
+    "creatorReadQueries": 65,
+    "businessChecks": 251,
+    "businessReadQueries": 286
+  },
+  "validationNotes": [
+    "42 focused checks passed after removing phone numbers from both lists. WeChat Developer Tools showed HQ and team leader 20-row pages without phone numbers, status switching and page navigation using synthetic fixtures.",
+    "An earlier 200ms BLE simulation timed out. All 16 project profile tests passed in isolation and the final complete run passed without changing the BLE code or its timers.",
+    "WeChat Developer Tools using synthetic data: two-page PDF, scroll, 100/150% zoom, minute rollover and close, embedded and expanded video.",
+    "No physical handset, screenshot-blocking, or hardware device test. Only the platform capture protection is requested. No recording-triggered interruption."
+  ],
+  "previousCustomerFilterCompatible": true,
+  "verificationRuntimeChanged": false,
+  "productionSQLExecuted": false,
+  "productionDataWritten": false,
+  "staticWebPublished": false,
+  "developmentUpload": {
+    "version": "0.3.115",
+    "officialConfirmation": true,
+    "mainPackageBytes": 1807156,
+    "trainingPackageBytes": 1666422,
+    "totalPackageBytes": 5850004,
+    "source": "0e41daf36189ff5452621d3e3ae0102edbc0c02f",
+    "stagedFiles": 348,
+    "realDeviceTested": false,
+    "experiencePromoted": false,
+    "reviewSubmitted": false,
+    "publicRelease": false
+  }
+}
