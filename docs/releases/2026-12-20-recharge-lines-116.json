@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-20",
+  "source": "32a3c3f03e739f37b826f5783eb584ad776fdf89",
+  "change": "小程序主页充值明细将项目和本项次数放在一起，逐项居中。保留原工单、统计、分页和访问范围。清理不再使用的首页样式。",
+  "regression": {
+    "tests": 1467,
+    "pass": 1467,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "todo": 0
+  },
+  "layout": {
+    "cases": 120,
+    "sizes": [
+      "320x568",
+      "375x812",
+      "390x844",
+      "430x932",
+      "768x1024",
+      "1024x768",
+      "834x1112",
+      "1112x834",
+      "1024x1366",
+      "1366x1024"
+    ],
+    "method": "Offline layout checks with the client styles and synthetic records. Verified rendered line positions, centering, and scroll boundaries."
+  },
+  "simulator": "WeChat Developer Tools, 390 px. Synthetic dashboard records for headquarters and brand, including 100 lines on one order, single order on last page, error, empty and other types. Teacher and store home, store detail and teacher workspace markup with synthetic data.",
+  "developmentUpload": {
+    "version": "0.3.116",
+    "officialConfirmation": true,
+    "mainPackageBytes": 1806071,
+    "trainingPackageBytes": 1666422,
+    "totalPackageBytes": 5849230,
+    "source": "32a3c3f03e739f37b826f5783eb584ad776fdf89",
+    "stagedFiles": 349,
+    "realDeviceTested": false,
+    "experiencePromoted": false,
+    "reviewSubmitted": false,
+    "publicRelease": false
+  },
+  "productionSQLExecuted": false,
+  "cloudFunctionsDeployed": false,
+  "staticWebPublished": false,
+  "verificationRuntimeChanged": false,
+  "teacherSelfServiceImplemented": false
+}
