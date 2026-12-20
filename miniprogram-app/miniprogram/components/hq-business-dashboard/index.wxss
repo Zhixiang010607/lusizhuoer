@@ -1,3 +1,4 @@
+@import "../../styles/recharge-lines.wxss";
 @import "../../styles/disclosure-chevron.wxss";
 :host{display:block;min-width:0;}
 .web-panel,.range-presets,.range-button,.date-picker,.table-scroll,.record-tab,.table-row > .table-cell,.pagination-button,.page-input{box-sizing:border-box;}

@@ -1,0 +1,11 @@
+/* A page counts orders, but a recharge order can contain several project lines. */
+.recharge-panel .table-scroll.record-scroll {
+  height: auto !important;
+}
+.recharge-lines {
+  display: block;
+  text-align: center;
+  white-space: pre;
+  line-height: 2;
+  font-variant-numeric: tabular-nums;
+}

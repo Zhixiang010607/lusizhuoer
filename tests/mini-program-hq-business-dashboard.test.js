@@ -194,6 +194,66 @@ test("HQ overview shows only the attributed teacher name across tabs, scoped vie
     }
   }
   const markup=fs.readFileSync(path.join(mini,"components/hq-business-dashboard/index.wxml"),"utf8");
-  assert.ok(markup.includes('>次数</view><view wx:if="{{showTeacher}}" class="table-cell">老师</view><view class="table-cell">提交时间</view>'));
+  assert.ok(markup.includes('>次数</view></block><view wx:if="{{showTeacher}}" class="table-cell">老师</view><view class="table-cell">提交时间</view>'));
   assert.match(markup, /item.unitCount.*showTeacher.*catchtap="openTeacher".*item.teacherName.*item.submittedAt/);
+});
+
+test("recharge rows show each name and its own units without creating extra orders or reads", async () => {
+  const group = {...record("88"), productName:"海洋之韵-综合抗衰 × 5次、海洋之韵-肌肉抗衰 × 5次、魔法柔肤 × 20次",
+    unitCount:30, teacherId:"81", teacherName:"测试老师"};
+  const single = {...record("89"), productName:"露思康辰-一卡通", unitCount:12};
+  for (const role of ["hq","distributor"]) {
+    const r = fixture({session:{role},face:async(_a,p)=>p.page===1 ? pageData([group,single],1,11) : pageData([single],2,11)});
+    r.component.data.businessType="RECHARGE";
+    await r.component.refresh();
+    const d=r.component.data;
+    assert.equal(d.businessRecords.length,2);
+    assert.equal(d.businessRecords[0].rechargeLabel,"海洋之韵-综合抗衰 × 5 次\n海洋之韵-肌肉抗衰 × 5 次\n魔法柔肤 × 20 次");
+    assert.equal(d.businessRecords[0].unitCount,30);
+    assert.equal(d.businessRecords[0].productName,group.productName);
+    assert.equal(d.businessRecords[1].rechargeLabel,"露思康辰-一卡通 × 12 次");
+    assert.equal(d.businessPage.total,11);
+    assert.equal(d.totals.recharge,totals.recharge);
+    assert.equal(d.showTeacher,role==="hq");
+    assert.equal(r.calls.filter(c=>c.source==="face").length,1);
+    r.component.openOrder({currentTarget:{dataset:{id:"88"}}});
+    assert.match(r.navigations[0],/category=RECHARGE&recordId=88&/);
+    await r.component.nextPage();
+    assert.equal(d.businessRecords.length,1);
+    assert.equal(d.businessRecords[0].rechargeLabel,"露思康辰-一卡通 × 12 次");
+    assert.equal(d.businessPage.page,2);
+    assert.equal(d.businessPage.nextDisabled,true);
+  }
+});
+
+test("teacher item snapshots take priority and browse labels preserve punctuation and counts", () => {
+  const format = row => dashboard.records([row],"RECHARGE")[0].rechargeLabel;
+  const orderItems=[{productName:"护理、舒缓",unitCount:1},{productName:"魔法柔肤",unitCount:999}];
+  const row={orderItems,productName:"护理、舒缓 × 1次、魔法柔肤 × 999次",unitCount:1000};
+  assert.equal(format({...row,productName:"旧摘要"}),"护理、舒缓 × 1 次\n魔法柔肤 × 999 次");
+  assert.equal(format({...row,orderItems:[]}),format(row));
+  assert.equal(format({productName:"肩、颈护理",unitCount:1}),"肩、颈护理 × 1 次");
+  assert.equal(format({productName:"护理 × 2次",unitCount:6}),"护理 × 2次 × 6 次");
+  assert.equal(format({...row,orderItems:[],unitCount:8}),row.productName+" × 8 次");
+  for(const type of ["VERIFICATION","EXPERIENCE","REFUND"]) {
+    const projected=dashboard.records([row],type)[0];
+    assert.equal(projected.rechargeLabel,undefined);
+    assert.equal(projected.unitCount,1000);
+    assert.equal(projected.productName,row.productName);
+  }
+});
+
+test("100 projects remain one order, with the last line visible to all dashboard viewers", () => {
+  const names=Array.from({length:100},(_,i)=>`项目${i+1}`);
+  const [row]=dashboard.records([{productName:names.map(n=>n+" × 999次").join("、"),unitCount:99900}],"RECHARGE");
+  assert.deepEqual(row.rechargeLabel.split("\n"),names.map(n=>n+" × 999 次"));
+  for (const dir of ["pages/home","pages/store-detail","components/teacher-workspace","components/hq-business-dashboard"]) {
+    const wxml=fs.readFileSync(path.join(mini,dir,"index.wxml"),"utf8");
+    assert.match(wxml,/businessType === 'RECHARGE' \? 'recharge-panel'/);
+    assert.match(wxml,/businessType === 'RECHARGE'[^>]+>项目及次数<\/view><block wx:else>/);
+    assert.match(wxml,/class="recharge-lines ui-text">\{\{item.rechargeLabel\}\}<\/text><\/view><block wx:else>/);
+  }
+  const styles=fs.readFileSync(path.join(mini,"styles/recharge-lines.wxss"),"utf8");
+  assert.match(styles,/\.recharge-panel \.table-scroll\.record-scroll\s*\{[^}]*height: auto !important/);
+  assert.match(styles,/\.recharge-lines\s*\{[^}]*text-align: center;[^}]*white-space: pre;/);
 });
