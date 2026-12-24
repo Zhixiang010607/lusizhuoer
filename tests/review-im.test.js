@@ -106,7 +106,7 @@ for(const platform of ["mini","web"])test(platform+" IM filters unrelated messag
   const f=fakeSdk(),ticket={SDKAppID:1600000001,userID:"qa",userSig:"fixture"};
   let subscribe;
   if(platform==="mini"){
-    const ctx={module:{exports:{}},require:id=>id==="../../services/api"?{callStaff:async()=>({ticket})}:f.sdk};
+    const ctx={module:{exports:{}},setTimeout,clearTimeout,require:id=>id==="../../services/api"?{callStaff:async()=>({ticket})}:f.sdk};
     vm.runInNewContext(fs.readFileSync("miniprogram-app/miniprogram/pages/reviews/review-im.js","utf8"),ctx);
     subscribe=ctx.module.exports.subscribe;
   }else{
@@ -156,5 +156,28 @@ test("IM partial response is never accepted as a successful health probe, send, 
       return respond({ActionStatus:"SomeError",ErrorCode:mode==="query"?6100:0,QueryResult,ErrorList:[{To_Account:other,ErrorCode:70107}]});
     }});
     assert.equal(await (mode==="probe"?im.probe():im.notify()),false);
+  }
+});
+
+test("mini IM may renew an expired ticket but does not compete with another device or expose transport details",async()=>{
+  for(const reason of ['expired','otherDevice','blocked']){
+    const f=fakeSdk();
+    f.sdk.TYPES.KICKED_OUT_USERSIG_EXPIRED="expired";
+    const ticket={SDKAppID:1600000001,userID:"qa",userSig:"fixture"};
+    if(reason==="blocked"){
+      const chat=f.sdk.create();
+      chat.login=async()=>{throw Error("connectSocket:fail url not in domain list (private)");};
+    }
+    const ctx={module:{exports:{}},setTimeout,clearTimeout,require:id=>id==="../../services/api"?{callStaff:async()=>({ticket})}:f.sdk};
+    vm.runInNewContext(fs.readFileSync("miniprogram-app/miniprogram/pages/reviews/review-im.js","utf8"),ctx);
+    const errors=[];
+    const stop=ctx.module.exports.subscribe(()=>{},e=>errors.push(e));
+    await flush();
+    f.emit("kick",{type:reason});
+    await flush();stop();
+    assert.equal(errors.length,1);
+    assert.equal(errors[0].retryable,reason==='expired');
+    assert.ok(!JSON.stringify(errors).includes('private'));
+    assert.equal(f.destroyed(),1);
   }
 });

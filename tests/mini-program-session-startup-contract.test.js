@@ -167,14 +167,14 @@ test("login never routes a stale cached identity before authoritative startup va
   assert.deepEqual(valid.launches, ["/pages/home/index"]);
 });
 
-function loadHome(waitForStartupSession, requireSession) {
+function loadHome(waitForStartupSession, requireSession, reviews = { subscribe: () => () => {} }) {
   let definition;
   const scrolls = [];
   const dashboard = require(path.join(mini, "services", "home-dashboard.js"));
   vm.runInNewContext(read("pages", "home", "index.js"), {
     Page(value) { definition = value; },
     require(id) {
-      if (id === "../../services/review-notifications") return { subscribe: () => () => {} };
+      if (id === "../../services/review-notifications") return reviews;
       if (id === "../../services/api") return { callFace: async () => ({}), callStaff: async () => ({}) };
       if (id === "../../services/session") return {
         waitForStartupSession, requireSession, getSelectedStore: () => null,
@@ -259,4 +259,36 @@ test("synchronous deep-link guards fail closed until startup and never fall back
   app.globalData.session = validated;
   assert.equal(api.requireSession(["store"]), validated);
   assert.equal(launches.length, 2);
+});
+
+test("hidden HQ home cannot subscribe after late startup",async()=>{
+  const validation=deferred();
+  let guards=0;
+  const {page}=loadHome(()=>validation.promise,()=>{guards++;return null;});
+  const pending=page.onShow();
+  page.onHide();
+  validation.resolve(null);await pending;
+  assert.equal(guards,0);
+  assert.ok(!page._reviewUnsubscribe);
+});
+
+test("visible HQ home handles pushes and rechecks once on menu open, never on close or hide",async()=>{
+  let reads=0,receive;
+  const {page}=loadHome(async()=>{},()=>({role:"hq",uid:"qa"}),{
+    subscribe(cb){receive=cb;return ()=>{receive=null;};},
+    invalidate(){reads++;}
+  });
+  page.selectComponent=()=>null;
+  await page.onShow();
+  receive({ready:true,total:3,counts:{purchase:0,recharge:2,refund:1,verification:0}});
+  assert.equal(page.data.reviewNoticeTotal,3);
+  assert.equal(page.data.reviewNoticeReady,true);
+  assert.equal(page.data.reviewNoticeCounts.recharge,2);
+  assert.equal(reads,0);
+  page.toggleReviewMenu();
+  assert.equal(reads,1);
+  page.toggleReviewMenu();
+  page.onHide();
+  assert.equal(receive,null);
+  assert.equal(reads,1);
 });

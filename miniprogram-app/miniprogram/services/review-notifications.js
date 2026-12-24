@@ -3,6 +3,8 @@ const EMPTY = Object.freeze({ purchase:0, recharge:0, refund:0, verification:0 }
 
 const listeners = new Set();
 let uid='', generation=0, running=null, background=false, timer=null;
+let stream=null, offline=false, retryPending=false;
+const accessErrors=new Set(['ARCHIVED_ACCOUNT','FORBIDDEN','UNAUTHENTICATED','UNASSIGNED_IDENTITY','ACCOUNT_ARCHIVED','AUTH_SESSION_CHANGED']);
 let state=emptyState();
 function emptyState() { return { ready:false, syncing:false, counts:{...EMPTY}, total:0, revision:'', error:'', forbidden:false }; }
 function owner() {
@@ -14,75 +16,93 @@ function owner() {
 }
 function snapshot() { return {...state,counts:{...state.counts}}; }
 function emit() { for(const listener of listeners)listener(snapshot()); }
-function stopTimer() { if(timer!==null){clearTimeout(timer);timer=null;} }
-function reset(next) {
-  generation++; uid=next; disconnect(); state=emptyState(); emit();
+function stopTimer() { retryPending=false; if(timer!==null){clearTimeout(timer);timer=null;} }
+function reset(next, forbidden=false) {
+  generation++; uid=next; disconnect(); state={...emptyState(),forbidden}; emit();
 }
-function valid(account) { return Boolean(account&&account===uid&&owner()===account&&!background&&listeners.size); }
-let stream;
+function visible() { return uid && owner()===uid && !background && listeners.size; }
+function valid() { return visible() && !offline && !state.forbidden; }
 function disconnect() {
   stopTimer();
-  stream?.close?.();
+  const previous=stream;
   stream=null;
+  offline=false;
+  previous?.close?.();
 }
 function listen() {
-  if (stream || state.forbidden) return;
-  const link=stream={}, account=uid;
-  const active=()=>link===stream && valid(account);
-  function failed() {
-    if (active()) {
-      disconnect();
-      state.error='实时提醒暂不可用';
-      emit();
-    }
+  if (stream) return;
+  const link=stream={};
+  const active=()=>link===stream && visible();
+  function failed(error) {
+    if (!active()) return;
+    if (accessErrors.has(error?.code)) return reset(uid,true);
+    state.error='实时提醒暂不可用';
+    emit();
+  }
+  function network(online) {
+    if (!active()) return;
+    offline=!online;
+    generation++;
+    stopTimer();
+    if (online) void refresh();
   }
   function change() {
-    if (!active() || timer!==null) return;
+    if (!active() || offline) return;
+    if (timer!==null && !retryPending) return;
+    stopTimer();
     timer=setTimeout(()=>{
       timer=null;
-      if(active()) void refresh({force:true});
+      if(active()) void refresh();
     },200);
   }
   if (!require.async) return failed();
   require.async("../pages/reviews/review-im.js").then(im=>{
-    if(active()) link.close=im.subscribe(change,failed);
-  }).catch(failed);
+    if(active()) link.close=im.subscribe(change,failed,network,active);
+  }).catch(error=>{
+    if(active()){failed(error);stream=null;}
+  });
 }
 function decode(value) {
   const counts={};
+  let total=0;
   for(const key of Object.keys(EMPTY)) {
     const n=Number(value?.counts?.[key]);
-    if(!Number.isSafeInteger(n)||n<0)throw Error('审核数量读取不完整');
-    counts[key]=n;
+    if(!Number.isSafeInteger(n)||n<0)throw Error();
+    counts[key]=n; total+=n;
   }
-  const total=Object.values(counts).reduce((a,b)=>a+b,0);
-  if(!Number.isSafeInteger(total)||Number(value.total)!==total||!value.revision)throw Error('审核数量读取不完整');
+  if(!Number.isSafeInteger(total)||Number(value.total)!==total||!value.revision)throw Error();
   return {counts,total,revision:String(value.revision)};
 }
-function refresh({force=false}={}) {
+function refresh(retry=false) {
   const account=owner();
   if(account!==uid)reset(account);
-  if(!valid(account))return Promise.resolve();
-  if(force)stopTimer();
+  if(!valid())return Promise.resolve();
+  stopTimer();
   listen();
-  if(force||!running)generation++;
-  if(force){state={...state,ready:false,syncing:true,error:''};emit();}
+  generation++;
   if(running)return running;
   const task=(async()=>{
-    while(valid(uid)) {
-      const requested=generation, requestedOwner=uid;
-      state={...state,syncing:true}; emit();
+    while(valid()) {
+      const requested=generation;
+      // Only reset clears a confirmed badge.
+      state={...state,syncing:true,error:''}; emit();
       try {
         const value=decode(await callStaff('getPendingReviewCounts'));
-        if(requested!==generation||requestedOwner!==uid)continue;
-        if(!valid(requestedOwner))return;
-        state={...state,...value,ready:true,syncing:false,error:'',forbidden:false}; emit(); return;
+        if(requested!==generation){retry=false;continue;}
+        if(!valid())return;
+        state={...state,...value,ready:true,syncing:false,error:''}; emit(); return;
       } catch(error) {
-        if(requested!==generation||requestedOwner!==uid)continue;
-        if(!valid(requestedOwner))return;
-        const forbidden=['ARCHIVED_ACCOUNT','FORBIDDEN','UNAUTHENTICATED','UNASSIGNED_IDENTITY','ACCOUNT_ARCHIVED'].includes(String(error?.code||''));
-        if(forbidden) disconnect();
-        state={...state,ready:false,syncing:false,error:'数量更新失败，点击重试',forbidden}; emit(); return;
+        if(requested!==generation){retry=false;continue;}
+        if(!valid())return;
+        if(accessErrors.has(error?.code)) return reset(uid,true);
+        if(!retry && timer===null && (error?.submissionUncertain || ['FUNCTION_INVOCATION_FAILED','DATABASE_ERROR'].includes(error?.code))) {
+          retryPending=true;
+          timer=setTimeout(()=>{
+            timer=null;
+            if(requested===generation && valid()) void refresh(true);
+          },1500);
+        }
+        state={...state,syncing:false,error:'数量更新失败，点击重试'}; emit(); return;
       }
     }
   })();
@@ -92,17 +112,16 @@ function refresh({force=false}={}) {
 }
 function subscribe(listener) {
   const account=owner();
-  if(account!==uid)reset(account);
+  if(account!==uid || (!listeners.size && state.forbidden))reset(account);
   listeners.add(listener); listener(snapshot());
-  if(account&&!background && listeners.size===1)void refresh({force:true});
+  if(account&&!background && listeners.size===1)void refresh();
   return ()=>{listeners.delete(listener);if(!listeners.size){generation++;disconnect();}};
 }
-function pause() { background=true;generation++;disconnect();state={...state,ready:false,syncing:false};emit(); }
+function pause() { background=true;generation++;disconnect();state={...state,syncing:false}; }
 function resume() {
   background=false;
   if(owner()!==uid)reset(owner());
-  if(listeners.size)void refresh({force:true});
+  if(listeners.size)void refresh();
 }
-function invalidate() { return refresh({force:true}); }
-function retryNow() { state={...state,forbidden:false};return refresh({force:true}); }
-module.exports={subscribe,invalidate,pause,resume,retryNow};
+function invalidate() { return refresh(); }
+module.exports={subscribe,invalidate,pause,resume,retryNow:invalidate};

@@ -690,11 +690,18 @@ Page({
   },
   onResize() { this.closeMenus(); },
   onHide() {
-    if (this._reviewUnsubscribe) { this._reviewUnsubscribe(); this._reviewUnsubscribe = null; } this.closeMenus(); },
+    this._startupEpoch = Number(this._startupEpoch || 0) + 1;
+    if (this._reviewUnsubscribe) { this._reviewUnsubscribe(); this._reviewUnsubscribe = null; }
+    this.closeMenus();
+  },
   toggleQueryMenu() { this.closeMenus({ queryMenuOpen: !this.data.queryMenuOpen }); },
   toggleCoreMetricsMenu() { this.closeMenus({ coreMetricsMenuOpen: !this.data.coreMetricsMenuOpen }); },
   toggleManagementMenu() { this.closeMenus({ managementMenuOpen: !this.data.managementMenuOpen }); },
-  toggleReviewMenu() { this.closeMenus({ reviewMenuOpen: !this.data.reviewMenuOpen }); },
+  toggleReviewMenu() {
+    const opening = !this.data.reviewMenuOpen;
+    this.closeMenus({ reviewMenuOpen: opening });
+    if (opening && this.data.session.role === "hq" && this._reviewUnsubscribe) void reviewNotifications.invalidate();
+  },
   selectStoreSection(event) {
     const section = event.currentTarget.dataset.section;
     if (["profile", "business", "customers"].includes(section) && this.data.storeSection !== section) {
