@@ -1,0 +1,69 @@
+{
+  "date": "2026-12-24",
+  "source": "c208a80ed907f6249989823de2c78d1354cf8ba8",
+  "change": "总部小程序待审红点保留上次确认的数量，恢复联网后重新同步。没有恢复定时查数。",
+  "developmentUpload": {
+    "version": "0.3.119",
+    "officialConfirmation": "WeChat DevTools backend progressSuccess and reportNewRemoteDebug",
+    "firstCliAttempt": "compile_start timeout before packaging or transfer",
+    "retried": true,
+    "retryMethod": "WeChat DevTools upload dialog on compiled project",
+    "guiTimedOut": true,
+    "mainPackageBytes": null,
+    "subpackageBytes": null,
+    "totalPackageBytes": null,
+    "stagedFiles": 353,
+    "postUploadFilesVerified": 353,
+    "realDeviceTested": false,
+    "experienceOverwriteConfirmedInDialog": true,
+    "lastSubmissionSelectedForExperienceAccordingToDevTools": true,
+    "mpExperienceVersionIndependentlyVerified": false,
+    "reviewSubmitted": false,
+    "publicRelease": false,
+    "onlineReleaseVersion": "0.3.118",
+    "backendEvents": [
+      {
+        "timestamp": "2026-12-24T12:26:43.243+08:00",
+        "event": "progressStart"
+      },
+      {
+        "timestamp": "2026-12-24T12:26:54.679+08:00",
+        "event": "compile"
+      },
+      {
+        "timestamp": "2026-12-24T12:26:54.745+08:00",
+        "event": "packCodes"
+      },
+      {
+        "timestamp": "2026-12-24T12:34:19.624+08:00",
+        "event": "progressSuccess"
+      },
+      {
+        "timestamp": "2026-12-24T12:34:19.624+08:00",
+        "event": "reportNewRemoteDebug"
+      }
+    ]
+  },
+  "uploadConfirmedUTC": "2026-12-24T04:34:19.624000+00:00",
+  "packageBytes": null,
+  "baseline": "0.3.118",
+  "clientFilesChanged": [
+    "miniprogram/pages/home/index.js",
+    "miniprogram/pages/reviews/review-im.js",
+    "miniprogram/services/review-notifications.js"
+  ],
+  "projectConfigChange": "Staging project name only",
+  "unchangedStagedFiles": 349,
+  "regression": {
+    "pass": 1489,
+    "fail": 0,
+    "skipped": 0,
+    "releaseRetestSubsetPassed": 204
+  },
+  "simulator": "微信开发者工具开启合法域名校验。12 个请求域名通过校验，5 个长连接地址逐一连通。使用已有隔离身份和真实 IM 信号，模拟待审数从 0 到 1 再回到 0，红点随之显示并消失。静置 31.5 秒未新增读取。未使用真实工单或员工身份。",
+  "verificationRuntimeChanged": false,
+  "cloudFunctionsDeployed": false,
+  "sqlExecuted": false,
+  "staticWebPublished": false,
+  "statusNote": "微信开发者工具提示当前上传将覆盖体验版，按授权确认后提交 0.3.119。窗口先提示超时，随后同次后台返回成功回执。再次打开上传入口时工具提示上次提交已被选为体验版，线上版本仍为 0.3.118。未再次提交。工具详情未显示本次上传包大小，无法在公众平台独立核对体验版版本号。未提审、未发布正式版。"
+}
