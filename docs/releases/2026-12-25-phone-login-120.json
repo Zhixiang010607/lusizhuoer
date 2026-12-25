@@ -1,0 +1,105 @@
+{
+  "date": "2026-12-25",
+  "source": "f47de944bcec8c0bf48065c35ee95e04ef0a688c",
+  "change": "手机号快捷登录显式禁止注册，修复老师首页基础信息标题和按钮挤压。",
+  "developmentUpload": {
+    "version": "0.3.120",
+    "officialConfirmation": "WeChat DevTools backend progressSuccess and reportNewRemoteDebug",
+    "method": "WeChat DevTools upload dialog on compiled project",
+    "retried": false,
+    "stagedFiles": 353,
+    "postUploadFilesVerified": 353,
+    "realDeviceTested": false,
+    "experienceOverwriteConfirmedInDialog": true,
+    "mpExperienceVersionIndependentlyVerified": false,
+    "reviewSubmitted": false,
+    "publicRelease": false,
+    "onlineReleaseVersion": "0.3.119",
+    "backendEvents": [
+      {
+        "timestamp": "2026-12-25T10:53:29.357+08:00",
+        "event": "progressStart"
+      },
+      {
+        "timestamp": "2026-12-25T10:53:39.959+08:00",
+        "event": "compile"
+      },
+      {
+        "timestamp": "2026-12-25T10:53:40.014+08:00",
+        "event": "packCodes"
+      },
+      {
+        "timestamp": "2026-12-25T10:53:40.014+08:00",
+        "event": "doUpload"
+      },
+      {
+        "timestamp": "2026-12-25T11:00:57.916+08:00",
+        "event": "doUpload"
+      },
+      {
+        "timestamp": "2026-12-25T11:00:57.917+08:00",
+        "event": "parseError"
+      },
+      {
+        "timestamp": "2026-12-25T11:00:57.917+08:00",
+        "event": "progressSuccess"
+      },
+      {
+        "timestamp": "2026-12-25T11:00:57.917+08:00",
+        "event": "reportNewRemoteDebug"
+      }
+    ],
+    "guiTimedOut": true,
+    "mainPackageBytes": null,
+    "subpackageBytes": null,
+    "totalPackageBytes": null,
+    "lastSubmissionSelectedForExperienceAccordingToDevTools": true
+  },
+  "uploadConfirmedUTC": "2026-12-25T03:00:57.917000+00:00",
+  "baseline": "0.3.119",
+  "clientFilesChanged": [
+    "miniprogram/pages/home/index.wxss",
+    "miniprogram/services/session.js"
+  ],
+  "projectConfigChange": "Staging project name only",
+  "unchangedStagedFiles": 350,
+  "regression": {
+    "pass": 1501,
+    "fail": 0,
+    "skipped": 0,
+    "rawEstimatedMainPackageMarginBytes": 207533,
+    "phoneLogin": {
+      "providerEnabled": true,
+      "automaticRegistration": false,
+      "existingPhoneAssociation": true,
+      "originalUidPolicyPreserved": true,
+      "readOnly": true,
+      "requestCheck": {
+        "sdk": "3.7.1",
+        "forcedLoginOnly": true,
+        "transport": "offline-fixture"
+      }
+    },
+    "phoneLayoutWidths": [
+      320,
+      360,
+      375,
+      390,
+      402,
+      414,
+      430
+    ],
+    "teacherControlsCheckedInSimulator": true,
+    "isolatedChecks": {
+      "storeAccounts": 221,
+      "businessStatistics": 251,
+      "submissionRecovery": 5
+    }
+  },
+  "cloudFunctionsChanged": false,
+  "redemptionChanged": false,
+  "schemaMigration": false,
+  "webChanged": false,
+  "packageAdvisories": "开发工具提示主包超过 1.5 MB 建议值、部分 JS 仅由分包使用、图片音频资源超过建议值。图片及分包与上一版一致。主包原始估算增加 3541 字节。未取得官方分包大小。",
+  "notes": "旧客户端升级前仍使用旧请求。需微信真机验证未注册号码被拒绝后的认证库存及手动建号后的真实登录。"
+}
