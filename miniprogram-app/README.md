@@ -273,7 +273,7 @@ teacherCreate v11兼容真实云存储相对签名地址；照片暂时不可读
 ## CloudBase 与微信前置配置
 
 1. 在与现有 Auth 用户、云函数和 PostgreSQL 相同的 CloudBase 环境中启用 `WX_MICRO_APP` 身份源，配置当前小程序 AppID 和 AppSecret。
-2. 显式配置 `On=TRUE`、`AutoSignUpWithProviderUser=FALSE`、`AutoSignInWhenPhoneNumberMatch=TRUE`、`TransparentMode=FALSE`、`ReuseUserId=FALSE`，并保持用户名／手机号＋密码登录开启。2026-12-17 起快捷登录只允许手动注册过的业务账号，陌生手机号不得自动建立 Auth 身份；既有同号账号保留原 UID，未映射 UID 仍登录失败。此前允许自动建立孤立 Auth 身份的设计已退役。发布前从仓库根运行只读 `node scripts/check-auth-login-policy.cjs --live`，不得依赖控制台默认值。
+2. 显式配置 `On=TRUE`、`AutoSignUpWithProviderUser=FALSE`、`AutoSignInWhenPhoneNumberMatch=TRUE`、`TransparentMode=FALSE`、`ReuseUserId=FALSE`，并保持用户名／手机号＋密码登录开启。2026-12-17 起快捷登录只允许手动注册过的业务账号，陌生手机号不得自动建立 Auth 身份；既有同号账号保留原 UID，未映射 UID 仍登录失败。此前允许自动建立孤立 Auth 身份的设计已退役。发布前从仓库根运行只读 `node scripts/check-auth-login-policy.cjs --live`，不得依赖控制台默认值。 2026-12-25 起，必须在 `signInWithProvider` 请求中传 `force_disable_sign_up: true`，不能回退到单步手机号方法。身份源检查与本地 SDK 请求模拟均须通过，并在打包前运行 `node tests/verify-phone-login-sdk.cjs <小程序项目目录>`。
 3. 将 `staffAccount`、`faceRecognition`、`verificationPhoto` 等业务云函数的安全规则继续限定为已登录且非匿名用户；微信登录成功不代表已获得总部、门店或老师权限。核销照片清单和高清原图由独立 `verificationPhoto` 服务读取，不把照片流量重新压回人脸与业务主函数。
 4. AppSecret 只能保存在 CloudBase 身份源的服务端密钥位。快捷登录不新增小程序端密钥，不需要自建微信解密云函数、Custom Login 私钥或自定义 ticket。
 5. 微信小程序必须是已完成认证的非个人主体。发布前在微信公众平台完成手机号用途的用户隐私保护指引、接口声明和页面明确授权文案。

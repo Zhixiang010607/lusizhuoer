@@ -28,7 +28,17 @@ function main(args){
   if(result.error||result.status!==0)throw Error("登录策略只读查询失败；未执行任何修改");
   const start=result.stdout.indexOf("{");if(start<0)throw Error("登录策略响应无效");snapshot=JSON.parse(result.stdout.slice(start));
  }else throw Error("用法：node scripts/check-auth-login-policy.cjs --live 或 --snapshot <JSON文件>");
- console.log(JSON.stringify(validatePolicy(snapshot)));
+ const policy=validatePolicy(snapshot);
+ // Provider settings alone passed on the old build that created unbound users.
+ // Exercise the bundled SDK with an offline transport before accepting a release.
+ if(args[0]==="--live"){
+  const test=spawnSync(process.execPath,[path.resolve(__dirname,"../tests/verify-phone-login-sdk.cjs")],{encoding:"utf8",timeout:20000});
+  if(test.error||test.status!==0)throw Error("小程序快捷登录请求检查未通过，请核对构建的 npm 依赖和禁止注册参数");
+  const request=JSON.parse(test.stdout);
+  if(request.forcedLoginOnly!==true)throw Error("未确认快捷登录强制禁止注册");
+  policy.requestCheck=request;
+ }
+ console.log(JSON.stringify(policy));
 }
 if(require.main===module){try{main(process.argv.slice(2));}catch(error){console.error(error instanceof SyntaxError?"登录策略响应不是有效JSON":error.message);process.exitCode=1;}}
 module.exports={validatePolicy};

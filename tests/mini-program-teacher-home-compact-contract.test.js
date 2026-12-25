@@ -65,3 +65,13 @@ test("teacher and store business tables hide internal project codes and use stan
     "teacher business detail must continue to display the project name without an internal project code");
   assert.match(wxss, /\.summary-table \.table-row > view, \.record-table \.table-row > view, \.customer-table \.table-row > view\s*\{[^}]*font-size:\s*24rpx;/s);
 });
+
+test("teacher phone profile reserves space for the title and two equally sized actions", () => {
+  const wxml = read("index.wxml");
+  const wxss = read("index.wxss");
+  const header = wxml.split("teacher-profile-panel")[1].split("teacher-profile-row")[0];
+  assert.match(header, /我的基础信息[\s\S]*openTeacherFace">人脸档案[\s\S]*editSelf">修改资料/);
+  assert.equal((header.match(/teacher-face-entry/g) || []).length, 2);
+  assert.match(wxss, /\.teacher-profile-panel \.panel-heading\s*\{[^}]*display:\s*grid;[^}]*minmax\(0, 1fr\) repeat\(2, 26%\)/);
+  assert.match(wxss, /\.teacher-profile-panel \.teacher-face-entry\s*\{[^}]*width:\s*100% !important;[^}]*min-width:\s*0;[^}]*white-space:\s*nowrap;/);
+});

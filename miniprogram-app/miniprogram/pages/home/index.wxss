@@ -5,3 +5,20 @@
 .store-page-tabs .ui-button { color:#756a5c; border-color:transparent; background:transparent; }
 .store-page-tabs .ui-button.active { color:#fffdf8; background:#80602d; border-color:#80602d; }
 @media(min-width:700px) { .role-store .store-page-tabs { margin-bottom:0; } }
+
+@media (max-width: 699px) {
+  .teacher-profile-panel .panel-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(2, 26%);
+    gap: 12rpx;
+  }
+  .teacher-profile-panel .panel-title { white-space: nowrap; }
+  .teacher-profile-panel .teacher-face-entry {
+    width: 100% !important;
+    min-width: 0;
+    padding: 0 8rpx;
+    min-height: 72rpx;
+    white-space: nowrap;
+    line-height: 1;
+  }
+}

@@ -8,6 +8,7 @@ const SMS_COOLDOWN_MS = 60 * 1000;
 const AUTH_SESSION_RETRY_DELAYS_MS = Object.freeze([180, 520]);
 const ROLES = new Set(["hq", "store", "teacher", "distributor"]);
 let passwordResetVerifier = null;
+let phoneLoginPending = false;
 
 function normalizePhone(value) {
   const phone = String(value || "").replace(/\D/g, "");
@@ -178,14 +179,77 @@ async function passwordLogin(phoneValue, password) {
   }
 }
 
+function phoneAuthFailure(error) {
+  const source = error && typeof error.error === "object" ? error.error || error : error || {};
+  const code = String(source.error_code || source.code || source.category || source.error || "").toUpperCase();
+  if (/^(USER_NOT_(FOUND|EXIST|EXISTS)|SIGN_?UP_(DISABLED|FORBIDDEN|REQUIRED)|REGISTRATION_DISABLED|USER_NOT_REGISTERED)$/.test(code)) {
+    return new Error("该手机号尚未注册，请联系管理员创建账号");
+  }
+  if (code === "UNKNOWN") return loginError({ error: { category: code } }, "手机号快捷登录失败");
+  // Do not surface raw provider responses, authorization codes or tokens.
+  if (/NETWORK|TIMEOUT/.test(code) || /网络|超时/.test(String(source.message || ""))) {
+    return new Error("网络认证失败，请稍后重试");
+  }
+  return new Error("手机号认证失败，请确认账号已注册并重新授权");
+}
+
+async function loginExistingPhone(auth, phoneCode) {
+  // SDK 3.7.1's one-step helper drops the no-signup flag. Keep the two
+  // exchanges separate and never fall back to a signup-capable operation.
+  if (typeof auth.grantProviderToken !== "function" || typeof auth.signInWithProvider !== "function"
+      || typeof auth.getSession !== "function" || typeof wx.getAccountInfoSync !== "function"
+      || typeof wx.login !== "function") {
+    throw new Error("当前认证组件不支持手机号快捷登录，请检查依赖版本");
+  }
+  const { miniProgram } = wx.getAccountInfoSync() || {};
+  const appId = miniProgram && miniProgram.appId;
+  if (!appId) throw new Error("无法确认小程序身份，请重新打开小程序");
+  try {
+    const login = await wx.login();
+    if (!login || typeof login.code !== "string" || !login.code.trim()) {
+      throw new Error("未取得登录凭证");
+    }
+    const grant = await auth.grantProviderToken({
+      provider_id: appId,
+      provider_code: login.code,
+      provider_params: { provider_code_type: "phone", code: phoneCode, appid: appId }
+    });
+    if (grant && (grant.error_code || grant.error)) throw grant;
+    if (!grant || typeof grant.provider_token !== "string" || !grant.provider_token.trim()) {
+      throw new Error("未取得手机号授权凭证，请重新授权");
+    }
+    const state = await auth.signInWithProvider({
+      provider_token: grant.provider_token,
+      force_disable_sign_up: true
+    });
+    if (state && (state.error_code || state.error)) throw state;
+    if (!state || !state.user) throw new Error("未取得有效登录身份，请重新登录");
+    const result = await auth.getSession();
+    const data = authData(result, "手机号快捷登录失败");
+    const uid = identityUid(result);
+    const stateUid = identityUid(state);
+    if (!uid || !data.session || (stateUid && stateUid !== uid)
+        || (data.session.user && identityUid(data.session.user) !== uid)
+        || (data.session.sub && data.session.sub !== uid)) {
+      throw new Error("登录身份同步失败，请重新登录");
+    }
+    return result;
+  } catch (error) {
+    throw phoneAuthFailure(error);
+  }
+}
+
 async function wechatPhoneLogin(phoneCodeValue) {
   const phoneCode = String(phoneCodeValue || "").trim();
   if (!phoneCode) throw new Error("请先同意使用绑定手机号");
-  const auth = getAuth();
-  if (typeof auth.signInWithPhoneAuth !== "function") {
-    throw new Error("当前认证组件不支持手机号快捷登录，请检查依赖版本");
+  if (phoneLoginPending) throw new Error("正在登录，请稍候");
+  phoneLoginPending = true;
+  try {
+    const auth = getAuth();
+    return await signInAndFinish(auth, () => loginExistingPhone(auth, phoneCode), "手机号快捷登录失败");
+  } finally {
+    phoneLoginPending = false;
   }
-  return signInAndFinish(auth, () => auth.signInWithPhoneAuth({ phoneCode }), "手机号快捷登录失败");
 }
 
 function authData(result, fallback) {

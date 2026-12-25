@@ -125,10 +125,21 @@ async function main(){const {PGlite}=require(path.resolve(process.argv[2]));cons
   const storage = new Map();
   const app = {globalData: {session: null}};
   const authenticate = async () => ({data: {user: {uid: account.auth_uid}}});
-  const auth = {signInWithPassword: authenticate, signInWithPhoneAuth: authenticate, async signOut() {}};
+  const auth = {
+   signInWithPassword: authenticate,
+   async grantProviderToken() { return {provider_token: 'fixture-grant'}; },
+   async signInWithProvider(body) {
+    assert.equal(body.force_disable_sign_up, true);
+    return {user: {uid: account.auth_uid}};
+   },
+   async getSession() { return {data: {session: {user: {uid: account.auth_uid}}}}; },
+   async signOut() {}
+  };
   const sandbox = {
    module: {exports: {}}, setTimeout, getApp: () => app,
    wx: {
+    getAccountInfoSync: () => ({miniProgram: {appId: 'fixture'}}),
+    login: async () => ({code: 'login-code'}),
     getStorageSync: key => storage.get(key),
     setStorageSync: (key, value) => storage.set(key, value),
     removeStorageSync: key => storage.delete(key)

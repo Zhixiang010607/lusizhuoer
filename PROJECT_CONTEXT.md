@@ -791,7 +791,8 @@
 CloudBase 和微信发布前置：
 
 - 在与现有 Auth 用户、云函数和 PostgreSQL 相同的 CloudBase 环境中启用 `WX_MICRO_APP` 身份源，配置当前小程序 AppID 和 AppSecret。
-- 2026-12-17 用户最终确认：手机号快捷登录只服务已经手动注册的业务账号；陌生手机号不得留下 Auth 身份。身份源必须显式配置 `On=TRUE`、`AutoSignUpWithProviderUser=FALSE`、`AutoSignInWhenPhoneNumberMatch=TRUE`、`TransparentMode=FALSE`、`ReuseUserId=FALSE`；手机号＋密码登录保留，既有同号账号保留原 UID。此前允许 `AutoSignUpWithProviderUser=TRUE` 建立孤立 Auth 身份、仅依靠业务 session 拒绝访问的设计已退役，不能再称为“仅登录”。已在生产独立回读确认可关闭该标志，其余身份源配置保持。发布前执行只读 `node scripts/check-auth-login-policy.cjs --live`；无法确认或自动注册重新开启时必须检查失败，不允许脚本自动修改身份源。`staffAccount.session` 仍只按当前 UID 回读既有 `staff_accounts`，未绑定身份返回 `UNASSIGNED_IDENTITY`，不得自动收养、注册或删除认证身份。旧的透明身份／复用 UID 配置已退役。
+- 2026-12-25 手机号快捷登录只允许已经手动建立、可用且 UID 对应的业务账号。保留身份源 `On=TRUE`、`AutoSignUpWithProviderUser=FALSE`、`AutoSignInWhenPhoneNumberMatch=TRUE`、`TransparentMode=FALSE`、`ReuseUserId=FALSE` 及原手机号密码登录。12 月 17 日仅核对身份源开关的验收口径退役。SDK 3.7.1 的单步快捷方法不传禁止注册参数，禁止使用或降级回此方法。小程序每次授权只换取一次 provider token，使用 `signInWithProvider` 显式传入布尔值 `force_disable_sign_up: true`，禁止发起注册、同步改写资料或按手机号补绑。凭证缺失、能力不足或身份不一致时停止登录。继续按已认证 UID 校验活动状态、角色和门店归属，不创建或接管认证用户，不自动清理用户。陌生号码不得新增 Auth 身份、业务账号或本地业务会话。平台自身安全日志不作为注册凭据。
+- 发布前执行 `node scripts/check-auth-login-policy.cjs --live`，同时核对云端配置和本地构建 SDK 在隔离网络模拟下发出的实际请求。再对上传目录执行 `node tests/verify-phone-login-sdk.cjs <小程序项目目录>`。真机复核时须单独检查拒绝后的 Auth 号码占用和已注册账号原 UID，不能仅凭页面拒绝判定未建号。旧客户端在升级之前仍有风险。
 - 小程序主体必须是已完成微信认证的非个人主体；发布前完成手机号用途的用户隐私保护指引、对应接口声明和明确授权文案。
 - 非个人主体小程序未通过微信认证、未开通云开发或未完成 CloudBase 小程序授权时，密码与微信手机号两种小程序登录均不得宣称验收通过。SDK 返回空白 `UNKNOWN` 只能说明客户端没有取得可用错误详情，不能据此断定账号密码错误或认证状态；客户端应提示检查网络和 `request` 合法域名，并保留服务端返回的明确认证错误。
 - 按微信和 CloudBase 当期规则开通小程序手机号验证能力、套餐或计费，并在真机完成授权成功、拒绝授权、未绑定员工和封存员工回归；开发者工具模拟不代表发布验收。

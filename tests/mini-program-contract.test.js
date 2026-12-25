@@ -71,7 +71,7 @@ function measureMainPackage(directory) {
     if (entry.isDirectory()) {
       if (entry.name === "node_modules" || entry.name === "miniprogram_npm" || subpackageRoots.has(file)) continue;
       measureMainPackage(file);
-    } else if (!entry.name.endsWith(".map") && !entry.name.endsWith(".d.ts")
+    } else if (entry.name !== ".DS_Store" && !entry.name.endsWith(".map") && !entry.name.endsWith(".d.ts")
       && !excludedUploadFiles.has(path.relative(mini, file).split(path.sep).join("/"))) {
       mainApplicationBytes += fs.statSync(file).size;
     }
@@ -92,7 +92,8 @@ for (const forbidden of ["FACE_SECRET_ID", "FACE_SECRET_KEY", "CLOUDBASE_APIKEY"
 for (const wxml of registeredPages.map((page) => read(`${page}.wxml`))) assert.doesNotMatch(wxml, /<\/?(?:small|div|span|p)(?:\s|>)/, "WXML must use mini-program built-in elements");
 
 const session = read("services", "session.js");
-assert.match(session, /signInWithPhoneAuth\(\{ phoneCode \}\)/);
+assert.doesNotMatch(session, /signInWithPhoneAuth|\.signUp\s*\(/);
+assert.match(session, /force_disable_sign_up:\s*true/);
 assert.match(session, /callStaff\("session"\)/,
   "WeChat phone authorization must resolve the business identity from the authenticated UID");
 assert.doesNotMatch(session, /callStaff\("session"\s*,/,

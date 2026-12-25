@@ -253,7 +253,7 @@
 ### 微信手机号快捷登录前置
 
 - 在同一 CloudBase 环境启用 `WX_MICRO_APP` 身份源，配置当前小程序 AppID 和只由 CloudBase 服务端保存的 AppSecret。
-- 显式配置 `On=TRUE`、`AutoSignUpWithProviderUser=FALSE`、`AutoSignInWhenPhoneNumberMatch=TRUE`、`TransparentMode=FALSE`、`ReuseUserId=FALSE`；保留手机号＋密码登录及原 UID，不得依赖控制台默认值。2026-12-17 起禁止陌生手机号快捷登录建立 Auth 身份，旧的允许自动建立 Auth、仅拒绝业务会话的设计已退役。发布前执行只读 `node scripts/check-auth-login-policy.cjs --live`；未映射 UID 仍由 `staffAccount.session` 拒绝。
+- 显式配置 `On=TRUE`、`AutoSignUpWithProviderUser=FALSE`、`AutoSignInWhenPhoneNumberMatch=TRUE`、`TransparentMode=FALSE`、`ReuseUserId=FALSE`；保留手机号＋密码登录及原 UID，不得依赖控制台默认值。2026-12-17 起禁止陌生手机号快捷登录建立 Auth 身份，旧的允许自动建立 Auth、仅拒绝业务会话的设计已退役。发布前执行只读 `node scripts/check-auth-login-policy.cjs --live`；未映射 UID 仍由 `staffAccount.session` 拒绝。 2026-12-25 起，必须在 `signInWithProvider` 请求中传 `force_disable_sign_up: true`，不能回退到单步手机号方法。身份源检查与本地 SDK 请求模拟均须通过，并在打包前运行 `node tests/verify-phone-login-sdk.cjs <小程序项目目录>`。
 - 微信小程序必须为已完成认证的非个人主体，并在发布前完成手机号用途的用户隐私保护指引、接口声明和页面授权文案。
 - 按微信和 CloudBase 当期政策开通小程序手机号验证能力及所需套餐／计费，并使用真机验证授权、拒绝、未绑定员工和封存员工场景。
 

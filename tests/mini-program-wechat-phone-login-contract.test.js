@@ -30,16 +30,25 @@ function loadSession({ authError, authResult, staffErrorSequence = [], staffResu
     refreshSessionCalls: 0,
     userReadModes: [],
     fallbackUserReads: 0,
+    grants: [],
     signInArgs: [],
     signOutCalls: 0,
     storageWrites: []
   };
   const auth = {
-    async signInWithPhoneAuth(args) {
-      state.authEvents.push("signInWithPhoneAuth");
+    async grantProviderToken(args) {
+      state.authEvents.push("grant");
+      state.grants.push(plain(args));
+      return { provider_token: "fixture-grant" };
+    },
+    async signInWithProvider(args) {
+      state.authEvents.push("login-only");
       state.signInArgs.push(plain(args));
       if (authError) throw authError;
-      return authResult || { data: { user: { uid: "staff-auth-uid" } } };
+      return { user: { uid: "staff-auth-uid" } };
+    },
+    async getSession() {
+      return authResult || { data: { session: { user: { uid: "staff-auth-uid" } } } };
     },
     async signOut() {
       state.authEvents.push("signOut");
@@ -84,6 +93,8 @@ function loadSession({ authError, authResult, staffErrorSequence = [], staffResu
       throw new Error(`unexpected require: ${id}`);
     },
     wx: {
+      getAccountInfoSync: () => ({ miniProgram: { appId: "wx-test" } }),
+      login: async () => ({ code: "platform-code" }),
       getStorageSync: (key) => storage.get(key),
       removeStorageSync(key) {
         state.removedKeys.push(key);
@@ -99,7 +110,7 @@ function loadSession({ authError, authResult, staffErrorSequence = [], staffResu
   };
   vm.createContext(sandbox);
   vm.runInContext(sessionSource, sandbox, { filename: "mini-program-session.js" });
-  return { api: sandbox.module.exports, state, storage };
+  return { api: sandbox.module.exports, state, storage, auth, wx: sandbox.wx };
 }
 
 const activeStaff = {
@@ -124,8 +135,12 @@ test("WeChat phone login exchanges only phoneCode and resolves staff session by 
 
   const session = await api.wechatPhoneLogin("one-time-phone-code");
 
-  assert.deepEqual(state.signInArgs, [{ phoneCode: "one-time-phone-code" }]);
-  assert.deepEqual(state.authEvents, ["signOut", "signInWithPhoneAuth"],
+  assert.deepEqual(state.grants, [{
+    provider_id: "wx-test", provider_code: "platform-code",
+    provider_params: { provider_code_type: "phone", code: "one-time-phone-code", appid: "wx-test" }
+  }]);
+  assert.deepEqual(state.signInArgs, [{ provider_token: "fixture-grant", force_disable_sign_up: true }]);
+  assert.deepEqual(state.authEvents, ["signOut", "grant", "login-only"],
     "an explicit login must clear any stale CloudBase identity before exchanging the phone code");
   assert.deepEqual(state.callStaffArgs, [["session"]],
     "the public session action must not receive a client-supplied phone");
@@ -184,7 +199,8 @@ test("WeChat phone login retries a transient stale-token staff session without r
     "the SDK session must be refreshed again after a transient stale-token response");
   assert.deepEqual(state.userReadModes, [false, false],
     "each retry must check the synchronized SDK identity without repeating a forced profile read");
-  assert.deepEqual(state.signInArgs, [{ phoneCode: "one-time-phone-code" }],
+  assert.equal(state.grants.length, 1);
+  assert.deepEqual(state.signInArgs, [{ provider_token: "fixture-grant", force_disable_sign_up: true }],
     "a retry must not exchange or reuse the one-time phone code twice");
   assert.equal(state.signOutCalls, 1,
     "a recovered transient response must keep the newly authenticated session");
@@ -266,4 +282,59 @@ test("a phone-free cached session can be restored without sending phone to staff
   assert.deepEqual(state.callStaffArgs, [["session"]]);
   assert.equal(Object.hasOwn(restored, "phone"), false);
   assert.equal(restored.teacherId, activeStaff.profile.teacherId);
+});
+
+for (const [scenario, fail] of [
+  ["unsupported SDK", ({auth}) => { delete auth.grantProviderToken; }],
+  ["missing app ID", ({wx}) => { wx.getAccountInfoSync = () => ({}); }],
+  ["missing login code", ({wx}) => { wx.login = async () => ({}); }],
+  ["missing provider token", ({auth}) => { auth.grantProviderToken = async () => ({}); }],
+  ["expired authorization", ({auth}) => { auth.grantProviderToken = async () => ({error_code:"EXPIRED", provider_token:"private"}); }],
+  ["signup refused", ({auth}) => { auth.signInWithProvider = async () => { throw {error_code:"SIGN_UP_DISABLED", message:"private"}; }; }],
+  ["no SDK login state", ({auth}) => { auth.signInWithProvider = async () => null; }],
+  ["partial credentials", ({auth}) => { auth.getSession = async () => ({data:{session:null}}); }],
+  ["stale SDK UID", ({auth}) => { auth.getSession = async () => ({data:{session:{user:{uid:"wrong"}}}}); }],
+  ["mismatched subject", ({auth}) => { auth.getSession = async () => ({data:{session:{sub:"wrong",user:{uid:"staff-auth-uid"}}}}); }]
+]) {
+  test("phone login closes without fallback or session on " + scenario, async () => {
+    const client = loadSession({storedSession:{uid:"old"},staffResult:activeStaff});
+    let unsafe = 0;
+    client.auth.signInWithPhoneAuth = client.auth.signUp = () => { unsafe++; };
+    fail(client);
+    await assert.rejects(client.api.wechatPhoneLogin("private"), err => {
+      assert.doesNotMatch(err.message, /private|fixture-grant/);
+      if (scenario === "signup refused") assert.match(err.message, /尚未注册/);
+      return true;
+    });
+    assert.equal(unsafe, 0);
+    assert.equal(client.state.callStaffArgs.length, 0);
+    assert.equal(client.api.readSession(), null);
+    assert.equal(client.state.app.globalData.session, null);
+    assert.equal(client.state.signOutCalls, 2);
+  });
+}
+
+test("an unregistered phone stays free through a double tap and can be provisioned afterwards", async () => {
+  const { api, state, auth } = loadSession({staffResult:activeStaff});
+  const accounts = new Map();
+  let exchanges = 0;
+  auth.signInWithProvider = async body => {
+    exchanges++;
+    if (!accounts.has("phone")) {
+      if (body.force_disable_sign_up === true) throw { code: "USER_NOT_FOUND" };
+      accounts.set("phone", "unbound");
+    }
+    return {user:{uid:accounts.get("phone")}};
+  };
+  const attempts = await Promise.allSettled(Array.from({length:32}, () => api.wechatPhoneLogin("once")));
+  assert.ok(attempts.every(item => item.status === "rejected"));
+  assert.equal(exchanges, 1);
+  assert.equal(accounts.size, 0);
+  assert.deepEqual(state.callStaffArgs, []);
+  assert.deepEqual(state.storageWrites, []);
+  accounts.set("phone", activeStaff.uid);
+  assert.equal((await api.wechatPhoneLogin("new-grant")).uid, activeStaff.uid);
+  assert.equal(exchanges, 2);
+  assert.equal(accounts.size, 1);
+  assert.deepEqual(state.callStaffArgs, [["session"]]);
 });
