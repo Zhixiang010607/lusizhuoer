@@ -178,6 +178,35 @@ function typeLabel(recordType, value) {
   return ({ NEW: "充值申请", REFUND: "退费申请", VOID: "历史作废" })[code] || "充值";
 }
 
+function rechargeLabel(item) {
+  const name = String(item.productName || item.product_name || "—");
+  const total = Math.abs(Number(item.unitCount ?? item.unit_count ?? 0));
+  const line = (product, units) => `${product} × ${units} 次`;
+  const parts = [];
+  let items = item.orderItems ?? item.order_items;
+  if (typeof items === "string") {
+    try { items = JSON.parse(items); } catch (_) { items = null; }
+  }
+  if (Array.isArray(items) && items.length) {
+    for (const entry of items) {
+      parts.push({ name: entry?.productName ?? entry?.product_name, units: Number(entry?.unitCount ?? entry?.unit_count) });
+    }
+  } else {
+    // The browse API returns SQL 121's order_summary. A name can itself contain 、.
+    const fields = name.split(/ × ([1-9]\d{0,2})次(?:、|$)/);
+    if (fields.length >= 5 && fields[fields.length - 1] === "") {
+      for (let i = 0; i < fields.length - 1; i += 2) {
+        parts.push({ name: fields[i], units: Number(fields[i + 1]) });
+      }
+    }
+  }
+  if (parts.length && parts.every(p => p.name && Number.isInteger(p.units) && p.units > 0 && p.units <= 999)
+    && parts.reduce((sum, p) => sum + p.units, 0) === total) {
+    return parts.map(p => line(p.name, p.units)).join("\n");
+  }
+  return line(name, total);
+}
+
 function normalizeRecord(item = {}, recordType = "RECHARGE") {
   const type = String(recordType || "RECHARGE").toUpperCase();
   const originalType = String(item.originalType || item.original_type || "").toUpperCase();
@@ -273,5 +302,5 @@ module.exports = {
   TIME_OPTIONS, STATUS_OPTIONS, VERIFICATION_TYPES, RECHARGE_TYPES,
   CUSTOMER_PROCESS_OPTIONS, CUSTOMER_STATUS_OPTIONS,
   businessToday, timeRange, defaultTimeFilter, displayDate, displayDateAny, displayDateTime, displayDateTimeAny, statusLabel, typeLabel,
-  normalizeRecord, normalizeProductPurchaseRecord, optionIndex
+  rechargeLabel, normalizeRecord, normalizeProductPurchaseRecord, optionIndex
 };

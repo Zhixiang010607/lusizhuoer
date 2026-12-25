@@ -59,7 +59,7 @@ test("a timeout retains the exact gift-bearing intent and lock; a second click c
 test("no gift stays optional; refund discards stray draft fields and does not enter gift submission", async () => {
   const p = page(); p.instance.data.selectedGiftProduct = null; p.instance.data.giftProductQuantity = "";
   await p.instance.submit(); assert.equal(p.calls[0].payload.productGifts.length, 0);
-  const refund = page(); refund.instance.data.refund = true; await refund.instance.submit();
+  const refund = page(); refund.instance.data.refund = true; refund.instance.data.selectedProduct.usableCount = 5; await refund.instance.submit();
   assert.equal(refund.calls[0].payload.applicationType, "REFUND"); assert.equal(refund.calls[0].payload.productGifts.length, 0);
 });
 test("the same retail product purchase uses the independent purchase action and idempotency family", async () => {
@@ -113,3 +113,28 @@ test("partial and duplicate drafts block submission; changing customer clears th
   assert.equal(p.data.rechargeItems.length,0);
   assert.equal(p.data.projectTotal,0);
 });
+for (const role of ["teacher", "store"]) {
+  test(role+" refund uses one request including an unadded last row, without gifts",async()=>{
+    const {instance:p,calls,intents}=page("recharge",role);
+    const products=[{productId:"2",productName:"甲",usableCount:5},{productId:"3",productName:"乙",usableCount:2}];
+    p.setData({refund:true,products,selectedProduct:products[0]});
+    p.addRechargeItem();
+    assert.equal(p.data.ready,true);
+    for(const [i,count] of [[0,"1"],[1,"3"],[1,""],[1,"0"],[1,"1.5"]]){
+      p.setData({selectedProduct:products[i],unitCount:count});p.syncReady();
+      assert.equal(p.data.ready,false);await p.submit();assert.equal(calls.length,0);
+    }
+    p.setData({selectedProduct:products[1],unitCount:"2"});p.syncReady();
+    assert.equal(p.data.projectTotal,7);
+    products[0].usableCount=4;p.syncReady();assert.equal(p.data.ready,false);
+    products[0].usableCount=5;p.syncReady();
+    await Promise.all([p.submit(),p.submit()]);
+    assert.equal(calls.length,1);assert.equal(intents.length,1);
+    const {action,payload}=calls[0];
+    assert.equal(action,"createMultiRefundApplication");
+    assert.equal(payload.applicationType,"REFUND");
+    assert.equal(payload.productGifts.length,0);
+    assert.deepEqual(JSON.parse(JSON.stringify(payload.orderItems)),[{productId:"2",unitCount:5},{productId:"3",unitCount:2}]);
+    assert.equal(p.data.rechargeItems.length,0);
+  });
+}

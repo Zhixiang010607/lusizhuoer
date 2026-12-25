@@ -1,3 +1,4 @@
+@import "../../styles/project-cells.wxss";
 page { min-height: 100%; color: #302a22; background: #f3ede2; }
 .page { width: calc(100% - 32rpx); max-width: 1120rpx; margin: 0 auto; padding: 28rpx 0; overflow-x: hidden; box-sizing: border-box; }
 .page-heading { display: flex; flex-direction: column; gap: 8rpx; margin: 8rpx 4rpx 24rpx; padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
@@ -163,3 +164,5 @@ button::after { border: 0; }
 @media (min-width: 700px) { .table-scroll[data-visible-rows="8"] { height: 464px; } }
 @media (min-width: 700px) { .table-scroll[data-visible-rows="9"] { height: 516px; } }
 @media (min-width: 700px) { .table-scroll[data-visible-rows="10"] { height: 568px; } }
+.summary .decision-list { max-height: 32vh; }
+.summary .decision-projects { display: block; white-space: pre-wrap; text-align: center; line-height: 1.8; overflow-wrap: anywhere; }

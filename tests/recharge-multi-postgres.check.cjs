@@ -2,7 +2,7 @@
 // Loopback only. Real SQL, real concurrent connections, synthetic people, no SMS transport.
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const {Pool}=require(process.env.PG_MODULE||'pg');
-const config={host:'127.0.0.1',port:55621,user:'audit',password:'local-audit-only',max:24,statement_timeout:15000};
+const config={host:'127.0.0.1',port:Number(process.env.PG_FIXTURE_PORT || 55621),user:'audit',password:'local-audit-only',max:24,statement_timeout:15000};
 const read=p=>fs.readFileSync(p,'utf8');
 const file=(prefix,dir='database/migrations')=>read(dir+'/'+fs.readdirSync(dir).find(f=>f.startsWith(prefix)));
 function func(prefix,name){
@@ -33,7 +33,14 @@ async function run(){
     await q(`CREATE TRIGGER trg_recharge_refresh_customer_balance AFTER INSERT OR UPDATE OR DELETE ON recharge_records FOR EACH ROW EXECUTE FUNCTION refresh_customer_balance_after_order();
       CREATE TRIGGER trg_058_recharge_integrity BEFORE INSERT OR UPDATE ON recharge_records FOR EACH ROW EXECUTE FUNCTION enforce_current_recharge_integrity();
       CREATE TRIGGER current_customer_recharge_v115 BEFORE INSERT ON recharge_records FOR EACH ROW EXECUTE FUNCTION guard_customer_order_store_v115();`);
-    await q(file('121-01','database/cloudbase-console'));
+    await q(func('063','enforce_paid_verification_available_balance_v63'));
+    await q(`CREATE TRIGGER qa_paid_balance BEFORE INSERT OR UPDATE ON verification_records FOR EACH ROW EXECUTE FUNCTION enforce_paid_verification_available_balance_v63();
+      CREATE TRIGGER qa_refresh_verification AFTER INSERT OR UPDATE ON verification_records FOR EACH ROW EXECUTE FUNCTION refresh_customer_balance_after_order();
+      CREATE TABLE verification_ble_qualifications(id bigint,customer_id bigint,product_id bigint,verification_type text,
+        verification_id bigint,units_reserved_at timestamptz,idempotency_key text,qualification_status text,expires_at timestamptz,unit_count int);
+      CREATE TABLE verification_ble_authorizations(qualification_id bigint,authorization_status text,expires_at timestamptz);
+      CREATE FUNCTION reserve_verification_ble_units(bigint) RETURNS bigint LANGUAGE sql AS 'SELECT $1';`);
+    for (const prefix of ['117-01','121-01','125-01']) await q(file(prefix,'database/cloudbase-console'));
     const source=read('cloudfunctions/faceRecognition/index.js');
     const slice=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b,source.indexOf(a)));
     const sqlText=x=>"'"+String(x).replaceAll("'","''")+"'";
@@ -100,6 +107,65 @@ async function run(){
     assert.equal(sends.length,sentBefore);
     await decide(paused.rechargeId);
     assert.deepEqual(await balance(),[{product_id:1,remaining_count:30},{product_id:2,remaining_count:10}]);
+    const refund=(key,first=3,second=4,reverse=false)=>{
+      const orderItems=[{productId:'1',unitCount:first},{productId:'2',unitCount:second}];
+      if(reverse)orderItems.reverse();
+      return submit({action:'createMultiRefundApplication',applicationType:'REFUND',customerCode:'QA-C-1',
+        ...orderItems[0],orderItems,clientRequestId:key});
+    };
+    const frozen=()=>one("SELECT coalesce(sum(unit_count),0)::int FROM recharge_records WHERE recharge_type='REFUND' AND record_status='PENDING'");
+    const pending=()=>one("SELECT count(*)::int FROM recharge_records WHERE recharge_type='REFUND' AND record_status='PENDING' AND parent_recharge_id IS NULL");
+    const verify=(id,units,kind='NORMAL')=>q(`INSERT INTO verification_records(id,verification_code,verification_type,store_id,teacher_id,customer_id,product_id,
+      unit_count,record_status,submitted_by_account_id,submitted_at,idempotency_key)
+      VALUES ($1,'QA-V-'||$1::bigint::text,$3,1,1,1,2,$2,'APPROVED',11,now(),'qa:v:'||$1::bigint::text)`,[id,units,kind]);
+    await assert.rejects(refund('fail_second_balance',2,11),{code:'REFUND_AVAILABLE_UNITS_EXCEEDED'});
+    assert.equal(await frozen(),0);
+    await q(`INSERT INTO verification_ble_qualifications VALUES (1,1,2,'NORMAL',NULL,NULL,'mock','READY',now()+interval '1 hour',7);
+      UPDATE verification_ble_qualifications SET units_reserved_at=now() WHERE id=1`);
+    await assert.rejects(refund('fail_ble_balance'),{code:'REFUND_AVAILABLE_UNITS_EXCEEDED'});
+    assert.equal(await frozen(),0);
+    await q("UPDATE verification_ble_qualifications SET qualification_status='CANCELLED'");
+    const group=await Promise.all(Array.from({length:12},()=>refund('same_request_refund')));
+    assert.equal(new Set(group.map(x=>x.rechargeId)).size,1);
+    assert.equal(group.filter(x=>x.createdNow).length,1);
+    const rid=group[0].rechargeId;
+    assert.equal(group[0].unitCount,7);
+    assert.equal(await pending(),1);assert.equal(await frozen(),7);
+    await assert.rejects(refund('same_request_refund',3,2),{code:'IDEMPOTENCY_CONFLICT'});
+    await assert.rejects(decide(await one('SELECT id FROM recharge_records WHERE parent_recharge_id=$1',[rid])),/ROOT_ONLY/);
+    await assert.rejects(verify(20,7),/insufficient/);
+    await assert.rejects(verify(21,7,'SUPPLEMENT'),/insufficient/);
+    await verify(22,1,'EXPERIENCE');
+    assert.equal((await balance())[1].remaining_count,10);
+    await q("ALTER TABLE recharge_records ADD CONSTRAINT fail_child CHECK (recharge_type<>'REFUND' OR product_id<>2 OR record_status<>'APPROVED')");
+    await assert.rejects(decide(rid),/fail_child/);
+    assert.equal(await frozen(),7);assert.equal((await balance())[0].remaining_count,30);
+    await q("ALTER TABLE recharge_records DROP CONSTRAINT fail_child");
+    await decide(rid,'REJECTED');
+    assert.equal(await frozen(),0);
+    const approved=await refund('test_old_store');
+    await q('UPDATE customers SET created_store_id=2 WHERE id=1');
+    await assert.rejects(refund('test_stale_form'),{code:'CUSTOMER_NOT_FOUND'});
+    const race=await Promise.allSettled(Array.from({length:12},()=>decide(approved.rechargeId)));
+    assert.equal(race.filter(x=>x.status==='fulfilled').length,1);
+    assert.equal(await one("SELECT count(*)::int FROM recharge_records WHERE store_id=1 AND recharge_type='REFUND' AND record_status='APPROVED'"),2);
+    assert.deepEqual((await balance()).map(x=>x.remaining_count),[27,6]);
+    assert.equal(await one("SELECT balance_after_count FROM recharge_records WHERE parent_recharge_id=$1",[approved.rechargeId]),6);
+    await q('UPDATE customers SET created_store_id=1 WHERE id=1');
+    const parallel=await Promise.allSettled(Array.from({length:24},(_,i)=>i%3===0
+      ?verify(100+i,1):refund('refund_compete_'+i,1,1,i%2===1)));
+    const success=parallel.filter(x=>x.status==='fulfilled');
+    assert.equal(success.length,6);
+    for (const r of parallel) if(r.status==='rejected') assert.match(r.reason.message,/不足|insufficient|退费次数超过/);
+    const winners=success.filter(x=>x.value.rechargeId);
+    assert.equal(await pending(),winners.length);assert.equal(await frozen(),2*winners.length);
+    await Promise.all(winners.map(x=>decide(x.value.rechargeId)));
+    assert.deepEqual((await balance()).map(x=>x.remaining_count),[27-winners.length,0]);
+    assert.equal(await frozen(),0);assert.equal(sends.length,sentBefore);
+    const audit=(await q(file('125-readonly','database/cloudbase-console')))[0];
+    assert.ok(audit.child_type && audit.guard_type && audit.multi_refund);
+    assert.equal(Number(audit.incomplete_groups)+Number(audit.inconsistent_lines),0);
+    console.log('PASS SQL 125 refunds, old verification, BLE reservations, reject/rollback/transfer, 12 retries, 12 reviews, 24 simultaneous consumers');
     console.log('PASS concurrent submit/review ×12, one SMS, shared gifts, atomic rejection/rollback, scope, transfer, legacy single');
   }finally{
     await db.end();await admin.query('DROP DATABASE '+database);await admin.end();

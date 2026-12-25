@@ -1,4 +1,4 @@
-const { displayDateAny, displayDateTimeAny } = require("./query-tools");
+const { rechargeLabel, displayDateAny, displayDateTimeAny } = require("./query-tools");
 const { formatCustomerAge } = require("./customer-age");
 
 const RANGE_OPTIONS = Object.freeze([
@@ -79,37 +79,13 @@ function products(items = []) {
     experience: count(item.experience), refund: count(item.refund)
   }));
 }
-function rechargeLabel(item) {
-  const name = String(item.productName || "—");
-  const total = count(item.unitCount);
-  const line = (product, units) => `${product} × ${units} 次`;
-  const parts = [];
-  if (Array.isArray(item.orderItems) && item.orderItems.length) {
-    for (const entry of item.orderItems) {
-      parts.push({ name: entry?.productName, units: Number(entry?.unitCount) });
-    }
-  } else {
-    // The browse API returns SQL 121's order_summary. A name can itself contain 、.
-    const fields = name.split(/ × ([1-9]\d{0,2})次(?:、|$)/);
-    if (fields.length >= 5 && fields[fields.length - 1] === "") {
-      for (let i = 0; i < fields.length - 1; i += 2) {
-        parts.push({ name: fields[i], units: Number(fields[i + 1]) });
-      }
-    }
-  }
-  if (parts.length && parts.every(p => p.name && Number.isInteger(p.units) && p.units > 0 && p.units <= 999)
-    && parts.reduce((sum, p) => sum + p.units, 0) === total) {
-    return parts.map(p => line(p.name, p.units)).join("\n");
-  }
-  return line(name, total);
-}
 function records(items = [], type = "VERIFICATION") {
   return (Array.isArray(items) ? items : []).map((item) => ({
     id: String(item.id || ""), type, category: type, recordCode: String(item.recordCode || "—"),
     storeName: String(item.storeName || "—"), storeCode: String(item.storeCode || ""),
     customerName: String(item.customerName || "—"), customerCode: String(item.customerCode || ""),
     productName: String(item.productName || "—"), unitCount: count(item.unitCount),
-    ...(type === "RECHARGE" ? { rechargeLabel: rechargeLabel(item) } : {}),
+    ...(type === "RECHARGE" || type === "REFUND" ? { rechargeLabel: rechargeLabel(item) } : {}),
     submittedAt: displayDateTimeAny(
       item.submittedAt, item.submitted_at, item.originalSubmittedAt, item.original_submitted_at,
       item.applicationTime, item.application_time, item.createdAt, item.created_at

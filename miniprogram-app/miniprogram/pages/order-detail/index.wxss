@@ -161,3 +161,5 @@
   .detail-grid.detail-grid-machine { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .detail-grid .machine-number { font-size: 14px; }
 }
+.gift-detail-row.order-project { justify-content: center; text-align: center; overflow-wrap: anywhere; font-size: 25rpx; font-weight: 700; }
+@media (min-width: 700px) { .gift-detail-row.order-project { font-size: 16px; } }

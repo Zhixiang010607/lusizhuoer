@@ -7,7 +7,7 @@ const https = require("https");
 const { parseTeacherLookup, lookupCustomerCondition } = require("./teacher-customer-lookup");
 
 const PHOTO_ONLY_FUNCTION = String(process.env.VERIFICATION_PHOTO_ONLY_FUNCTION || "").trim() === "1";
-const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v167";
+const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v168";
 const OPERATIONAL_EXPORT_MAX_ROWS = 1000;
 const CLEANUP_TIMER_TRIGGER_NAME = PHOTO_ONLY_FUNCTION
   ? "cleanup-verification-photo-uploads-hourly"
@@ -1932,6 +1932,7 @@ function mapCustomerRecharges(rows) {
     orderStoreId: String(row.order_store_id || ""), orderStoreCode: row.order_store_code || "", orderStoreName: row.order_store_name || "",
     id: String(row.id), rechargeCode: row.recharge_code, rechargeType: row.recharge_type,
     unitCount: Number(row.unit_count || 0), recordStatus: row.record_status,
+    ...(row.order_items ? { orderItems: row.order_items } : {}),
     balanceBeforeCount: row.balance_before_count === null || row.balance_before_count === undefined ? null : Number(row.balance_before_count),
     balanceAfterCount: row.balance_after_count === null || row.balance_after_count === undefined ? null : Number(row.balance_after_count),
     voidRequestStatus: row.void_request_status, submittedAt: row.submitted_at, reviewedAt: row.reviewed_at,
@@ -2059,7 +2060,7 @@ async function getCustomerProfile(event) {
   const cursorSql = historyOptions.cursorSubmittedAt
     ? (alias) => `AND (${alias}.submitted_at, ${alias}.id) < (${sqlText(historyOptions.cursorSubmittedAt)}::timestamptz, ${historyOptions.cursorId}::bigint)`
     : () => "";
-  const rechargeSql = (refundOnly = false) => `SELECT r.id, r.recharge_code, r.recharge_type, COALESCE(r.order_units,r.unit_count) AS unit_count,
+  const rechargeSql = (refundOnly = false) => `SELECT r.id, r.recharge_code, r.recharge_type, COALESCE(r.order_units,r.unit_count) AS unit_count, r.order_items,
                r.balance_before_count, r.balance_after_count,
                r.record_status, r.void_request_status, r.submitted_at, r.reviewed_at,
                r.store_id AS order_store_id, origin.store_code AS order_store_code, origin.store_name AS order_store_name,
@@ -2118,7 +2119,7 @@ async function getCustomerProfile(event) {
   const historySql = (type) => {
     const config = {
       RECHARGE: [rechargeSql(false), "recharge_records", "recharge_type = 'NEW' AND parent_recharge_id IS NULL"],
-      REFUND: [rechargeSql(true), "recharge_records", "recharge_type = 'REFUND'"],
+      REFUND: [rechargeSql(true), "recharge_records", "recharge_type = 'REFUND' AND parent_recharge_id IS NULL"],
       VERIFICATION: [verificationSql(false), "verification_records", "verification_type <> 'EXPERIENCE'"],
       EXPERIENCE: [verificationSql(true), "verification_records", "verification_type = 'EXPERIENCE'"],
       PRODUCT_PURCHASE: [productPurchaseSql, "retail_product_purchase_records", "TRUE"]
@@ -3259,7 +3260,7 @@ async function queryStoreBusinessRecords(event = {}) {
 
   const recordSelect = recordType === "RECHARGE"
     ? `r.id, r.recharge_code AS record_code, r.recharge_type AS original_type,
-       COALESCE(r.order_units,r.unit_count) AS unit_count, r.balance_before_count, r.balance_after_count,
+       COALESCE(r.order_units,r.unit_count) AS unit_count, r.order_items, r.balance_before_count, r.balance_after_count,
        r.record_status, r.void_request_status, r.submitted_at, r.reviewed_at,
        TO_CHAR(r.submitted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_submitted_at,
        FALSE AS has_face_request`
@@ -3362,6 +3363,7 @@ async function queryStoreBusinessRecords(event = {}) {
       recordCode: record.record_code,
       originalType: record.original_type,
       unitCount: Number(record.unit_count || 0),
+      ...(record.order_items ? { orderItems: record.order_items } : {}),
       balanceBeforeCount: record.balance_before_count === null || record.balance_before_count === undefined ? null : Number(record.balance_before_count),
       balanceAfterCount: record.balance_after_count === null || record.balance_after_count === undefined ? null : Number(record.balance_after_count),
       recordStatus: record.record_status,
@@ -4320,8 +4322,8 @@ async function requireRechargeSubmissionSchema({ refund = false, giftRequired = 
 function validateRechargeItems(event, refund, productId, unitCount) {
   if (event.orderItems === undefined) return null;
   const items = event.orderItems;
-  if (refund || !Array.isArray(items) || items.length < 2 || items.length > 100) {
-    fail("多项目只适用于充值，请重新确认项目。", "BAD_REQUEST");
+  if ((refund && event.action !== "createMultiRefundApplication") || !Array.isArray(items) || items.length < 2 || items.length > 100) {
+    fail("多项目申请无效，请重新确认项目。", "BAD_REQUEST");
   }
   const seen = new Set();
   return items.map((item, index) => {
@@ -4329,9 +4331,9 @@ function validateRechargeItems(event, refund, productId, unitCount) {
     const count = item?.unitCount;
     if (!Number.isInteger(count) || count < 1 || count > 999 ||
         (index === 0 && (id !== productId || count !== unitCount))) {
-      fail("请核对充值项目和次数。", "INVALID_UNIT_COUNT");
+      fail("请核对项目和次数。", "INVALID_UNIT_COUNT");
     }
-    if (seen.has(id)) fail("同一充值项目只能添加一次。", "BAD_REQUEST");
+    if (seen.has(id)) fail("同一项目只能添加一次。", "BAD_REQUEST");
     seen.add(id);
     return { productId: id, unitCount: count };
   });
@@ -4486,7 +4488,7 @@ async function createRechargeApplication(event) {
      LIMIT 1`
   ).catch((error) => {
     if (orderItems && /DUPLICATE_OR_INACTIVE_RECHARGE_PRODUCT/.test(String(error?.message || error))) {
-      fail("充值项目已封存或重复，请重新选择。", "PRODUCT_NOT_ACTIVE");
+      fail("项目已封存或重复，请重新选择。", "PRODUCT_NOT_ACTIVE");
     }
     if (refund && /REFUND_AVAILABLE_UNITS_EXCEEDED/.test(String(error?.message || error))) {
       fail("可退次数不足，请核对待审退费和正在办理的核销后重试。", "REFUND_AVAILABLE_UNITS_EXCEEDED");
@@ -4544,6 +4546,7 @@ async function createRechargeApplication(event) {
     recordStatus: record.record_status,
     submittedAt: record.submitted_at,
     unitCount: Number(record.order_units || record.unit_count),
+    ...(record.order_items ? { orderItems: record.order_items } : {}),
     balanceBeforeCount: record.balance_before_count === null || record.balance_before_count === undefined ? null : Number(record.balance_before_count),
     balanceAfterCount: record.balance_after_count === null || record.balance_after_count === undefined ? null : Number(record.balance_after_count),
     customer: { customerCode: customer.customer_code, customerName: customer.customer_name },
@@ -5793,7 +5796,7 @@ async function recoverBusinessSubmission(event) {
   if (recordType === "RECHARGE") {
     const rows = await executeSql(
       `SELECT r.id, r.recharge_code, r.recharge_type, r.store_id, t.id AS teacher_id,
-              r.customer_id, r.product_id, COALESCE(r.order_units,r.unit_count) AS unit_count, r.record_status,
+              r.customer_id, r.product_id, COALESCE(r.order_units,r.unit_count) AS unit_count, r.order_items, r.record_status,
               r.submitted_by_account_id, r.submitted_at, r.balance_before_count,
               r.balance_after_count, c.customer_code, c.customer_name,
               p.product_code, COALESCE(r.order_summary,p.product_name) AS product_name,
@@ -5826,6 +5829,7 @@ async function recoverBusinessSubmission(event) {
       recordStatus: record.record_status,
       submittedAt: record.submitted_at,
       unitCount: Number(record.unit_count),
+      ...(record.order_items ? { orderItems: record.order_items } : {}),
       balanceBeforeCount: record.balance_before_count === null || record.balance_before_count === undefined ? null : Number(record.balance_before_count),
       balanceAfterCount: record.balance_after_count === null || record.balance_after_count === undefined ? null : Number(record.balance_after_count),
       customer: { customerCode: record.customer_code, customerName: record.customer_name },
@@ -8416,6 +8420,10 @@ exports.main = async (event = {}, context = {}) => {
     if (action === "listActiveProducts") return await listActiveProducts(event);
     if (action === "listActiveRetailProducts") return await listActiveRetailProducts(event);
     if (action === "getTeacherExperienceEntitlements") return await getTeacherExperienceEntitlements(event);
+    if (action === "createMultiRefundApplication") {
+      if (event.applicationType !== "REFUND" || !Array.isArray(event.orderItems)) fail("请先确认退费项目。", "BAD_REQUEST");
+      return await createRechargeApplication(event);
+    }
     if (action === "createMultiRechargeApplication") {
       if (!Array.isArray(event.orderItems)) fail("请先确认充值项目。", "BAD_REQUEST");
       return await createRechargeApplication(event);

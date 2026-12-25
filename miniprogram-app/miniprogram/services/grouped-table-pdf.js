@@ -118,27 +118,6 @@ function groupedRows(rows, groupKey, groupLabel) {
   });
   return [...groups.values()].sort((left, right) => compareText(left.label, right.label) || compareText(left.key, right.key));
 }
-function scaledColumns(columns, rows = [], compact = false) {
-  if (compact) {
-    const size = columns.length <= 7 ? 13 : 12;
-    const widths = columns.map(c => Math.max(visualUnits(c.header)*12+22, Math.min(Number(c.width || 16)*6, Math.max(...rows.map(r => visualUnits(typeof c.value === "function" ? c.value(r) : r[c.key])*size+20)))));
-    const ratio = Math.min(1, CONTENT_WIDTH / widths.reduce((a,b)=>a+b,0));
-    return columns.map((c,i)=>({...c,pdfWidth:widths[i]*ratio}));
-  }
-  const source = columns.map((column) => ({ ...column, weight: Math.max(1, Number(column.width || 16)) }));
-  const total = source.reduce((sum, column) => sum + column.weight, 0);
-  return source.map((column) => ({ ...column, pdfWidth: CONTENT_WIDTH * column.weight / total }));
-}
-function startPage(title, subtitle, continuation) {
-  const commands = [];
-  addFillRect(commands, 0, 0, PAGE_WIDTH, PAGE_HEIGHT, COLORS.background);
-  addFillRect(commands, 0, 0, PAGE_WIDTH, 10, COLORS.band);
-  addText(commands, title, MARGIN, 23, 18, { width: CONTENT_WIDTH * 0.7 });
-  addText(commands, continuation ? "查询结果（续）" : subtitle, MARGIN + CONTENT_WIDTH * 0.7, 27, 10, {
-    width: CONTENT_WIDTH * 0.3, align: "right", color: COLORS.muted
-  });
-  return { commands, top: 58 };
-}
 function drawGroupTitle(commands, label, count, top, continuation, prefix = "门店", width = CONTENT_WIDTH) {
   addFillRect(commands, MARGIN, top, width, GROUP_HEIGHT, COLORS.paleAlt);
   addStrokeRect(commands, MARGIN, top, width, GROUP_HEIGHT);
@@ -153,27 +132,6 @@ function drawHeader(commands, columns, top) {
     x += column.pdfWidth;
   });
 }
-function rowLayout(columns, row) {
-  const size = columns.length <= 7 ? 13 : 12;
-  const lineHeight = size + 4;
-  const cells = columns.map((column) => wrapped(typeof column.value === "function" ? column.value(row) : row[column.key], column.pdfWidth - 16, size));
-  return { size, lineHeight, cells, height: Math.max(ROW_HEIGHT, Math.max(...cells.map(lines => lines.length)) * lineHeight + 14) };
-}
-function drawRow(commands, columns, row, top, alternate, layout) {
-  let x = MARGIN;
-  columns.forEach((column, index) => {
-    addFillRect(commands, x, top, column.pdfWidth, layout.height, alternate ? COLORS.paleAlt : COLORS.white);
-    addStrokeRect(commands, x, top, column.pdfWidth, layout.height);
-    const lines = layout.cells[index];
-    const textTop = top + (layout.height - lines.length * layout.lineHeight) / 2;
-    lines.forEach((line, lineIndex) => addText(commands, line, x + 4, textTop + lineIndex * layout.lineHeight, layout.size, {
-      width: column.pdfWidth - 4,
-      align: column.type === "number" ? "right" : (column.align || "left"), color: COLORS.muted
-    }));
-    x += column.pdfWidth;
-  });
-}
-
 function ascii(value) {
   const text = String(value);
   const output = new Uint8Array(text.length);
@@ -308,21 +266,47 @@ function createGroupedPdf(options = {}) {
   if(!source.length)throw new Error("PDF 缺少列定义");
   if(rows.length>PDF_EXPORT_MAX_ROWS)throw new Error("单次最多导出1000条，请缩小查询范围");
   const size=source.length<=7?13:12;
-  const columns=source.map(c=>({...c,pdfWidth:Math.max(visualUnits(c.header)*12+24,...rows.map(r=>visualUnits(clean(typeof c.value === "function"?c.value(r):r[c.key]))*size+26))}));
+  const cellLines = (c, row) => {
+    const value = typeof c.value === "function" ? c.value(row) : row[c.key];
+    return c.projectLines ? String(value ?? "").split("\n").map(line => clean(line)) : [clean(value)];
+  };
+  const columns = source.map(c => ({
+    ...c, pdfWidth: Math.max(visualUnits(c.header)*12+24,
+      ...rows.map(r => Math.max(...cellLines(c,r).map(visualUnits))*size+26))
+  }));
   const tableWidth=columns.reduce((n,c)=>n+c.pdfWidth,0),pageWidth=Math.max(PAGE_WIDTH,tableWidth+MARGIN*2);
   const groupKey=typeof options.groupKey === "function"?options.groupKey:r=>r.storeId||r.storeName;
   const groupLabel=typeof options.groupLabel === "function"?options.groupLabel:r=>r.storeName;
   const groups=groupedRows(rows,groupKey,groupLabel),pages=[];
   function fresh(){const commands=[];commands.pageWidth=pageWidth;addFillRect(commands,0,0,pageWidth,PAGE_HEIGHT,COLORS.white);addText(commands,clean(options.title,"查询结果"),MARGIN,25,20,{color:COLORS.band});const lines=wrapped(clean(options.criteria,`共 ${rows.length} 条`),pageWidth-MARGIN*2,11);lines.forEach((v,i)=>addText(commands,v,MARGIN,59+i*16,11,{color:COLORS.muted}));return{commands,top:67+lines.length*16};}
   let page=fresh();
-  for(const group of groups){let index=0;
+  for(const group of groups){let index=0, offset=0;
     do{
       if(page.top+GROUP_HEIGHT+HEADER_HEIGHT+34>PAGE_HEIGHT-BOTTOM){pages.push(page.commands);page=fresh();}
-      drawGroupTitle(page.commands,group.label,group.rows.length,page.top,index>0,options.groupTitle||"门店",tableWidth);page.top+=GROUP_HEIGHT;
+      drawGroupTitle(page.commands,group.label,group.rows.length,page.top,index>0 || offset>0,options.groupTitle||"门店",tableWidth);page.top+=GROUP_HEIGHT;
       drawHeader(page.commands,columns,page.top);page.top+=HEADER_HEIGHT;
       while(index<group.rows.length&&page.top+34<=PAGE_HEIGHT-BOTTOM){
-        const row=group.rows[index];let x=MARGIN;
-        columns.forEach(c=>{addFillRect(page.commands,x,page.top,c.pdfWidth,34,index%2?COLORS.paleAlt:COLORS.white);addStrokeRect(page.commands,x,page.top,c.pdfWidth,34);addText(page.commands,typeof c.value === "function"?c.value(row):row[c.key],x+8,page.top+10,size,{width:c.pdfWidth-16,align:"right"});x+=c.pdfWidth;});page.top+=34;index++;
+        const row = group.rows[index];
+        const cells = columns.map(c => cellLines(c,row));
+        const remaining = Math.max(...cells.map(lines => lines.length)) - offset;
+        const count = Math.min(remaining, Math.floor((PAGE_HEIGHT - BOTTOM - page.top - 16) / 18));
+        const height = count * 18 + 16;
+        let x = MARGIN;
+        columns.forEach((c,i) => {
+          addFillRect(page.commands,x,page.top,c.pdfWidth,height,index%2?COLORS.paleAlt:COLORS.white);
+          addStrokeRect(page.commands,x,page.top,c.pdfWidth,height);
+          const lines = c.projectLines ? cells[i].slice(offset, offset+count) : cells[i];
+          if (!offset || c.projectLines || c.key === "recordCode") {
+            const y = page.top + 10 + (count-lines.length)*9;
+            lines.forEach((line,j) => addText(page.commands,line,x+8,y+j*18,size,{
+              width:c.pdfWidth-16, align:c.projectLines ? "center" : "right"
+            }));
+          }
+          x += c.pdfWidth;
+        });
+        page.top += height;
+        if (count === remaining) { index++; offset=0; }
+        else offset += count;
       }
       if(index<group.rows.length){pages.push(page.commands);page=fresh();}
     }while(index<group.rows.length);

@@ -77,7 +77,7 @@
   {
     "source": "cloudfunctions/faceRecognition/index.js",
     "function": "mapCustomerRecharges",
-    "sha256": "3dbe98ed50a2c541bc8993e70dfde8cd4f164adc8876712483f0235d33da0652"
+    "sha256": "5cbb7660bba748a815dee8c9d83908a479cd234afeac1b13535123b6e14fa5f7"
   },
   {
     "source": "cloudfunctions/faceRecognition/index.js",
@@ -122,7 +122,7 @@
   {
     "source": "cloudfunctions/faceRecognition/index.js",
     "function": "queryStoreBusinessRecords",
-    "sha256": "ba2e6aa193913226ba47a15565558996c834ce74e3436c45d83931d3dceb304c"
+    "sha256": "70215b687824a5cec74da992558fbb256a829f5c4231ab576b48d09af47655fa"
   },
   {
     "source": "cloudfunctions/faceRecognition/index.js",
@@ -167,7 +167,7 @@
   {
     "source": "cloudfunctions/faceRecognition/index.js",
     "function": "getCustomerProfile",
-    "sha256": "e5f7ea10d39704498861961670a24a1c6b169e2ae2330b65435232bb7565614a"
+    "sha256": "2134fd8b421cf127b57d677aa35a092ad5efbc36140d1d9c1ea556673e89fe41"
   },
   {
     "source": "cloudfunctions/faceRecognition/index.js",

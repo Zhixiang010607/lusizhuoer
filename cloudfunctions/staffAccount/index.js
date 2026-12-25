@@ -10,7 +10,7 @@ const crypto = require("node:crypto");
 const ROLES = new Set(["hq", "store", "teacher", "distributor"]);
 // Change this whenever the function contract changes. It is intentionally
 // non-sensitive and lets the CloudBase console confirm the deployed source.
-const FUNCTION_VERSION = "v124";
+const FUNCTION_VERSION = "v125";
 // Keep every synchronous dashboard response well below CloudBase's 6 MB
 // response-body limit.  The overview returns summary metrics and these small
 // chart samples; the ranking endpoint returns one bounded page at a time.
@@ -3603,7 +3603,7 @@ async function getPendingReviewCounts(caller) {
       FROM public.recharge_records WHERE record_status='PENDING' AND recharge_type='NEW' AND parent_recharge_id IS NULL
     UNION ALL
     SELECT 'refund', COUNT(*)::bigint, MAX(id)::text, MAX(updated_at)::text
-      FROM public.recharge_records WHERE record_status='PENDING' AND recharge_type='REFUND'
+      FROM public.recharge_records WHERE record_status='PENDING' AND recharge_type='REFUND' AND parent_recharge_id IS NULL
     UNION ALL
     SELECT 'verification', COUNT(*)::bigint, MAX(id)::text, MAX(updated_at)::text
       FROM public.verification_records

@@ -317,41 +317,46 @@ Page({
   inputNote(event) { this.setData({ note: event.detail.value }); },
   rechargeLines() {
     const { rechargeItems, selectedProduct, unitCount, refund } = this.data;
-    const lines = refund ? [] : [...rechargeItems];
+    const lines = [...rechargeItems];
+    if (refund) {
+      for (const line of lines) {
+        const product = this.data.products.find(item => item.productId === line.productId);
+        if (!product || !(line.unitCount <= product.usableCount)) return { lines, error: "已选项目可退次数不足，请删除后重新选择" };
+      }
+    }
     if (!selectedProduct && !unitCount && lines.length) return { lines };
     if (!selectedProduct?.productId) return { lines, error: "请先选择项目" };
     if (!/^[1-9][0-9]{0,2}$/.test(String(unitCount))) return { lines, error: "请输入 1 至 999 的整数次数" };
     if (lines.some(line => line.productId === selectedProduct.productId)) return { lines, error: "这个项目已经添加，请勿重复选择" };
     if (lines.length >= 100) return { lines, error: "每单最多添加 100 个项目" };
+    if (refund && !(Number(unitCount) <= selectedProduct.usableCount)) return { lines, error: "退费次数超过该项目可退次数" };
     lines.push({ productId: selectedProduct.productId, productName: selectedProduct.productName, unitCount: Number(unitCount) });
     return { lines };
   },
   addRechargeItem() {
-    if (this.data.refund || !this.data.customer || this.data.busy || this.data.locked) return;
+    if (!this.data.customer || this.data.busy || this.data.locked) return;
     const { lines, error } = this.rechargeLines();
     if (error || !this.data.selectedProduct) return this.setData({ message: error || "请选择项目并填入次数", error: true });
     this.setData({ rechargeItems: lines, selectedProduct: null, productIndex: -1, unitCount: "", message: "", error: false });
     this.syncReady();
   },
   removeRechargeItem(event) {
-    if (this.data.refund || this.data.busy || this.data.locked) return;
+    if (this.data.busy || this.data.locked) return;
     const index = Number(event.currentTarget.dataset.index);
     this.setData({ rechargeItems: this.data.rechargeItems.filter((_, i) => i !== index), message: "", error: false });
     this.syncReady();
   },
   syncReady() {
-    const count = Number(this.data.unitCount);
     const { lines, error } = this.rechargeLines();
     const duplicate = this.data.selectedProduct && this.data.rechargeItems.some(item => item.productId === this.data.selectedProduct.productId);
     const validCount = lines.length > 0 && !error;
-    const refundAllowed = !this.data.refund || !this.data.selectedProduct || count <= this.data.selectedProduct.usableCount;
     const teacherReady = this.data.session.role === "store"
       ? this.data.teacherOptionsReady
       : Boolean(this.data.selectedTeacher?.teacherId);
     this.setData({
       projectCount: lines.length, projectTotal: lines.reduce((sum, line) => sum + line.unitCount, 0),
-      projectError: duplicate || (error && this.data.unitCount) ? error : "",
-      ready: Boolean(this.data.store.id && this.data.customer && teacherReady && validCount && refundAllowed && !this.data.locked)
+      projectError: duplicate || (error && (this.data.unitCount || lines.length)) ? error : "",
+      ready: Boolean(this.data.store.id && this.data.customer && teacherReady && validCount && !this.data.locked)
     });
   },
   async submit() {
@@ -377,7 +382,7 @@ Page({
     try {
       const request = { ...payload, clientRequestId: intent.clientRequestId };
       // Older services reject the multi-item action instead of booking only line one.
-      result = payload.orderItems ? await callFace("createMultiRechargeApplication", request)
+      result = payload.orderItems ? await callFace(this.data.refund ? "createMultiRefundApplication" : "createMultiRechargeApplication", request)
         : await callFace("createRechargeApplication", request);
       if (String(result.recordStatus || "") !== "PENDING" || !result.rechargeId || !result.rechargeCode) throw new Error("服务端未返回完整待审核单据，已禁止显示成功");
       const confirmedIntent = submission.confirm("RECHARGE", result.rechargeId);

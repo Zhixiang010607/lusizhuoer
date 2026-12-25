@@ -48,13 +48,12 @@
 .gift-copy { flex: 1; }
 .gift-remove { width: auto !important; }
 
-.line-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
-.line-units { flex: none; white-space: nowrap; color: #79582d; font-weight: 700; }
+.line-name { flex: 1; min-width: 0; text-align: center; overflow-wrap: anywhere; font-weight: 700; }
 .project-error { display: block; color: #934d43; margin-top: 10rpx; }
 .info-step-card .gift-add-row, .info-step-card .gift-quantity { box-sizing: border-box; }
 .info-step-card .gift-list, .info-step-card .gift-add-row { margin-bottom: 14rpx; }
 @media (min-width: 700px) {
   .info-step-card .gift-add-row { gap: 8px; }
   .info-step-card .gift-quantity { flex-basis: 60px; width: 60px; padding: 0 4px; }
-  .line-name, .line-units, .project-error { font-size: 15px; }
+  .line-name, .project-error { font-size: 15px; }
 }

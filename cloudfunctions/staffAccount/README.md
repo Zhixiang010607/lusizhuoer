@@ -1,3 +1,13 @@
+# staffAccount v125 多项目退费
+
+当前版本：`v125`，交付包 `staffAccount-v125.zip`。health 示例 `{"version": "v125"}`。
+
+待审退费按主单计数。保留原审核流程、审核短信暂停状态和 IM 通知。
+
+先预检、备份并执行 [SQL 125](../../database/cloudbase-console/125-README.md)，独立核验后按 staffAccount v125、distributorPortal v8、faceRecognition v168 的顺序部署。使用包内 Linux 依赖，关闭在线安装。核验运行版本、配置、定时器及下载文件，再上传小程序开发版覆盖体验版，不提审。
+
+## 历史版本
+
 # staffAccount v124 老师本人修改资料
 
 当前版本：`v124`，交付包 `staffAccount-v124.zip`。health 示例 `{"version": "v124"}`。
@@ -5,8 +15,6 @@
 先备份并验收 [SQL 124](../../database/cloudbase-console/124-README.md)。仅部署此函数，使用包内完整 Linux 依赖，关闭远程安装。保留现有 IM、短信和定时器配置。核对 health、配置及回下载文件后再上传小程序。
 
 getOwnTeacherProfile、saveOwnTeacherProfile、recoverOwnTeacherProfileChange 只处理当前在职老师本人的资料。通过登录 UID 解析账号和老师，拒绝代改。姓名和手机号共用原资料请求账本，换号无需短信，按原 UID 单次改绑并确认新号、旧号和自动生成的登录名。changeOwnTeacherPassword 只允许在职老师在已登录情况下修改本人的密码，核对资料版本，单独提交，保存后保持当前会话并返回主页。换号、本人改密均无需验证码。登录页找回密码保留原短信验证。总部原管理入口继续要求总部身份。历史工单、人脸、体验额度、核销和其他云函数保持原样。
-
-## 历史版本
 
 # staffAccount v123 培训学习
 

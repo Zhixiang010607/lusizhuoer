@@ -159,10 +159,11 @@ function receiptDocumentData(order, baseType, template, ratingQrSource = "") {
   const supplement = !recharge && clean(source.originalType).toUpperCase() === "SUPPLEMENT";
   const reviewVisible = recharge || supplement;
   const businessName = refund ? "退费" : recharge ? "充值" : "核销";
+  const projects = recharge ? query.rechargeLabel(source).split("\n") : [];
   const customerIdentity = [clean(source.customerName), clean(source.customerCode)].filter(Boolean).join(" · ") || "—";
   const facts = [
     { label: "客户", value: customerIdentity, singleLine: true, span: 2 },
-    { label: "项目", value: source.productName, singleLine: true, span: 2 },
+    recharge ? { label: "项目及次数", projects, span: 2 } : { label: "项目", value: source.productName, singleLine: true, span: 2 },
     { label: "门店", value: source.storeName, singleLine: true },
     { label: "业务老师", value: source.teacherName || "未指定", singleLine: true }
   ];
@@ -179,7 +180,7 @@ function receiptDocumentData(order, baseType, template, ratingQrSource = "") {
   // 客户可下载的 PDF／图片凭证只包含业务事实，任何门店、审核、补录或作废留言都不得进入导出模型。
   const messages = [];
   return {
-    filename: `${source.customerName || "客户"}+${source.productName || "项目"}+${businessName}`,
+    filename: `${source.customerName || "客户"}+${projects.length > 1 ? source.recordCode : source.productName || "项目"}+${businessName}`,
     kind: source.typeLabel || businessName,
     title: `${refund ? "退费单" : recharge ? "充值单" : "核销单"} ${source.recordCode || "—"}`,
     subtitle: `门店详细地址：${source.storeAddress || "未填写"}`,
@@ -683,10 +684,11 @@ Page({
       const exactKind = exactOrderKind(request.baseType, order.originalType);
       const isSupplement = verification && clean(order.originalType).toUpperCase() === "SUPPLEMENT";
       order.typeLabel = exactKind.typeLabel;
+      const projectLines = verification ? [] : query.rechargeLabel(order).split("\n");
       const facts = [
         { label: "门店", value: order.storeName, note: "门店编号 " + (order.storeCode || "—") },
         { label: "客户", value: order.customerName, note: order.customerCode || "—" },
-        order.orderItems?.length ? { label: "项目", value: `共 ${order.orderItems.length} 项` } : { label: "项目", value: order.productName },
+        projectLines.length ? { label: "项目", value: `共 ${projectLines.length} 项` } : { label: "项目", value: order.productName },
         { label: "业务老师", value: order.teacherName || "未指定" }
       ];
       const notes = [
@@ -697,7 +699,7 @@ Page({
         ...(!isSupplement ? [{ label: "补录说明", value: order.supplementNote }] : []), { label: "作废说明", value: order.voidNote },
         { label: "作废审核说明", value: order.voidReviewNote }
       ].filter((item) => item.value);
-      this.setData({ order, facts, notes, category: routeIdentity.category, noun: exactKind.noun, isSupplement, loading: false });
+      this.setData({ order, facts, projectLines, notes, category: routeIdentity.category, noun: exactKind.noun, isSupplement, loading: false });
       if (verification && !isSupplement) void this.loadMachineInfo();
       wx.setNavigationBarTitle({ title: "露思卓儿" });
       if (request.submissionClientRequestId) {

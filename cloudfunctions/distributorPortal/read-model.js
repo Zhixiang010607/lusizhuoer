@@ -272,6 +272,7 @@ function mapCustomerRecharges(rows) {
   return rows.map((row) => ({
     id: String(row.id), rechargeCode: row.recharge_code, rechargeType: row.recharge_type,
     unitCount: Number(row.unit_count || 0), recordStatus: row.record_status,
+    ...(row.order_items ? { orderItems: row.order_items } : {}),
     balanceBeforeCount: row.balance_before_count === null || row.balance_before_count === undefined ? null : Number(row.balance_before_count),
     balanceAfterCount: row.balance_after_count === null || row.balance_after_count === undefined ? null : Number(row.balance_after_count),
     voidRequestStatus: row.void_request_status, submittedAt: row.submitted_at, reviewedAt: row.reviewed_at,
@@ -934,7 +935,7 @@ async function queryStoreBusinessRecords(event = {}) {
 
   const recordSelect = recordType === "RECHARGE"
     ? `r.id, r.recharge_code AS record_code, r.recharge_type AS original_type,
-       COALESCE(r.order_units,r.unit_count) AS unit_count, r.balance_before_count, r.balance_after_count,
+       COALESCE(r.order_units,r.unit_count) AS unit_count, r.order_items, r.balance_before_count, r.balance_after_count,
        r.record_status, r.void_request_status, r.submitted_at, r.reviewed_at,
        TO_CHAR(r.submitted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_submitted_at,
        FALSE AS has_face_request`
@@ -1037,6 +1038,7 @@ async function queryStoreBusinessRecords(event = {}) {
       recordCode: record.record_code,
       originalType: record.original_type,
       unitCount: Number(record.unit_count || 0),
+      ...(record.order_items ? { orderItems: record.order_items } : {}),
       balanceBeforeCount: record.balance_before_count === null || record.balance_before_count === undefined ? null : Number(record.balance_before_count),
       balanceAfterCount: record.balance_after_count === null || record.balance_after_count === undefined ? null : Number(record.balance_after_count),
       recordStatus: record.record_status,
@@ -1610,7 +1612,7 @@ async function getCustomerProfile(event) {
   const cursorSql = historyOptions.cursorSubmittedAt
     ? (alias) => `AND (${alias}.submitted_at, ${alias}.id) < (${sqlText(historyOptions.cursorSubmittedAt)}::timestamptz, ${historyOptions.cursorId}::bigint)`
     : () => "";
-  const rechargeSql = (refundOnly = false) => `SELECT r.id, r.recharge_code, r.recharge_type, COALESCE(r.order_units,r.unit_count) AS unit_count,
+  const rechargeSql = (refundOnly = false) => `SELECT r.id, r.recharge_code, r.recharge_type, COALESCE(r.order_units,r.unit_count) AS unit_count, r.order_items,
                r.balance_before_count, r.balance_after_count,
                r.record_status, r.void_request_status, r.submitted_at, r.reviewed_at,
                TO_CHAR(r.submitted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_submitted_at,
@@ -1663,7 +1665,7 @@ async function getCustomerProfile(event) {
   const historySql = (type) => {
     const config = {
       RECHARGE: [rechargeSql(false), "recharge_records", "recharge_type = 'NEW' AND parent_recharge_id IS NULL"],
-      REFUND: [rechargeSql(true), "recharge_records", "recharge_type = 'REFUND'"],
+      REFUND: [rechargeSql(true), "recharge_records", "recharge_type = 'REFUND' AND parent_recharge_id IS NULL"],
       VERIFICATION: [verificationSql(false), "verification_records", "verification_type <> 'EXPERIENCE'"],
       EXPERIENCE: [verificationSql(true), "verification_records", "verification_type = 'EXPERIENCE'"],
       PRODUCT_PURCHASE: [productPurchaseSql, "retail_product_purchase_records", "TRUE"]

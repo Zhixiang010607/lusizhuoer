@@ -22,30 +22,23 @@
     </view>
 
     <view class="card info-step-card {{customer ? '' : 'disabled-card'}}">
-      <view class="card-title"><text>第二步：填写{{refund ? '退费' : '充值'}}信息</text><text class="badge">{{!refund && projectCount ? projectCount + ' 项 · 共 ' + projectTotal + ' 次' : (customer ? customer.customerName : '先确认客户')}}</text></view>
-      <block wx:if="{{!refund}}">
+      <view class="card-title"><text>第二步：填写{{refund ? '退费' : '充值'}}信息</text><text class="badge">{{projectCount ? projectCount + ' 项 · 共 ' + projectTotal + ' 次' : (customer ? customer.customerName : '先确认客户')}}</text></view>
+      <text wx:if="{{refund}}" class="hint">点“＋”添加项目，提交后逐项冻结，整单审核。</text>
         <view class="gift-add-row">
           <picker class="gift-product-picker" range="{{productLabels}}" value="{{productIndex}}" bindchange="selectProduct" disabled="{{!customer || busy || loadingOptions || !products.length}}">
-            <view class="picker"><text class="picker-value">{{loadingOptions ? '正在读取项目…' : (selectedProduct ? productLabels[productIndex] : (products.length ? '请选择项目' : '暂无可用项目'))}}</text></view>
+            <view class="picker"><text class="picker-value">{{loadingOptions ? '正在读取项目…' : (selectedProduct ? selectedProduct.productName : (products.length ? '请选择项目' : '暂无可用项目'))}}</text></view>
           </picker>
           <input class="input gift-quantity" type="number" maxlength="3" value="{{unitCount}}" bindinput="inputCount" disabled="{{!customer || busy}}" placeholder="次数" />
-          <button class="gift-plus" bindtap="addRechargeItem" disabled="{{!customer || busy || locked}}" aria-label="添加充值项目"><text class="gift-plus-symbol">＋</text></button>
+          <button class="gift-plus" bindtap="addRechargeItem" disabled="{{!customer || busy || locked}}" aria-label="{{refund ? '添加退费项目' : '添加充值项目'}}"><text class="gift-plus-symbol">＋</text></button>
         </view>
+        <view wx:if="{{refund && selectedProduct}}" class="impact">剩余 {{selectedProduct.remainingCount}} 次，冻结 {{selectedProduct.frozenCount}} 次，可退 {{selectedProduct.usableCount}} 次。</view>
         <text wx:if="{{projectError}}" class="project-error">{{projectError}}</text>
         <view wx:if="{{rechargeItems.length}}" class="gift-list">
           <view wx:for="{{rechargeItems}}" wx:key="productId" class="gift-row">
-            <text class="line-name">{{item.productName}}</text><text class="line-units">{{item.unitCount}} 次</text>
+            <text class="line-name">{{item.productName}} × {{item.unitCount}} 次</text>
             <button class="gift-remove" data-index="{{index}}" bindtap="removeRechargeItem" disabled="{{busy || locked}}">删除</button>
           </view>
         </view>
-      </block>
-      <label wx:else class="field">
-        <text class="field-label">项目</text>
-        <picker range="{{productLabels}}" value="{{productIndex}}" bindchange="selectProduct" disabled="{{!customer || loadingOptions || !products.length}}">
-          <view class="picker"><text class="picker-value">{{loadingOptions ? '正在读取项目…' : (selectedProduct ? productLabels[productIndex] : (products.length ? '请选择项目' : '暂无可用项目'))}}</text></view>
-        </picker>
-      </label>
-      <view wx:if="{{refund && selectedProduct}}" class="impact">剩余 {{selectedProduct.remainingCount}} 次，冻结 {{selectedProduct.frozenCount}} 次，可退 {{selectedProduct.usableCount}} 次。提交后立即冻结，驳回后自动释放。</view>
       <label wx:if="{{session.role !== 'teacher'}}" class="field">
         <text class="field-label">业务老师{{session.role === 'teacher' ? '（自动绑定）' : '（可选）'}}</text>
         <view wx:if="{{session.role === 'teacher'}}" class="readonly-field">{{selectedTeacher ? selectedTeacher.displayName : (store.id ? '请先确认客户并读取本人信息' : '选择门店后确认本人信息')}}</view>
@@ -53,7 +46,6 @@
           <view class="picker"><text class="picker-value">{{selectedTeacher ? selectedTeacher.displayName : '不指定业务老师'}}</text></view>
         </picker>
       </label>
-      <label wx:if="{{refund}}" class="field"><text class="field-label">{{refund ? '退费次数' : '充值次数'}}</text><input class="input" type="number" maxlength="3" value="{{unitCount}}" bindinput="inputCount" disabled="{{!customer}}" placeholder="{{customer ? '1 至 999 的整数' : '请先确认客户'}}" /></label>
       <label class="field"><text class="field-label">门店留言（可选）</text><textarea class="textarea" maxlength="500" value="{{note}}" bindinput="inputNote" disabled="{{!customer}}" placeholder="{{customer ? '审核人员可在详情中看到' : '请先确认客户'}}" /></label>
     </view>
 

@@ -160,7 +160,7 @@ function drawLabelValueCard(context, item, x, y, width, draw) {
   setFont(context, RECEIPT_FONT_SIZES.factValue, 500);
   const singleLine = item && item.singleLine === true;
   const value = singleLine ? text(item.value).replace(/\s+/g, " ") : text(item.value);
-  const valueLines = singleLine ? [value] : wrapLines(context, value, width - 28);
+  const valueLines = item.projectChunk || (singleLine ? [value] : wrapLines(context, value, width - 28));
   const valueLineHeight = 38;
   const height = Math.max(90, 46 + valueLines.length * valueLineHeight);
   if (draw) {
@@ -174,7 +174,14 @@ function drawLabelValueCard(context, item, x, y, width, draw) {
     setFont(context, RECEIPT_FONT_SIZES.factLabel, 600);
     context.textBaseline = "top";
     context.fillText(text(item.label), x + 14, y + 12);
-    if (singleLine) {
+    if (item.projectChunk) {
+      context.save();
+      context.textAlign = "center";
+      context.fillStyle = RECEIPT_COLORS.title;
+      setFont(context, RECEIPT_FONT_SIZES.factValue, 700);
+      valueLines.forEach((line, i) => context.fillText(line, x + width / 2, y + 38 + i * valueLineHeight, width - 28));
+      context.restore();
+    } else if (singleLine) {
       const maxWidth = width - 28;
       const normalSize = RECEIPT_FONT_SIZES.factValue;
       setFont(context, normalSize, 700);
@@ -293,6 +300,19 @@ function drawInfoGrid(context, items, y, draw, paginate, columns = 2) {
   const regularWidth = (CONTENT_WIDTH - gap * (columnCount - 1)) / columnCount;
   for (let index = 0; index < items.length;) {
     const firstItem = items[index];
+    if (firstItem.projects) {
+      const lines = firstItem.projects;
+      for (let start = 0; start < lines.length;) {
+        y = ensureSpace(y, 100, paginate);
+        const capacity = paginate ? Math.floor((pageBottom(y) - y - 56) / 38) : lines.length;
+        const chunk = lines.slice(start, start + capacity);
+        const item = { label: firstItem.label, projectChunk: chunk };
+        y += drawLabelValueCard(context, item, PAGE_MARGIN, y, CONTENT_WIDTH, draw) + 10;
+        start += chunk.length;
+      }
+      index++;
+      continue;
+    }
     const requestedSpan = /时间$/.test(text(firstItem && firstItem.label, ""))
       ? columnCount
       : Math.max(1, Math.min(columnCount, Number(firstItem && firstItem.span || 1)));

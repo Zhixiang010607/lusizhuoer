@@ -97,7 +97,7 @@ test("balance and history tables have exact centered single-line column widths",
 
 test("history tabs, paging, and full refresh reset the controlled horizontal position", () => {
   assert.match(js, /historyType: "RECHARGE", visibleHistory: \[\], historyPage: 1,[^\n]*historyScrollLeft: 0/);
-  assert.match(wxml, /class="table-scroll record-scroll"[^>]*scroll-left="\{\{historyScrollLeft\}\}"[^>]*bindscroll="rememberHistoryScroll"/);
+  assert.match(wxml, /class="table-scroll record-scroll [^"]*project-scroll[^"]*"[^>]*scroll-left="\{\{historyScrollLeft\}\}"[^>]*bindscroll="rememberHistoryScroll"/);
   const loadSection = js.slice(js.indexOf("async load()"), js.indexOf("async loadPhoto()"));
   assert.match(loadSection, /historyScrollLeft: 0/);
   const changeStart = js.indexOf("changeHistory(event)");
@@ -117,6 +117,7 @@ test("history mapper preserves refund signs, teachers, dates, and server statuse
       if (id === "../../services/photo-album") return { saveImageToAlbum: async () => ({ saved: true }) };
       if (id === "../../services/query-tools") {
         return {
+          rechargeLabel: require(path.join(pageRoot, "../../services/query-tools")).rechargeLabel,
           displayDate: (value) => String(value || "").slice(0, 10) || "—",
           displayDateAny: (...values) => String(values.find(Boolean) || "").slice(0, 10) || "—",
           displayDateTimeAny: (...values) => String(values.find(Boolean) || "")
@@ -234,6 +235,7 @@ test("profile body survives a photo failure and replaces each selected ten-row h
       if (id === "../../services/photo-album") return { saveImageToAlbum: async () => ({ saved: true }) };
       if (id === "../../services/query-tools") {
         return {
+          rechargeLabel: require(path.join(pageRoot, "../../services/query-tools")).rechargeLabel,
           displayDate: (value) => String(value || "").slice(0, 10) || "—",
           displayDateAny: (...values) => String(values.find(Boolean) || "").slice(0, 10) || "—",
           displayDateTimeAny: (...values) => String(values.find(Boolean) || "")

@@ -500,7 +500,7 @@ test("store-scoped controls stay disabled until the embedded store and customer 
 
   assert.match(recharge, /disabled="\{\{!customer \|\| session\.role === 'teacher' \|\| loadingOptions\}\}"/,
     "recharge teacher selection must remain unavailable before a customer is confirmed");
-  assert.match(recharge, /<input[^>]*disabled="\{\{!customer\}\}"[^>]*placeholder="\{\{customer \?/,
+  assert.match(recharge, /<input[^>]*bindinput="inputCount"[^>]*disabled="\{\{!customer \|\| busy\}\}"/,
     "recharge unit entry must be disabled before a customer is confirmed");
   assert.match(recharge, /<textarea[^>]*disabled="\{\{!customer\}\}"[^>]*placeholder="\{\{customer \?/,
     "recharge notes must be disabled before a customer is confirmed");

@@ -3,10 +3,10 @@ const test=require("node:test"),assert=require("node:assert/strict"),fs=require(
 const root=path.resolve(__dirname,".."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
 const face=read("cloudfunctions/faceRecognition/index.js");
 test("current statistics backend version and deployment instructions agree",()=>{
- assert.match(face,/PHOTO_ONLY_FUNCTION \? "v14" : "v167"/);
- assert.equal(JSON.parse(read("cloudfunctions/faceRecognition/package.json")).version,"167.0.0");
- assert.match(read("cloudfunctions/faceRecognition/README.md"),/当前版本：`v167`/);
- assert.match(read("docs/releases/current-cloud-versions.md"),/faceRecognition v167/);
+ assert.match(face,/PHOTO_ONLY_FUNCTION \? "v14" : "v168"/);
+ assert.equal(JSON.parse(read("cloudfunctions/faceRecognition/package.json")).version,"168.0.0");
+ assert.match(read("cloudfunctions/faceRecognition/README.md"),/当前版本：`v168`/);
+ assert.match(read("docs/releases/current-cloud-versions.md"),/faceRecognition v168/);
 });
 test("customer histories have one-snapshot counts, fixed ten rows and old-client compatibility",()=>{
  assert.match(face,/function customerHistorySql\(/);

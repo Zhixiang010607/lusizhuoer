@@ -1,3 +1,4 @@
+@import "../../styles/project-cells.wxss";
 @import "../../styles/report-export.wxss";
 .filter-card { padding: 18rpx; }
 .filter-card .card-title { margin-bottom: 12rpx; }

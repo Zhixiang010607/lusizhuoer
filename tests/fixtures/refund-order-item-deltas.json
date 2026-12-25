@@ -1,0 +1,54 @@
+[
+  [
+    "    ...(row.order_items ? { orderItems: row.order_items } : {}),\n",
+    ""
+  ],
+  [
+    "  const rechargeSql = (refundOnly = false) => `SELECT r.id, r.recharge_code, r.recharge_type, COALESCE(r.order_units,r.unit_count) AS unit_count, r.order_items,\n",
+    "  const rechargeSql = (refundOnly = false) => `SELECT r.id, r.recharge_code, r.recharge_type, COALESCE(r.order_units,r.unit_count) AS unit_count,\n"
+  ],
+  [
+    "      REFUND: [rechargeSql(true), \"recharge_records\", \"recharge_type = 'REFUND' AND parent_recharge_id IS NULL\"],\n",
+    "      REFUND: [rechargeSql(true), \"recharge_records\", \"recharge_type = 'REFUND'\"],\n"
+  ],
+  [
+    "       COALESCE(r.order_units,r.unit_count) AS unit_count, r.order_items, r.balance_before_count, r.balance_after_count,\n",
+    "       COALESCE(r.order_units,r.unit_count) AS unit_count, r.balance_before_count, r.balance_after_count,\n"
+  ],
+  [
+    "      unitCount: Number(record.unit_count || 0),\n      ...(record.order_items ? { orderItems: record.order_items } : {}),\n",
+    "      unitCount: Number(record.unit_count || 0),\n"
+  ],
+  [
+    "  if ((refund && event.action !== \"createMultiRefundApplication\") || !Array.isArray(items) || items.length < 2 || items.length > 100) {\n    fail(\"多项目申请无效，请重新确认项目。\", \"BAD_REQUEST\");\n",
+    "  if (refund || !Array.isArray(items) || items.length < 2 || items.length > 100) {\n    fail(\"多项目只适用于充值，请重新确认项目。\", \"BAD_REQUEST\");\n"
+  ],
+  [
+    "      fail(\"请核对项目和次数。\", \"INVALID_UNIT_COUNT\");\n",
+    "      fail(\"请核对充值项目和次数。\", \"INVALID_UNIT_COUNT\");\n"
+  ],
+  [
+    "    if (seen.has(id)) fail(\"同一项目只能添加一次。\", \"BAD_REQUEST\");\n",
+    "    if (seen.has(id)) fail(\"同一充值项目只能添加一次。\", \"BAD_REQUEST\");\n"
+  ],
+  [
+    "      fail(\"项目已封存或重复，请重新选择。\", \"PRODUCT_NOT_ACTIVE\");\n",
+    "      fail(\"充值项目已封存或重复，请重新选择。\", \"PRODUCT_NOT_ACTIVE\");\n"
+  ],
+  [
+    "    unitCount: Number(record.order_units || record.unit_count),\n    ...(record.order_items ? { orderItems: record.order_items } : {}),\n",
+    "    unitCount: Number(record.order_units || record.unit_count),\n"
+  ],
+  [
+    "              r.customer_id, r.product_id, COALESCE(r.order_units,r.unit_count) AS unit_count, r.order_items, r.record_status,\n",
+    "              r.customer_id, r.product_id, COALESCE(r.order_units,r.unit_count) AS unit_count, r.record_status,\n"
+  ],
+  [
+    "      unitCount: Number(record.unit_count),\n      ...(record.order_items ? { orderItems: record.order_items } : {}),\n",
+    "      unitCount: Number(record.unit_count),\n"
+  ],
+  [
+    "    if (action === \"createMultiRefundApplication\") {\n      if (event.applicationType !== \"REFUND\" || !Array.isArray(event.orderItems)) fail(\"请先确认退费项目。\", \"BAD_REQUEST\");\n      return await createRechargeApplication(event);\n    }\n",
+    ""
+  ]
+]

@@ -71,3 +71,29 @@ test("refunds, daily rosters, customers and product lines validate only their ow
   for(const value of [undefined,null,""," ","undefined",{}]){const bad={exportAll:true,total:1,orders:[{id:"1",source_type:"GIFT",source_line_id:value}]};assert.throws(()=>c.documentModel("PRODUCT_PURCHASE",bad),/编号缺失/);assert.throws(()=>web.model("PRODUCT_PURCHASE",bad),/编号缺失/);}
   assert.throws(()=>c.documentModel("OTHER",refund),/类型无效/);assert.throws(()=>web.model("OTHER",refund),/类型无效/);
 });
+
+test("multiple refunds stay one order, each project once even on continued pages",()=>{
+ const format=require(mini+"/query-tools").rechargeLabel;
+ for(const n of [1,2,12,21,22,100]){
+  const orderItems=Array.from({length:n},(_,i)=>({productId:String(i+1),productName:"调理、项目"+(i+1),unitCount:i+1}));
+  const productName=orderItems.map(x=>x.productName+" × "+x.unitCount+"次").join("、");
+  const unitCount=n*(n+1)/2;
+  const row={id:"42",recordCode:"RF-QA",originalType:"REFUND",unitCount,productName:n===1?orderItems[0].productName:productName,orderItems};
+  const expected=orderItems.map(x=>x.productName+" × "+x.unitCount+" 次");
+  assert.deepEqual(format(row).split("\n"),expected);
+  assert.equal(format({unit_count:unitCount,order_items:JSON.stringify(orderItems)}),expected.join("\n"));
+  assert.equal(format({...row,orderItems:undefined}),expected.join("\n"));
+  const model=client().documentModel("RECHARGE",{records:[row],exportAll:true,total:1},{rechargeType:"REFUND"});
+  assert.equal(model.rows.length,1);
+  assert.equal(model.rows[0].productName,expected.join("\n"));
+  assert.equal(model.rows[0].quantity,unitCount);
+  const xlsx=Buffer.from(excel.createGroupedWorkbook(model).bytes).toString();
+  for(const line of expected)assert.equal(xlsx.split(line).length,2);
+  assert.equal(xlsx.split("RF-QA").length,2);
+  const report=pdf.createGroupedPdf({...model,cjkFontBytes:font});
+  assert.equal(report.rowCount,1);
+  assert.equal(report.groupCount,1);
+  if(n===100)assert.ok(report.pages>=5);
+  if(n<=12)assert.equal(report.pages,1);
+ }
+});

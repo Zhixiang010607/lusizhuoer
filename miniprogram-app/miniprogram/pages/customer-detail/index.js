@@ -73,6 +73,7 @@ function mapHistoryRow(row = {}, type = "RECHARGE") {
     recordCode: clean(row.rechargeCode || row.verificationCode || row.purchaseCode || row.id) || "—",
     originalType,
     productName: clean(row.productName) || "—",
+    ...(rechargeHistory ? { rechargeLabel: query.rechargeLabel(row) } : {}),
     teacherLabel: businessTeacher(row),
     unitLabel: productPurchase ? `${units} 件` : `${rechargeHistory ? (negative ? "−" : "+") : ""}${units} 次`,
     submittedAtLabel: query.displayDateTimeAny(
@@ -150,7 +151,7 @@ Page({
     customerCode: "", profile: null, balances: [], retailProductSummary: [],
     retailSummaryScrollable: false, retailSummaryViewportHeight: 68,
     recharges: [], refunds: [], verifications: [], experiences: [], productPurchases: [],
-    historyType: "RECHARGE", visibleHistory: [], historyPage: 1, historyTotal: 0, historyTotalPages: 1, historyPageInput: "1", historyHasMore: false, historyScrollLeft: 0,
+    previousOrder: null, historyType: "RECHARGE", visibleHistory: [], historyPage: 1, historyTotal: 0, historyTotalPages: 1, historyPageInput: "1", historyHasMore: false, historyScrollLeft: 0,
     historyLoading: false, historyMessage: "", historyError: false,
     messages: [], messageTotal: 0, messageHasMore: false,
     messagesLoading: false, messageSubmitting: false, messageText: "", messageLength: 0,
@@ -289,7 +290,7 @@ Page({
       loading: true, message: "", error: false, canUpdatePhoto: false, canEditNotes: false, canSendMessages: false,
       profile: null, balances: [], retailProductSummary: [], retailSummaryScrollable: false, retailSummaryViewportHeight: 68,
       recharges: [], refunds: [], verifications: [], experiences: [], productPurchases: [],
-      visibleHistory: [], historyPage: 1, historyTotal: 0, historyTotalPages: 1, historyPageInput: "1", historyHasMore: false, historyLoading: false, historyScrollLeft: 0,
+      previousOrder: null, visibleHistory: [], historyPage: 1, historyTotal: 0, historyTotalPages: 1, historyPageInput: "1", historyHasMore: false, historyLoading: false, historyScrollLeft: 0,
       historyMessage: "", historyError: false,
       notesEditing: false, notesChanged: false, notesMessage: "", notesError: false,
       statusMessage: "", statusError: false
@@ -488,12 +489,21 @@ Page({
     }
     void this.loadHistoryPage(page);
   },
+  closePreviousOrder() { this.setData({ previousOrder: null }); },
   openOrder(event) {
     const id = clean(event.currentTarget.dataset.id);
     if (!id) return;
     const code = clean(event.currentTarget.dataset.code);
     const item = this.data.visibleHistory.find(row => row.id === id && row.recordCode === code);
     if (this.data.session.role === "store" && item?.orderStoreId && item.orderStoreId !== String(this.data.session.storeId)) {
+      if (item.rechargeLabel) {
+        this.setData({ previousOrder: {
+          recordCode: item.recordCode, statusLabel: item.statusLabel, rechargeLabel: item.rechargeLabel,
+          origin: item.orderStoreName + " · 门店编号 " + (item.orderStoreCode || "—"),
+          unitLabel: item.unitLabel, submittedAtLabel: item.submittedAtLabel
+        } });
+        return;
+      }
       wx.showModal({
         title: "转店前的工单", showCancel: false,
         content: [item.recordCode, item.orderStoreName, "门店编号 " + (item.orderStoreCode || "—"),

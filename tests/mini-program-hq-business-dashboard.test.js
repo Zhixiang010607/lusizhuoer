@@ -235,7 +235,8 @@ test("teacher item snapshots take priority and browse labels preserve punctuatio
   assert.equal(format({productName:"肩、颈护理",unitCount:1}),"肩、颈护理 × 1 次");
   assert.equal(format({productName:"护理 × 2次",unitCount:6}),"护理 × 2次 × 6 次");
   assert.equal(format({...row,orderItems:[],unitCount:8}),row.productName+" × 8 次");
-  for(const type of ["VERIFICATION","EXPERIENCE","REFUND"]) {
+  assert.equal(dashboard.records([row],"REFUND")[0].rechargeLabel,format(row));
+  for(const type of ["VERIFICATION","EXPERIENCE"]) {
     const projected=dashboard.records([row],type)[0];
     assert.equal(projected.rechargeLabel,undefined);
     assert.equal(projected.unitCount,1000);
@@ -249,7 +250,7 @@ test("100 projects remain one order, with the last line visible to all dashboard
   assert.deepEqual(row.rechargeLabel.split("\n"),names.map(n=>n+" × 999 次"));
   for (const dir of ["pages/home","pages/store-detail","components/teacher-workspace","components/hq-business-dashboard"]) {
     const wxml=fs.readFileSync(path.join(mini,dir,"index.wxml"),"utf8");
-    assert.match(wxml,/businessType === 'RECHARGE' \? 'recharge-panel'/);
+    assert.match(wxml,/businessType === 'RECHARGE' \|\| businessType === 'REFUND'\) \? 'recharge-panel'/);
     assert.match(wxml,/businessType === 'RECHARGE'[^>]+>项目及次数<\/view><block wx:else>/);
     assert.match(wxml,/class="recharge-lines ui-text">\{\{item.rechargeLabel\}\}<\/text><\/view><block wx:else>/);
   }

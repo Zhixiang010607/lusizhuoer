@@ -1,0 +1,8 @@
+/* The row count is an order count, independent of the number of project lines. */
+.page .project-scroll { height: auto !important; }
+.project-scroll .record-row text.project-lines,
+.project-scroll .review-row text.project-lines {
+  white-space: pre;
+  text-align: center;
+  line-height: 2;
+}

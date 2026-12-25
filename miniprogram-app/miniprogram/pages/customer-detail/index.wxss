@@ -1,3 +1,4 @@
+@import "../../styles/project-cells.wxss";
 .profile-card { padding-bottom: 24rpx; }
 .profile-top { display: flex; align-items: center; gap: 20rpx; margin-bottom: 16rpx; }
 .profile-name { min-width: 0; flex: 1; }
@@ -253,3 +254,8 @@
 @media (min-width: 700px) {
   .refund-hold { margin-top: 8px; padding: 8px 12px; border-radius: 6px; font-size: 14px; }
 }
+
+.previous-overlay { position: fixed; inset: 0; z-index: 100; background: rgba(47,41,33,.55); display: flex; align-items: center; justify-content: center; }
+.previous-overlay .previous-order { width: 92%; max-width: 520px; max-height: 90vh; overflow-y: auto; line-height: 1.8; font-size: 14px; }
+.previous-order .previous-projects { max-height: 40vh; margin: 12px 0; white-space: pre-wrap; text-align: center; line-height: 2; }
+.previous-order .primary { margin-top: 12px; }

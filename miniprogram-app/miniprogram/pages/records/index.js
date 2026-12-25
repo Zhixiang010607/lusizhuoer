@@ -171,6 +171,7 @@ Page({
         records: (recordType === "PRODUCT_PURCHASE" ? result.orders || [] : result.records || [])
           .map((item) => {
             const row = recordType === "PRODUCT_PURCHASE" ? query.normalizeProductPurchaseRecord(item) : query.normalizeRecord(item, recordType);
+            if (recordType === "RECHARGE") row.rechargeLabel = query.rechargeLabel(item);
             if (recordType === "RECHARGE" && this.data.session.role === "hq" && row.teacherName.trim()) {
               row.teacherId = String(item.teacherId || item.teacher_id || "");
             }

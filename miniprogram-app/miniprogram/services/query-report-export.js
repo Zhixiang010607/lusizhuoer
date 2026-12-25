@@ -3,7 +3,7 @@ const { callFace, callStaff } = require("./api");
 const { readSession } = require("./session");
 const { formatCustomerAge } = require("./customer-age");
 const { formatShanghaiTimestamp } = require("./business-time");
-const { businessToday } = require("./query-tools");
+const { businessToday, rechargeLabel } = require("./query-tools");
 const excel = require("./grouped-table-export");
 const pdf = require("./grouped-table-pdf");
 const MAX_ROWS = 1000;
@@ -53,6 +53,12 @@ function documentModel(kind, result, payload = {}, team = false, role = "") {
       ...(kind === "RECHARGE" && role === "hq" ? [col("teacher","老师",13)] : []),col("productName","项目",15),col("type","类型",13),
       ...(kind === "VERIFICATION" ? [col("teacher","老师",13)] : []),col("quantity","次数",8,"number"),
       ...(kind === "VERIFICATION"?[]:[state]),col("date","提交时间",14)];
+  }
+  if(kind === "RECHARGE") {
+    for(const row of rows) row.productName = rechargeLabel(row);
+    const project = columns.find(c => c.key === "productName");
+    project.header = "项目及次数";
+    project.projectLines = true;
   }
   if(result.exportAll !== true || !Number.isInteger(result.total) || result.total !== rows.length) throw new Error("导出结果不完整，请重新查询后导出");
   if(!rows.length) throw new Error("当前条件没有可导出的结果");

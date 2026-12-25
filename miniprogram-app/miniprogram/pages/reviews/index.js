@@ -1,6 +1,6 @@
 const { callStaff } = require("../../services/api");
 const { requireSession } = require("../../services/session");
-const { displayDateTimeAny } = require("../../services/query-tools");
+const { displayDateTimeAny, rechargeLabel } = require("../../services/query-tools");
 
 const reviewNotifications = require("../../services/review-notifications");
 
@@ -73,6 +73,7 @@ function normalize(row, purchase = false, verification = false) {
     customerName: text(pick(row, "customer_name", "customerName")) || "未命名客户",
     productName: text(pick(row, "product_name", "productName")) || "未命名项目",
     teacherName: text(pick(row, "teacher_name", "teacherName")) || "—",
+    rechargeLabel: rechargeLabel(row),
     impact: `${isRefund || isVoid ? "−" : "+"}${amount} 次`,
     submittedAt: displayDateTimeAny(
       row.applicationTime, row.application_time, row.originalSubmittedAt, row.original_submitted_at,

@@ -1,6 +1,10 @@
 // Revert only the user-approved identity envelope and runtime stamp. Freeze all
 // other bytes against f967d29; never normalize authorization or scan lifecycle.
 module.exports = function restorePrefixBaseline(source) {
+  // Reverse only the SQL 125 refund and order item projections before comparing the original digest.
+  for (const [current, previous] of require('../fixtures/refund-order-item-deltas.json')) {
+    source = source.replace(current, () => previous);
+  }
   // Reverse only the exact scoped customer query projection and filters.
   for (const [current, previous] of require('../fixtures/creator-teacher-read-deltas.json')) {
     source = source.replace(current, () => previous);
@@ -51,5 +55,5 @@ module.exports = function restorePrefixBaseline(source) {
     .replaceAll('${normalized.slice(0, 2)}-', 'LA-')
     .replaceAll('(?:[A-Z]{2}|NCM)', '(?:LA|NCM)')
     .replaceAll('当前 HC-08 项目须使用两位字母开头的14位设备编号。', '魔法柔肤必须使用 LA 设备，其他项目不能使用 LA 设备。')
-    .replace('PHOTO_ONLY_FUNCTION ? "v14" : "v167"', 'PHOTO_ONLY_FUNCTION ? "v14" : "v152"');
+    .replace('PHOTO_ONLY_FUNCTION ? "v14" : "v168"', 'PHOTO_ONLY_FUNCTION ? "v14" : "v152"');
 };

@@ -1,3 +1,13 @@
+# distributorPortal v8 多项目退费
+
+当前版本：`v8`，交付包 `distributorPortal-v8.zip`。health 示例 `{"version": "v8"}`。
+
+品牌商客户历史按退费主单计数，查询返回项目快照，沿用原有只读权限。
+
+先预检、备份并执行 [SQL 125](../../database/cloudbase-console/125-README.md)，独立核验后按 staffAccount v125、distributorPortal v8、faceRecognition v168 的顺序部署。使用包内 Linux 依赖，关闭在线安装。核验运行版本、配置、定时器及下载文件，再上传小程序开发版覆盖体验版，不提审。
+
+## 历史版本
+
 # distributorPortal v7 客户查询按建档老师筛选
 
 当前版本：`v7`，交付包 `distributorPortal-v7.zip`。health 示例 `{"version": "v7"}`。
@@ -5,8 +15,6 @@
 客户查询按当前授权门店读取建档老师，支持全部、未指定和指定老师。保留旧版业务阶段筛选。门店建档不关联业务老师，转店不改变建档人。无数据库迁移或核销改动。
 
 核对原包和配置备份后依次部署 distributorPortal v7、faceRecognition v167，使用包内 Linux 依赖，关闭远程 npm 安装。核对 health、配置、定时器及回下载字节，再上传小程序开发版 0.3.115。其他版本见 docs/releases/current-cloud-versions.md。
-
-## 历史版本
 
 # distributorPortal v6 多项目充值
 
