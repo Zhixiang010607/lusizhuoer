@@ -1,0 +1,168 @@
+{
+  "date": "2026-12-25",
+  "source": "e8c1347e01bbf1cc43013708876d7854bafcaebf",
+  "change": "多项目退费整单冻结与审核。小程序逐项居中显示充值和退费次数。",
+  "database": {
+    "migration": 125,
+    "backupTables": 59,
+    "sequenceCount": 51,
+    "mismatches": 0,
+    "writerVerified": true,
+    "historyTablesChecked": 6,
+    "priorRecordsUnchanged": true
+  },
+  "cloud": [
+    {
+      "name": "staffAccount",
+      "version": "v125",
+      "status": "Active",
+      "configurationUnchanged": true,
+      "healthOK": true,
+      "zipSha256": "5ee6641bcb22f12fb84b02172bbe26deca887e467e8de46cfee61ed5292d2ac5",
+      "downloadedMatchingFiles": 9558
+    },
+    {
+      "name": "distributorPortal",
+      "version": "v8",
+      "status": "Active",
+      "configurationUnchanged": true,
+      "healthOK": true,
+      "zipSha256": "33807dae77b7be09dde5ce2079336c7df1002c5358d3297e0cbb790219cb229a",
+      "downloadedMatchingFiles": 9381
+    },
+    {
+      "name": "faceRecognition",
+      "version": "v168",
+      "status": "Active",
+      "configurationUnchanged": true,
+      "healthOK": true,
+      "zipSha256": "29182a4f676192680c6ea6ce9750eb09e5982942a2b56fd9a4d2ad31b5c07cd4",
+      "downloadedMatchingFiles": 13281
+    }
+  ],
+  "staticWebChanged": false,
+  "developmentUpload": {
+    "version": "0.3.121",
+    "baseline": "0.3.120",
+    "officialConfirmation": "WeChat DevTools backend progressSuccess and reportNewRemoteDebug",
+    "realDeviceTested": false,
+    "mpExperienceVersionIndependentlyVerified": false,
+    "reviewSubmitted": false,
+    "publicRelease": false,
+    "backendEvents": [
+      {
+        "timestamp": "2026-12-25T11:28:41.712+08:00",
+        "event": "progressStart"
+      },
+      {
+        "timestamp": "2026-12-25T11:28:51.416+08:00",
+        "event": "compile"
+      },
+      {
+        "timestamp": "2026-12-25T11:28:51.466+08:00",
+        "event": "packCodes"
+      },
+      {
+        "timestamp": "2026-12-25T11:28:51.466+08:00",
+        "event": "doUpload"
+      },
+      {
+        "timestamp": "2026-12-25T11:45:49.537+08:00",
+        "event": "doUpload"
+      },
+      {
+        "timestamp": "2026-12-25T11:45:49.538+08:00",
+        "event": "parseError"
+      },
+      {
+        "timestamp": "2026-12-25T11:45:49.539+08:00",
+        "event": "progressSuccess"
+      },
+      {
+        "timestamp": "2026-12-25T11:45:49.539+08:00",
+        "event": "reportNewRemoteDebug"
+      }
+    ],
+    "stagedFiles": 354,
+    "postUploadFilesVerified": 354,
+    "unchangedStagedFiles": 327,
+    "changedFiles": [
+      "miniprogram/components/hq-business-dashboard/index.wxml",
+      "miniprogram/components/teacher-workspace/index.wxml",
+      "miniprogram/pages/customer-detail/index.js",
+      "miniprogram/pages/customer-detail/index.wxml",
+      "miniprogram/pages/customer-detail/index.wxss",
+      "miniprogram/pages/home/index.wxml",
+      "miniprogram/pages/order-detail/index.js",
+      "miniprogram/pages/order-detail/index.wxml",
+      "miniprogram/pages/order-detail/index.wxss",
+      "miniprogram/pages/recharge/index.js",
+      "miniprogram/pages/recharge/index.wxml",
+      "miniprogram/pages/recharge/index.wxss",
+      "miniprogram/pages/records/index.js",
+      "miniprogram/pages/records/index.wxml",
+      "miniprogram/pages/records/index.wxss",
+      "miniprogram/pages/reviews/index.js",
+      "miniprogram/pages/reviews/index.wxml",
+      "miniprogram/pages/reviews/index.wxss",
+      "miniprogram/pages/store-detail/index.wxml",
+      "miniprogram/services/grouped-table-export.js",
+      "miniprogram/services/grouped-table-pdf.js",
+      "miniprogram/services/home-dashboard.js",
+      "miniprogram/services/order-receipt.js",
+      "miniprogram/services/query-report-export.js",
+      "miniprogram/services/query-tools.js",
+      "miniprogram/styles/project-cells.wxss",
+      "project.config.json"
+    ],
+    "experienceOverwriteConfirmedInDialog": true,
+    "lastSubmissionSelectedForExperienceAccordingToDevTools": true,
+    "onlineReleaseVersion": "0.3.119",
+    "guiTimedOut": true,
+    "retried": false,
+    "mainPackageBytes": null,
+    "subpackageBytes": null,
+    "totalPackageBytes": null
+  },
+  "regression": {
+    "tests": 1504,
+    "failed": 0,
+    "skipped": 0,
+    "isolation": {
+      "protectedMiniProgramFiles": 15,
+      "verificationPhotoUnchanged": true,
+      "originalFreezeSqlUnchanged": true,
+      "unchangedDependencies": true
+    },
+    "independentDbChecks": {
+      "businessStatisticsWithMultilineAndScope": 284,
+      "executedReadQueries": 333,
+      "storeAccounts": 221,
+      "submissionRecovery": 5
+    },
+    "localPostgres": {
+      "rounds": 12,
+      "simultaneousSameRequest": 12,
+      "simultaneousReview": 12,
+      "concurrentConsumers": 24,
+      "maximumRefundItemsTested": 100,
+      "lastLineConflictRollback": true,
+      "syntheticOnly": true
+    },
+    "layout": {
+      "simulatorSdk": "3.18.1",
+      "simulatorWidth": 390,
+      "syntheticOrderItems": 12,
+      "scrollableDialogItems": 100,
+      "formGeometryCases": 10,
+      "pdfAndXlsxItems": [
+        1,
+        2,
+        12,
+        21,
+        22,
+        100
+      ]
+    }
+  }
+}

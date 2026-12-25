@@ -2,7 +2,9 @@
 
 本文件与current-cloud-versions.json是当前跨函数部署基线；各旧ZIP内README的日期矩阵是该包发布时的历史快照，不为更新矩阵而重新上传未变更函数。
 
-先预检、备份并执行 [SQL 125](../../database/cloudbase-console/125-README.md)，独立核验后按 staffAccount v125、distributorPortal v8、faceRecognition v168 的顺序部署。使用包内 Linux 依赖，关闭在线安装。核验运行版本、配置、定时器及下载文件，再上传小程序开发版覆盖体验版，不提审。
+2026-12-25 已完成 [SQL 125](../../database/cloudbase-console/125-README.md) 预检、备份和独立验收。按 staffAccount v125、distributorPortal v8、faceRecognition v168 的顺序部署，运行版本、配置、定时器和下载文件均已核对。无需重复执行。多项目退费使用同一张工单，逐项冻结、整单审核。小程序审核、查询、客户历史和导出逐项显示次数。原核销逻辑、静态网页和正式小程序保持不变。
+
+微信开发版 0.3.121 已上传，已确认覆盖体验版。开发者工具窗口超时后，同次上传的后台返回成功。开发者工具显示上次提交已选为体验版。未在公众平台独立核对体验版号，未提审。模拟器及隔离数据库已验证，留待真机测试。[验收记录](2026-12-25-multi-refund-121.json)
 
 历史说明：老师本人修改资料须先预检、备份、执行并独立验收 [SQL 124](../../database/cloudbase-console/124-README.md)，再部署 staffAccount v124，使用包内 Linux 依赖，关闭在线安装。核对运行版本和下载文件后上传微信开发版。其余函数、网页、审核短信与定时器保持原状。
 
