@@ -98,6 +98,26 @@ verify phone absence plus preserved identities. Auth passwords cannot be
 restored from the database snapshot. Never turn this maintenance operation into
 an automatic login/account-creation fallback or normal archive behavior.
 
+# Store isolation acceptance rule
+
+All store-scoped maintenance must preserve every other store and all retained
+customers in the target store. This is a mandatory safety acceptance criterion.
+Use verified primary keys and explicit allowlists for rows, fields and expected
+deltas. A transfer, shared reference or reused identifier never grants scope.
+Quarantine ambiguous files. Protect shared accounts, catalogs and verification
+workflows. Any authorized quota correction must match the original usage,
+teacher, project and month and must apply exactly once.
+
+Before commit, compare every retained row in every public base table against the
+verified snapshot in both directions, including duplicate counts and field
+values. Roll back on any unexpected difference, stale target or lock conflict.
+Rehearse cross-store and retained-customer drift, concurrency and replay in an
+isolated database. Independently recheck rows, sequences, schema and guards
+after commit. For authorized external deletions, verify exact ownership,
+backups and absence of retained references again, then verify removal and
+preservation separately. Stop on unresolved differences. Keep private evidence
+out of Git. See PROJECT_CONTEXT.md section 25 for the acceptance criteria.
+
 # Client isolation rule
 
 - The current root-level HTML/CSS/JavaScript files are the legacy Web client.
