@@ -23,7 +23,7 @@ function customerView(source = {}) {
   };
 }
 function businessRecordsView(items = [], type = "VERIFICATION") {
-  const businessRecords = dashboard.records(items, type);
+  const businessRecords = dashboard.records(items, type, true);
   const visibleRows = Math.min(10, businessRecords.length);
   return {
     businessRecords,
@@ -76,6 +76,11 @@ Page({
     wx.setNavigationBarTitle({ title: "露思卓儿" });
     this.load();
   },
+  onHide() {
+    this._needsProfileRefresh = true;
+    this.setData({ summaryRows: [], businessRecords: [], businessTabs: dashboard.tabs({}, this.data.businessType), totals: { ...dashboard.EMPTY_TOTALS } });
+    for (const key of REQUEST_EPOCH_KEYS) if (key !== "_statusRequestEpoch") bump(this, key);
+  },
   onShow() { if (this._needsProfileRefresh) { this._needsProfileRefresh = false; return this.load(); } },
   manageSubaccounts() { if (this.data.storeId && !this.data.statusLoading) wx.navigateTo({ url: `/pages/store-subaccounts/index?storeId=${encodeURIComponent(this.data.storeId)}` }); },
   editProfile() {
@@ -105,6 +110,7 @@ Page({
   },
   async load() {
     if (this._unloaded) return;
+    if (this._rangeDraftBase) { this.setData(this._rangeDraftBase); this._rangeDraftBase = null; }
     const request = Object.freeze({
       loadEpoch: bump(this, "_loadRequestEpoch"),
       profileEpoch: bump(this, "_profileRequestEpoch"),
@@ -118,7 +124,9 @@ Page({
       businessType: this.data.businessType, businessPage: this.data.businessPage.page,
       activeCustomerPage: this.data.activeCustomers.page, archivedCustomerPage: this.data.archivedCustomers.page
     });
-    this.setData({ loading: true, message: "", error: false });
+    this.setData({ loading: true, businessLoading: false, message: "", error: false,
+      summaryRows: [], totals: { ...dashboard.EMPTY_TOTALS }, businessTabs: dashboard.tabs({}, request.businessType),
+      ...businessRecordsView([], request.businessType), activeCustomers: emptyCustomers(), archivedCustomers: emptyCustomers() });
     try {
       const resolved = request.storeId
         ? Object.freeze({ storeId: request.storeId, account: request.account })
@@ -195,15 +203,21 @@ Page({
   chooseRange(event) {
     const rangePreset = String(event.currentTarget.dataset.value || "TODAY");
     if (!dashboard.RANGE_OPTIONS.some((item) => item.value === rangePreset)) return;
+    if (rangePreset === "CUSTOM") this.rememberRange();
+    else this._rangeDraftBase = null;
     const moreIndex = this.data.rangeMoreOptions.findIndex((item) => item.value === rangePreset);
     this.setData({ rangeMoreIndex: Math.max(0, moreIndex), rangeMoreLabel: moreIndex < 0 ? "更多" : this.data.rangeMoreOptions[moreIndex].label });
     const customRangeVisible = rangePreset === "CUSTOM";
     this.setData({ rangePreset, customRangeVisible, businessPage: pageView({}), businessPageInput: "1" });
     if (!customRangeVisible) this.reloadAnalytics();
   },
-  chooseStart(event) { this.setData({ rangeStart: event.detail.value }); },
-  chooseEnd(event) { this.setData({ rangeEnd: event.detail.value }); },
-  applyCustomRange() { return this.reloadAnalytics(); },
+  rememberRange() {
+    const { rangePreset, rangeStart, rangeEnd, rangeMoreIndex, rangeMoreLabel, customRangeVisible } = this.data;
+    if (!this._rangeDraftBase) this._rangeDraftBase = { rangePreset, rangeStart, rangeEnd, rangeMoreIndex, rangeMoreLabel, customRangeVisible };
+  },
+  chooseStart(event) { this.rememberRange(); this.setData({ rangeStart: event.detail.value }); },
+  chooseEnd(event) { this.rememberRange(); this.setData({ rangeEnd: event.detail.value }); },
+  applyCustomRange() { this._rangeDraftBase = null; return this.reloadAnalytics(); },
   async reloadAnalytics() {
     if (this._unloaded || !this.data.storeId) return;
     const request = Object.freeze({
@@ -268,9 +282,9 @@ Page({
     if (this._unloaded || !this.data.storeId) return;
     const request = Object.freeze({
       epoch: bump(this, "_businessRequestEpoch"), storeId: text(this.data.storeId), businessType: this.data.businessType,
-      rangePreset: this.data.rangePreset, rangeStart: this.data.rangeStart, rangeEnd: this.data.rangeEnd, page: Number(page)
+      rangePreset: this.data.rangePreset, rangeStart: this.data.rangeStart, rangeEnd: this.data.rangeEnd, ...this._rangeDraftBase, page: Number(page)
     });
-    this.setData({ businessLoading: true, message: "", error: false });
+    this.setData({ ...businessRecordsView([], request.businessType), businessLoading: true, message: "", error: false });
     try {
       const range = this.rangeData(request);
       const config = dashboard.TYPE_CONFIG[request.businessType];

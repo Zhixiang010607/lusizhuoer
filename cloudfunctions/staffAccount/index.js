@@ -10,7 +10,7 @@ const crypto = require("node:crypto");
 const ROLES = new Set(["hq", "store", "teacher", "distributor"]);
 // Change this whenever the function contract changes. It is intentionally
 // non-sensitive and lets the CloudBase console confirm the deployed source.
-const FUNCTION_VERSION = "v125";
+const FUNCTION_VERSION = "v126";
 // Keep every synchronous dashboard response well below CloudBase's 6 MB
 // response-body limit.  The overview returns summary metrics and these small
 // chart samples; the ranking endpoint returns one bounded page at a time.
@@ -5253,13 +5253,57 @@ async function retireOperationAccounts() {
 
 function requireTrainingReader(caller) {
   const role = String(caller.profile?.role || "");
-  if (!['hq', 'teacher'].includes(role)) {
-    fail("培训学习仅向总部和在职老师开放", "FORBIDDEN");
+  if (!["hq", "teacher", "store", "distributor"].includes(role)
+      || (role === "store" && !caller.profile.storeId)
+      || (["store", "distributor"].includes(role) && caller.profile.accountStatus !== "ACTIVE")) {
+    fail("当前账号无法读取培训资料", "FORBIDDEN");
   }
   if (role === "teacher" && String(caller.profile?.teacherStatus || "") !== "ACTIVE") {
     fail("当前老师账号已封存，无法读取培训资料", "FORBIDDEN");
   }
   return role;
+}
+
+// Derive the audience solely from currentUser, never from the request.
+function trainingVisibilitySql(role, alias = "") {
+  if (role === "hq") return "TRUE";
+  if (role === "teacher") return alias + "teacher_visible IS TRUE";
+  if (role === "store" || role === "distributor") return alias + "partner_visible IS TRUE";
+  return "FALSE";
+}
+
+function trainingSettings(value) {
+  if (!value || !["teacherVisible", "partnerVisible", "watermarkEnabled"]
+      .every(key => typeof value[key] === "boolean")) {
+    fail("可见范围或水印设置不完整，请重新选择", "BAD_REQUEST");
+  }
+  return { teacherVisible: value.teacherVisible, partnerVisible: value.partnerVisible,
+    watermarkEnabled: value.watermarkEnabled };
+}
+
+async function updateTrainingSettings(caller, event) {
+  requireHq(caller);
+  const id = numericId(event.materialId, "培训资料编号");
+  const version = event.settingsVersion;
+  if (!Number.isSafeInteger(version) || version < 1 || version >= 2147483647) {
+    fail("资料设置已变更，请刷新后重试", "BAD_REQUEST");
+  }
+  const settings = trainingSettings(event.settings);
+  await requireTrainingMaterialSchema();
+  // The gateway may omit UPDATE RETURNING. Confirm the exact revision independently.
+  await executeSql(`UPDATE public.training_materials
+     SET teacher_visible = ${settings.teacherVisible}, partner_visible = ${settings.partnerVisible},
+         watermark_enabled = ${settings.watermarkEnabled}, settings_version = settings_version + 1, updated_at = NOW()
+     WHERE id = ${id} AND material_status = 'PUBLISHED' AND settings_version = ${version}`);
+  const [row] = await executeSql(`SELECT id, teacher_visible, partner_visible, watermark_enabled, settings_version
+      FROM public.training_materials WHERE id = ${id} AND material_status = 'PUBLISHED'`);
+  if (!row || Number(row.settings_version) !== version + 1
+      || databaseBoolean(row.teacher_visible) !== settings.teacherVisible
+      || databaseBoolean(row.partner_visible) !== settings.partnerVisible
+      || databaseBoolean(row.watermark_enabled) !== settings.watermarkEnabled) {
+    fail("资料已被修改或删除，请刷新后重试", "TRAINING_SETTINGS_CONFLICT");
+  }
+  return { ok: true, materialId: String(row.id), settingsVersion: version + 1, settings };
 }
 
 async function requireTrainingMaterialSchema() {
@@ -5273,14 +5317,15 @@ async function requireTrainingMaterialSchema() {
           AND column_name IN (
             'id', 'title', 'category', 'file_reference', 'original_file_name',
             'file_bytes', 'client_request_id', 'material_status', 'created_by_staff_account_id',
-            'published_at', 'created_at', 'updated_at'
+            'published_at', 'created_at', 'updated_at',
+            'teacher_visible', 'partner_visible', 'watermark_enabled', 'settings_version'
           )`
     );
   } catch (error) {
     asDatabaseError(error, "读取培训资料数据库结构");
   }
-  if (Number(rows?.[0]?.column_count || 0) !== 12) {
-    fail("培训资料数据库尚未升级，请先执行 086-01-training-materials.sql", "DATABASE_SCHEMA_MISSING");
+  if (Number(rows?.[0]?.column_count || 0) !== 16) {
+    fail("培训资料设置尚未升级", "DATABASE_SCHEMA_MISSING");
   }
   trainingMaterialSchemaReady = { ready: true };
   return trainingMaterialSchemaReady;
@@ -5491,8 +5536,13 @@ async function inspectTrainingMaterial(referenceValue, expected) {
   return { reference, bytes };
 }
 
-function trainingMaterialPayload(row) {
+function trainingMaterialPayload(row, role = "hq") {
+  const watermarkEnabled = row.watermark_enabled == null || databaseBoolean(row.watermark_enabled);
   return {
+    watermarkEnabled,
+    ...(role === "hq" ? { settingsVersion: Number(row.settings_version),
+      settings: { teacherVisible: databaseBoolean(row.teacher_visible),
+        partnerVisible: databaseBoolean(row.partner_visible), watermarkEnabled } } : {}),
     kind: String(row.file_reference || "").startsWith("pg://training-videos/") ? "VIDEO" : "PDF",
     id: String(row.id),
     title: String(row.title || ""),
@@ -5502,7 +5552,7 @@ function trainingMaterialPayload(row) {
     status: String(row.material_status || ""),
     publishedAt: row.published_at || null,
     createdAt: row.created_at || null,
-    createdByName: String(row.created_by_name || "")
+    createdByName: role === "hq" ? String(row.created_by_name || "") : ""
   };
 }
 
@@ -5520,6 +5570,7 @@ async function listTrainingMaterials(caller, event = {}) {
   const keyword = String(event.keyword || "").trim();
   if (Array.from(keyword).length > 80) fail("标题搜索不能超过 80 个字符", "BAD_REQUEST");
   const clauses = [role === "hq" ? "material.material_status IN ('PUBLISHED', 'ARCHIVED')" : "material.material_status = 'PUBLISHED'"];
+  clauses.push(trainingVisibilitySql(role, "material."));
   clauses.push(event.kind === "VIDEO" ? "material.file_reference LIKE 'pg://training-videos/%'" : "material.file_reference NOT LIKE 'pg://training-videos/%'");
   if (keyword) clauses.push(`material.title ILIKE '%' || ${sqlText(keyword)} || '%'`);
   let rows;
@@ -5527,7 +5578,8 @@ async function listTrainingMaterials(caller, event = {}) {
     rows = await executeSql(
       `SELECT material.id, material.title, material.category, material.original_file_name, material.file_reference,
               material.file_bytes, material.material_status, material.published_at,
-              material.created_at, creator.staff_name AS created_by_name
+              material.created_at, material.teacher_visible, material.partner_visible, material.watermark_enabled,
+              material.settings_version, creator.staff_name AS created_by_name
          FROM public.training_materials material
          LEFT JOIN public.staff_accounts creator ON creator.id = material.created_by_staff_account_id
         ${clauses.length ? `WHERE ${clauses.join(" AND ")}` : ""}
@@ -5537,7 +5589,7 @@ async function listTrainingMaterials(caller, event = {}) {
   } catch (error) {
     asDatabaseError(error, "读取培训资料");
   }
-  return { materials: (rows || []).map(trainingMaterialPayload), canManage: role === "hq" };
+  return { materials: (rows || []).map(row => trainingMaterialPayload(row, role)), canManage: role === "hq" };
 }
 
 // Keep previews out of the original metadata response (up to 200 records).
@@ -5553,7 +5605,7 @@ async function getTrainingMaterialCovers(caller, event) {
       (cover_jpeg IS NULL AND file_reference LIKE 'pg://training-materials/%'
         AND (cover_claimed_at IS NULL OR cover_claimed_at < NOW() - INTERVAL '10 minutes')) AS can_prepare
     FROM public.training_materials
-    WHERE material_status = 'PUBLISHED' AND id IN (${keys.join(",")})`);
+    WHERE material_status = 'PUBLISHED' AND ${trainingVisibilitySql(role)} AND id IN (${keys.join(",")})`);
   return (rows || []).map(row => ({
     id: String(row.id), jpeg: String(row.jpeg || "").replace(/\s/g, ""),
     canPrepare: role === "hq" && databaseBoolean(row.can_prepare)
@@ -5613,6 +5665,10 @@ async function prepareTrainingPdfCover(caller, event) {
 }
 
 async function confirmTrainingMaterialUpload(caller, event, kind = "PDF") {
+  // Clients predating per-material visibility must never silently widen their audience.
+  const settings = event.settings === undefined
+    ? { teacherVisible: true, partnerVisible: false, watermarkEnabled: true }
+    : trainingSettings(event.settings);
   await requireTrainingMaterialSchema();
   const video = kind === "VIDEO";
   const localPdf = kind === "LOCAL_PDF";
@@ -5637,7 +5693,8 @@ async function confirmTrainingMaterialUpload(caller, event, kind = "PDF") {
   const readOriginal = () => executeSql(
     `SELECT material.id, material.title, material.category, material.original_file_name,
             material.file_reference, material.file_bytes, material.material_status, material.published_at,
-            material.created_at, creator.staff_name AS created_by_name
+            material.created_at, material.teacher_visible, material.partner_visible, material.watermark_enabled,
+              material.settings_version, creator.staff_name AS created_by_name
        FROM public.training_materials material
        LEFT JOIN public.staff_accounts creator ON creator.id = material.created_by_staff_account_id
       WHERE material.client_request_id = ${sqlText(clientRequestId)}
@@ -5667,13 +5724,15 @@ async function confirmTrainingMaterialUpload(caller, event, kind = "PDF") {
     rows = await executeSql(
       `INSERT INTO public.training_materials
          (title, category, file_reference, original_file_name, file_bytes, client_request_id,
-          material_status, created_by_staff_account_id, published_at, created_at, updated_at)
+          material_status, created_by_staff_account_id, published_at, created_at, updated_at,
+          teacher_visible, partner_visible, watermark_enabled)
        VALUES
          (${sqlText(input.title)}, ${sqlText(input.category)}, ${sqlText(verified.reference.reference)},
           ${sqlText(input.originalName)}, ${input.bytes}, ${sqlText(clientRequestId)}, 'PUBLISHED',
-          ${numericId(caller.profile.staffId, "总部账号编号")}, NOW(), NOW(), NOW())
+          ${numericId(caller.profile.staffId, "总部账号编号")}, NOW(), NOW(), NOW(),
+          ${settings.teacherVisible}, ${settings.partnerVisible}, ${settings.watermarkEnabled})
        RETURNING id, title, category, original_file_name, file_bytes, material_status,
-                 published_at, created_at`
+                 published_at, created_at, teacher_visible, partner_visible, watermark_enabled, settings_version`
     );
   } catch (_) {
     // INSERT may have committed even when its acknowledgement was lost.
@@ -5759,14 +5818,15 @@ function validatedTrainingMaterialSignedUrl(response, storage, reference) {
 }
 
 async function getTrainingMaterialAccess(caller, event) {
-  requireTrainingReader(caller);
+  const role = requireTrainingReader(caller);
   await requireTrainingMaterialSchema();
   const id = numericId(event.materialId, "培训资料编号");
   const rows = await executeSql(
     `SELECT id, title, file_reference, material_status, file_bytes,
-            original_file_name, category, published_at, created_at
+            original_file_name, category, published_at, created_at, watermark_enabled, teacher_visible,
+            partner_visible, settings_version
        FROM public.training_materials
-      WHERE id = ${id}
+      WHERE id = ${id} AND material_status = 'PUBLISHED' AND ${trainingVisibilitySql(role)}
       LIMIT 1`
   );
   const row = rows?.[0];
@@ -5775,7 +5835,7 @@ async function getTrainingMaterialAccess(caller, event) {
   }
   // A cache hit still checks the current authenticated account and publication
   // in the database, but needs no storage signing or file network request.
-  const material = trainingMaterialPayload(row);
+  const material = trainingMaterialPayload(row, role);
   if (event.authorizeOnly === true && material.kind !== "VIDEO") {
     return { materialId: String(row.id), title: String(row.title || ""), material, cacheAuthorized: true };
   }
@@ -5842,7 +5902,8 @@ async function main(event = {}, context = {}) {
   if (["getStoreSubaccountEditableProfile", "saveStoreSubaccountProfile", "recoverStoreSubaccountProfileChange", "resetStoreSubaccountPassword"].includes(action)) {
     return require("./store-subaccount-profile").createStoreSubaccountProfiles({ executeSql, sqlText, numericId, validatePassword, manager }).handle(action, caller, event);
   }
-  if (caller.profile?.role === "distributor" && !["session", "changeOwnPassword"].includes(action)) {
+  if (caller.profile?.role === "distributor" && !["session", "changeOwnPassword",
+      "listTrainingMaterials", "getTrainingMaterialCovers", "getTrainingMaterialAccess"].includes(action)) {
     fail("经销商只能使用名下门店的只读查询", "FORBIDDEN");
   }
   if (["listDistributors", "listDistributorStoreCandidates", "getDistributorAccount", "createDistributorAccount", "saveDistributorProfile", "resetDistributorPassword", "setDistributorStatus", "saveDistributorStores", "recoverDistributorOperation"].includes(action)) {
@@ -5886,6 +5947,7 @@ async function main(event = {}, context = {}) {
   if (action === "listTrainingMaterials") {
     return { ok: true, ...(await listTrainingMaterials(caller, event)) };
   }
+  if (action === "updateTrainingSettings") return updateTrainingSettings(caller, event);
   if (action === "getTrainingMaterialCovers") {
     return { ok: true, covers: await getTrainingMaterialCovers(caller, event) };
   }

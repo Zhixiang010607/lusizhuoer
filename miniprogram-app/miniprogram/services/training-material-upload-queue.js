@@ -58,6 +58,7 @@ function normalizeTask(task = {}) {
   return {
     id: clean(task.id || task.clientRequestId), clientRequestId: clean(task.clientRequestId || task.id),
     ownerStaffId: clean(task.ownerStaffId),
+    ...(task.settings ? { settings: { ...task.settings } } : {}),
     title: clean(task.title), category: clean(task.category), originalName: clean(task.originalName),
     filePath: clean(task.filePath), bytes: Number(task.bytes || 0), reference: clean(task.reference),
     createdAt, updatedAt: Number(task.updatedAt || createdAt),
@@ -392,6 +393,7 @@ async function signedUploadWithRetry(upload, buffer, task) {
 function confirmPayload(task) {
   return {
     clientRequestId: task.clientRequestId, title: task.title, category: task.category,
+    ...(task.settings ? { settings: task.settings } : {}),
     originalName: task.originalName, bytes: task.bytes, mimeType: "application/pdf",
     reference: task.reference
   };

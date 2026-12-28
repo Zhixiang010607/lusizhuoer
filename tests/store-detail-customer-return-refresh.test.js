@@ -47,3 +47,8 @@ test('return refresh failure is shown and unloading rejects its late data',async
  const h=harness(),p=h.page;await p.load();open(p);h.respond(async()=>{throw Error('名单暂时读取失败')});await p.onShow();assert.equal(p.data.error,true);assert.match(p.data.message,/名单暂时读取失败/);
  let resolve;h.respond(()=>new Promise(r=>resolve=r));open(p);const reading=p.onShow();p.onUnload();resolve(h.result());await reading;assert.equal(p.data.store,null);
 });
+test('return from any store child refreshes without relying on a customer click, and only once',async()=>{
+ const h=harness(),p=h.page;await p.load();p.onHide();h.counts(18,2);
+ await p.onShow();await p.onShow();assert.equal(h.reads(),2);
+ assert.equal(p.data.archivedCustomers.total,2);assert.equal(p.data.activeCustomers.total,18);
+});

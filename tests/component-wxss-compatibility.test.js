@@ -41,12 +41,14 @@ test('every component stylesheet and recursive import uses component-compatible 
     }
   }
   for (const entry of fs.readdirSync(path.join(mini, 'components'))) inspect(path.join(mini, 'components', entry, 'index.wxss'));
+  inspect(path.join(mini, 'pages/teacher-detail/teacher-workspace.wxss'));
   assert.ok(seen.has(path.join(mini, 'pages/home/index.wxss')), 'imported page styles must also be checked');
 });
 
 test('presentation classes mirror the actual disabled and row-count bindings without replacing them', () => {
   const files = ['home', 'store-detail', 'teacher-detail', 'team-dashboard'].map(page => `pages/${page}/index.wxml`);
-  for (const component of ['camera-capture', 'profile-photo-picker', 'verification-camera-capture', 'customer-picker', 'hq-rail', 'project-summary', 'punch-tabs', 'store-search', 'query-customer-search', 'teacher-workspace']) files.push(`components/${component}/index.wxml`);
+  for (const component of ['camera-capture', 'profile-photo-picker', 'verification-camera-capture', 'customer-picker', 'hq-rail', 'project-summary', 'punch-tabs', 'store-search', 'query-customer-search']) files.push(`components/${component}/index.wxml`);
+  files.push('pages/teacher-detail/teacher-workspace.wxml');
   let disabled = 0, rowCounts = 0;
   for (const file of files) {
     const source = fs.readFileSync(path.join(mini, file), 'utf8');

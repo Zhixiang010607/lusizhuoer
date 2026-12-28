@@ -206,7 +206,7 @@ function recover(owner) {
   const name = `pg://training-videos/training-videos/${owner.staffId}/${input.clientRequestId}.${ext}`;
   if (receipt.reference !== name) return;
   const { title, bytes, mimeType, clientRequestId } = input;
-  const job = { owner: { ...owner }, key, input: { title, bytes, mimeType, clientRequestId },
+  const job = { owner: { ...owner }, key, input: { title, bytes, mimeType, clientRequestId, ...(input.settings ? { settings: input.settings } : {}) },
     reference: name, offset: bytes };
   jobs.set(key, job);
   return run(job);
@@ -317,11 +317,11 @@ async function run(job) {
     emit(job);
   }
 }
-function start(owner, file, title, clientRequestId) {
+function start(owner, file, title, clientRequestId, settings) {
   const key = ownerKey(owner);
   if (!current(owner) || jobs.has(key) || !file.path || !title.trim() || !Number.isSafeInteger(file.bytes)
       || file.bytes < 16 || file.bytes > MAX) throw issue("请先处理当前上传任务", "BUSY");
-  const job = { owner: { ...owner }, key, input: { title, clientRequestId, bytes: file.bytes, mimeType: file.mimeType },
+  const job = { owner: { ...owner }, key, input: { title, clientRequestId, bytes: file.bytes, mimeType: file.mimeType, ...(settings ? { settings: { ...settings } } : {}) },
     path: file.path, offset: 0,
     preview: videoPreview(file).catch(() => "") };
   jobs.set(key, job);

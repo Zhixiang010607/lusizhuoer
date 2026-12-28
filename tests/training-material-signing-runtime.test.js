@@ -33,6 +33,7 @@ function harness(response, status = "PUBLISHED") {
   };
   vm.createContext(sandbox);
   vm.runInContext([
+    extract("trainingVisibilitySql", "function trainingSettings("),
     extract("nestedString", "function signedStorageUrl("),
     extract("signedStorageUrl", "function safeResponseShape("),
     extract("validatedProductLogoSignedUrl", "async function signProductLogoUncached("),

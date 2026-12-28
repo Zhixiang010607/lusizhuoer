@@ -27,10 +27,10 @@ const webJs = read("training-materials.js");
 const authUi = read("auth-ui.js");
 const phoneAuth = read("cloudbase-phone-auth.js");
 
-test("staffAccount v125 and migration 086 define the private training library", () => {
-  assert.match(cloud, /const FUNCTION_VERSION = "v125"/);
-  assert.equal(cloudPackage.version, "125.0.0");
-  assert.match(cloudReadme, /当前版本：`v125`/);
+test("staffAccount v126 and migration 086 define the private training library", () => {
+  assert.match(cloud, /const FUNCTION_VERSION = "v126"/);
+  assert.equal(cloudPackage.version, "126.0.0");
+  assert.match(cloudReadme, /当前版本：`v126`/);
   assert.equal(consoleMigration, migration);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.training_materials/);
   assert.match(migration, /client_request_id VARCHAR\(64\) NOT NULL UNIQUE/);
@@ -43,8 +43,8 @@ test("staffAccount v125 and migration 086 define the private training library", 
   assert.equal((verify.match(/'READY'/g) || []).length, 5);
 });
 
-test("service keeps HQ management, active-teacher reading and store denial separate", () => {
-  assert.match(cloud, /if \(!\['hq', 'teacher'\]\.includes\(role\)\)/);
+test("service keeps HQ management, active-teacher reading and scoped partner reading separate", () => {
+  assert.match(cloud, /if \(!\["hq", "teacher", "store", "distributor"\]\.includes\(role\)/);
   assert.match(cloud, /async function getTrainingMaterialAccess\(caller, event\)[\s\S]*requireTrainingReader\(caller\)/);
   assert.match(cloud, /role === "teacher"[\s\S]*teacherStatus[\s\S]*!== "ACTIVE"/);
   for (const action of [
@@ -69,8 +69,8 @@ test("mini-program exposes a simple role-specific training interface", () => {
   assert.match(home, /learningMenuOpen[\s\S]*openTrainingMaterials">培训学习/);
   assert.match(home, /managementMenuOpen[\s\S]*openTrainingMaterials">培训学习/);
   assert.doesNotMatch(home, /overviewMenuOpen[\s\S]{0,260}openTrainingMaterials/);
-  assert.match(homeJs, /!\["hq", "teacher"\]\.includes/);
-  assert.match(page, /requireSession\(\["hq", "teacher"\]\)/);
+  assert.match(homeJs, /!\["hq", "teacher", "store", "distributor"\]\.includes/);
+  assert.match(page, /requireSession\(\["hq", "teacher", "store", "distributor"\]\)/);
   assert.match(pageMarkup, /placeholder="按标题搜索"/);
   assert.doesNotMatch(pageMarkup, /分类（可选）|reader-note|总部权限/);
   assert.match(pageMarkup, /bindtap="archiveMaterial"[^>]*>删除<\/button>/);

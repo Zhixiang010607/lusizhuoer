@@ -79,10 +79,11 @@ function products(items = []) {
     experience: count(item.experience), refund: count(item.refund)
   }));
 }
-function records(items = [], type = "VERIFICATION") {
+function records(items = [], type = "VERIFICATION", includeTeacher = false) {
   return (Array.isArray(items) ? items : []).map((item) => ({
     id: String(item.id || ""), type, category: type, recordCode: String(item.recordCode || "—"),
     storeName: String(item.storeName || "—"), storeCode: String(item.storeCode || ""),
+    ...(includeTeacher ? { teacherName: String(item.teacherName || item.teacher_name || "").trim() || "未指定" } : {}),
     customerName: String(item.customerName || "—"), customerCode: String(item.customerCode || ""),
     productName: String(item.productName || "—"), unitCount: count(item.unitCount),
     ...(type === "RECHARGE" || type === "REFUND" ? { rechargeLabel: rechargeLabel(item) } : {}),

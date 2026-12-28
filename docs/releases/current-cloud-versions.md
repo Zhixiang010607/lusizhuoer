@@ -2,6 +2,8 @@
 
 本文件与current-cloud-versions.json是当前跨函数部署基线；各旧ZIP内README的日期矩阵是该包发布时的历史快照，不为更新矩阵而重新上传未变更函数。
 
+本次先按 [SQL 126](../../database/cloudbase-console/126-README.md) 预检、完整备份、迁移、核验，再部署 staffAccount v126，核对运行配置、版本、下载内容后上传小程序 0.3.122。其他函数保持原版本。
+
 2026-12-25 已完成 [SQL 125](../../database/cloudbase-console/125-README.md) 预检、备份和独立验收。按 staffAccount v125、distributorPortal v8、faceRecognition v168 的顺序部署，运行版本、配置、定时器和下载文件均已核对。无需重复执行。多项目退费使用同一张工单，逐项冻结、整单审核。小程序审核、查询、客户历史和导出逐项显示次数。原核销逻辑、静态网页和正式小程序保持不变。
 
 微信开发版 0.3.121 已上传，已确认覆盖体验版。开发者工具窗口超时后，同次上传的后台返回成功。开发者工具显示上次提交已选为体验版。未在公众平台独立核对体验版号，未提审。模拟器及隔离数据库已验证，留待真机测试。[验收记录](2026-12-25-multi-refund-121.json)
@@ -16,7 +18,7 @@
 
 2026-12-20 已完成 SQL 124 备份、执行与独立验收。staffAccount v124 已部署，运行版本、配置和 9,558 个回下载文件一致。小程序 0.3.117 已上传开发版，未提审。无需重复执行迁移。[验收记录](2026-12-20-teacher-self-117.json)
 
-交付目标为 staffAccount v125、distributorPortal v8、faceRecognition v168、verificationPhoto v15（共享实现 v14）、customerRating v11、teacherCreate v11。
+交付目标为 staffAccount v126、distributorPortal v8、faceRecognition v168、verificationPhoto v15（共享实现 v14）、customerRating v11、teacherCreate v11。
 
 客户查询新增建档老师筛选。已核对备份并依次部署 distributorPortal v7 和 faceRecognition v167。运行版本、配置、定时器及回下载的 22,662 个文件核对通过，旧版业务阶段协议和原有数据权限保留。未执行 SQL。小程序 0.3.115 已上传开发版，未提审。总部和老师组长的打卡、日报追踪按状态切换，每页最多 20 人，名单不显示电话。总部可点老师姓名查看老师主页。课件改为小程序内阅读，视频和课件的本地水印每分钟刷新。[部署记录](2026-12-20-training-creator-115.json)
 

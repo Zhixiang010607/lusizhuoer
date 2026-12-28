@@ -6,7 +6,7 @@ const files=["app.wxss","pages/home/index.wxss",...["js","wxml","wxss","json"].m
   ...["teacher-workspace","project-summary"].flatMap(name=>["js","wxml","wxss","json"].map(ext=>`components/${name}/index.${ext}`)),
   ...["home-dashboard","query-tools","customer-age","teacher-experience-recharge","attendance-map"].map(name=>`services/${name}.js`)];
 function write(file,value){fs.mkdirSync(path.dirname(path.join(target,file)),{recursive:true});fs.writeFileSync(path.join(target,file),value);}
-const manifest=files.map(file=>{const data=fs.readFileSync(path.join(source,file));write(file,data);return{file,sha256:crypto.createHash("sha256").update(data).digest("hex")};});
+const manifest=files.map(file=>{file=file.replace("components/teacher-workspace/index.","pages/teacher-detail/teacher-workspace.");const data=fs.readFileSync(path.join(source,file));write(file,data);return{file,sha256:crypto.createHash("sha256").update(data).digest("hex")};});
 write("project.config.json",JSON.stringify({appid:"wxb053c1bd6c684d8b",projectname:"Lusizhuoer HQ teacher home QA",compileType:"miniprogram",libVersion:"3.17.1",setting:{es6:true,enhance:true}}));
 write("app.js","App({});");
 write("app.json",JSON.stringify({pages:["pages/launcher/index","pages/teacher-detail/index"],window:{navigationBarTitleText:"总部老师主页离线验收",navigationBarBackgroundColor:"#302a22",navigationBarTextStyle:"white"},style:"v2"}));

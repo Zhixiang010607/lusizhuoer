@@ -25,7 +25,7 @@ function summaryPayload(scope) {
 }
 
 Component({
-  properties: { distributorId: { type: String, value: "", observer() { if (this._attached) this.refresh(); } } },
+  properties: { distributorId: { type: String, value: "", observer() { if (this._attached) { this._refreshPromise = null; this.refresh(); } } } },
   data: {
     rangePreset: "TODAY", rangeOptions: rangeOptions("TODAY"),
     rangeMoreOptions: dashboard.RANGE_OPTIONS.slice(3), rangeMoreIndex: 0, rangeMoreLabel: "更多",
@@ -45,6 +45,16 @@ Component({
       this._attached = false;
       this._summaryEpoch = (this._summaryEpoch || 0) + 1;
       this._recordsEpoch = (this._recordsEpoch || 0) + 1;
+    }
+  },
+  pageLifetimes: {
+    hide() {
+      this._refreshPromise = null;
+      this._scope = null;
+      this._summaryEpoch = (this._summaryEpoch || 0) + 1;
+      this._recordsEpoch = (this._recordsEpoch || 0) + 1;
+      this.setData({ summaryRows: [], summaryLoading: true, totalsReady: false,
+        businessTabs: dashboard.tabs({}, this.data.businessType), ...recordView([], this.data.businessType), businessLoading: true });
     }
   },
   methods: {

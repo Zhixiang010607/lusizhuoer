@@ -60,7 +60,7 @@ test("existing teacher route ignores spoofed target identity and preserves its o
 });
 function component(api) {
   let definition; const links=[];
-  vm.runInNewContext(read("miniprogram-app/miniprogram/components/teacher-workspace/index.js"),{
+  vm.runInNewContext(read("miniprogram-app/miniprogram/pages/teacher-detail/teacher-workspace.js"),{
     Component(value){definition=value;},wx:{navigateTo:x=>links.push(x.url)},require(id){if(id.endsWith("/api"))return{callFace:api};if(id.endsWith("/home-dashboard"))return dashboard;throw Error(id);}
   });
   const c={...definition.methods,data:{...structuredClone(definition.data),teacherId:"91"},_ready:true};
@@ -93,8 +93,17 @@ test("teacher home is a real fourth bounded tab, uses only HQ reads, sequence an
   assert.match(page,/activeSection: "home"/);assert.match(page,/\["home", "basic", "configuration", "work"\]/);
   assert.ok(view.indexOf('data-section="home"')<view.indexOf('data-section="basic"'));
   assert.match(style,/grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);assert.match(style,/white-space: nowrap/);
-  const componentView=read("miniprogram-app/miniprogram/components/teacher-workspace/index.wxml");
+  const componentView=read("miniprogram-app/miniprogram/pages/teacher-detail/teacher-workspace.wxml");
   assert.match(componentView,/index \+ 1/);assert.match(componentView,/customer-page-controls/);assert.match(componentView,/bindconfirm="jumpPage"/);
   assert.match(componentView,/tableHeight \? tableHeight \+ 'px'/,"native measured height must prevent tablet row clipping or excess space");
-  assert.match(read("miniprogram-app/miniprogram/components/teacher-workspace/index.wxss"),/@import "\.\.\/\.\.\/pages\/home\/index.wxss"/);
+  assert.match(read("miniprogram-app/miniprogram/pages/teacher-detail/teacher-workspace.wxss"),/@import "\.\.\/\.\.\/pages\/home\/index.wxss"/);
+});
+test("teacher workspace return restarts an interrupted first read and drops its late result", async()=>{
+  let reply;
+  const {c,definition}=component((action,payload)=>reply?response(payload):new Promise(r=>{reply=r;}));
+  const pending=c.load(1);
+  definition.pageLifetimes.hide.call(c);
+  await definition.pageLifetimes.show.call(c);
+  reply(response({teacherId:"91",page:2}));await pending;
+  assert.equal(c.data.page.page,1);assert.equal(c.data.loading,false);
 });

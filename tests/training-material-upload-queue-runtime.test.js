@@ -854,3 +854,13 @@ test("chat PDF starts one cover job after publication, even without the learning
   complete({jpeg:"/9j/fixture"});assert.equal(await pending,"");
   assert(!JSON.stringify([...h.storage]).includes("/9j/"));
 });
+
+test("queued PDFs snapshot independent per-file settings before transferring",async()=>{
+  const h=harness(),seen=[],settings={teacherVisible:true,partnerVisible:false,watermarkEnabled:false};
+  h.faults.confirm=data=>seen.push(JSON.parse(JSON.stringify(data.settings)));
+  h.queue.enqueue({...h.input("alpha"),settings});
+  settings.partnerVisible=true;
+  h.queue.enqueue({...h.input("beta"),settings});
+  await h.flush();
+  assert.deepEqual(seen,[{...settings,partnerVisible:false},settings]);
+});

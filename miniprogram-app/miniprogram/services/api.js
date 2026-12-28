@@ -73,6 +73,7 @@ function callPhoto(action, data = {}) {
 }
 
 const brandStaffActions = new Set([
+  "listTrainingMaterials", "getTrainingMaterialCovers", "getTrainingMaterialAccess",
   "session", "changeOwnPassword", "getStoreSubaccountAccess", "listStoreSubaccounts",
   "createStoreSubaccount", "setStoreSubaccountStatus", "recoverStoreSubaccountOperation",
   "getStoreSubaccountEditableProfile", "saveStoreSubaccountProfile",

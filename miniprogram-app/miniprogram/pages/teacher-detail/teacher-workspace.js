@@ -24,11 +24,18 @@ Component({
     attached() { this._ready = true; this.resetTeacher(); },
     detached() { this._ready = false; this._epoch = (this._epoch || 0) + 1; }
   },
-  pageLifetimes: { show() { if (this._ready && this._loadedOnce && !this.data.loading) this.load(this.data.page.page); }, resize() { this.measureTable(); } },
+  pageLifetimes: {
+    hide() { this._returning = true; this._epoch = (this._epoch || 0) + 1; },
+    show() {
+      if (!this._ready || !this._returning) return;
+      this._returning = false;
+      return this.load(this.data.page.page);
+    },
+    resize() { this.measureTable(); }
+  },
   methods: {
     resetTeacher() {
       this._epoch = (this._epoch || 0) + 1;
-      this._loadedOnce = false;
       this.setData({ ...emptyResults(), assignedLeaderName: "", rangePreset: "TODAY", businessType: "VERIFICATION", businessTabs: dashboard.tabs({}, "VERIFICATION"), customVisible: false, moreIndex: 0, moreLabel: "更多", error: "" });
       if (this.data.teacherId) return this.load(1);
     },
@@ -40,19 +47,19 @@ Component({
       }
       const epoch = this._epoch = (this._epoch || 0) + 1;
       const request = Object.freeze({ teacherId: this.data.teacherId, recordType: this.data.businessType, page, pageSize: PAGE_SIZE, includeOverview: true, ...dashboard.payload(range.startDate, range.endDate) });
-      this.setData({ loading: true, error: "", assignedLeaderName: "", startDate: range.startDate, endDate: range.endDate });
+      this.setData({ ...emptyResults(), page: this.data.page, pageInput: this.data.pageInput, businessTabs: dashboard.tabs({}, request.recordType), loading: true, error: "", assignedLeaderName: "", startDate: range.startDate, endDate: range.endDate });
       try {
         const result = await callFace(this.data.viewerMode === "TEAM" ? "getTeamTeacherWorkspace" : "getHqTeacherWorkspace", request);
         if (!this._ready || epoch !== this._epoch) return;
         if (String(result.profile?.teacherId || "") !== request.teacherId) throw new Error("老师资料不一致，请返回列表重试");
-        const rows = dashboard.records(result.page?.records, request.recordType);
+        const rows = dashboard.records(result.page?.records, request.recordType, true);
         const totals = dashboard.totals(result.summary?.totals);
         const currentPage = pageView(result.page);
         this.setData({ assignedLeaderName: String(result.profile?.assignedLeaderName || ""), rows, totals, summaryRows: dashboard.products(result.summary?.products), page: currentPage, pageInput: String(currentPage.page), visibleRows: rows.length, viewportHeight: 64 + rows.length * 72, tableHeight: 0, businessTabs: dashboard.tabs(totals, request.recordType), rangeLabel: dashboard.periodLabel(this.data.rangePreset, range.startDate, range.endDate) }, () => this.measureTable());
       } catch (error) {
         if (!this._ready || epoch !== this._epoch) return;
         this.setData({ ...emptyResults(), assignedLeaderName: "", businessTabs: dashboard.tabs({}, this.data.businessType), error: "老师业务读取失败，请重试" });
-      } finally { if (this._ready && epoch === this._epoch) { this._loadedOnce = true; this.setData({ loading: false }); } }
+      } finally { if (this._ready && epoch === this._epoch) { this.setData({ loading: false }); } }
     },
     measureTable() {
       if (!this._ready || !this.data.rows.length || typeof wx.nextTick !== "function") return;

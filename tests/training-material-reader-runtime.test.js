@@ -111,7 +111,7 @@ test("downlisted or forbidden PDF cannot be opened from teacher cache", async ()
   for (const denied of ["NOT_FOUND", "FORBIDDEN"]) {
     const h = harness({ cached: "/private/cached.pdf", denied });
     await h.page.openMaterial(tap);
-    assert.deepEqual(h.calls, ["getTrainingMaterialAccess", "cache"]);
+    assert.deepEqual(h.calls, ["getTrainingMaterialAccess", "cache", "listTrainingMaterials"]);
     assert.equal(h.opened.length, 0);
     assert.deepEqual(h.invalidated, ["pdf"]);
     assert.equal(h.page.data.error, true);
@@ -245,4 +245,16 @@ test("a hidden reader cannot reopen from late access even after immediate return
   assert.equal(h.opened.length,0);
   assert.equal(h.page.data.openingId,"");
   assert.equal(h.page.data.mark,null);
+});
+
+test("cached PDF honors a fresh watermark disable, and capture protection still applies",async()=>{
+  const effects=[];
+  const h=harness({cached:"/private/cached.pdf",role:"distributor",
+    capture:o=>{effects.push(o.visualEffect);o.success?.();},
+    access:async()=>({access:{cacheAuthorized:true,material:{id:"pdf",kind:"PDF",bytes:280*1024,status:"PUBLISHED",watermarkEnabled:false}}})});
+  await h.page.openMaterial(tap);
+  assert.equal(h.opened.length,1);
+  assert.equal(h.page.data.mark,null);
+  assert.deepEqual(effects,["hidden"]);
+  h.page.onHide();assert.deepEqual(effects,["hidden","none"]);
 });

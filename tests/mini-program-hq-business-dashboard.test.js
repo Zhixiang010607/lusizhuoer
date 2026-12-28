@@ -248,8 +248,8 @@ test("100 projects remain one order, with the last line visible to all dashboard
   const names=Array.from({length:100},(_,i)=>`项目${i+1}`);
   const [row]=dashboard.records([{productName:names.map(n=>n+" × 999次").join("、"),unitCount:99900}],"RECHARGE");
   assert.deepEqual(row.rechargeLabel.split("\n"),names.map(n=>n+" × 999 次"));
-  for (const dir of ["pages/home","pages/store-detail","components/teacher-workspace","components/hq-business-dashboard"]) {
-    const wxml=fs.readFileSync(path.join(mini,dir,"index.wxml"),"utf8");
+  for (const dir of ["pages/home","pages/store-detail","pages/teacher-detail","components/hq-business-dashboard"]) {
+    const wxml=fs.readFileSync(path.join(mini,dir,dir==="pages/teacher-detail"?"teacher-workspace.wxml":"index.wxml"),"utf8");
     assert.match(wxml,/businessType === 'RECHARGE' \|\| businessType === 'REFUND'\) \? 'recharge-panel'/);
     assert.match(wxml,/businessType === 'RECHARGE'[^>]+>项目及次数<\/view><block wx:else>/);
     assert.match(wxml,/class="recharge-lines ui-text">\{\{item.rechargeLabel\}\}<\/text><\/view><block wx:else>/);
@@ -257,4 +257,16 @@ test("100 projects remain one order, with the last line visible to all dashboard
   const styles=fs.readFileSync(path.join(mini,"styles/recharge-lines.wxss"),"utf8");
   assert.match(styles,/\.recharge-panel \.table-scroll\.record-scroll\s*\{[^}]*height: auto !important/);
   assert.match(styles,/\.recharge-lines\s*\{[^}]*text-align: center;[^}]*white-space: pre;/);
+});
+
+for (const role of ["hq","distributor"]) test(role+" return drops pending refresh and old rows even if the old response arrives last",async()=>{
+  const old=deferred();let first=true;
+  const r=fixture({session:{role},face:async()=>first?old.promise:pageData([record("latest")])});
+  const initial=r.component.refresh();
+  r.definition.pageLifetimes.hide.call(r.component);
+  first=false;await r.component.refresh();
+  assert.equal(r.component.data.businessRecords[0].id,"latest");
+  old.resolve(pageData([record("old")]));await initial;
+  assert.equal(r.component.data.businessRecords[0].id,"latest");
+  assert.equal(r.component.data.summaryRows.length,18);
 });

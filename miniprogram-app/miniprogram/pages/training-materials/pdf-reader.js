@@ -73,11 +73,11 @@ async function open(page, filePath, material, check) {
       for (let i = 0; i < slots.length; i++) {
         check();
         const {index} = slots[i];
-        const key = [sheetWidth(), mark.time].join("/");
+        const key = [sheetWidth(), mark?.time].join("/");
         const previous = painted.get(index);
         if (previous?.key === key) continue;
         doc.paint(index, canvas, sheetWidth(), density);
-        paintMark(canvas, sheets[index], sheetWidth(), width, mark);
+        if (mark) paintMark(canvas, sheets[index], sheetWidth(), width, mark);
         const {width: w, height: h} = canvas;
         const result = await new Promise((success, fail) => wx.canvasToTempFilePath({
           canvas, x: 0, y: 0, width: w, height: h, destWidth: w, destHeight: h,
@@ -85,7 +85,7 @@ async function open(page, filePath, material, check) {
         }));
         const src = result.tempFilePath;
         if (!src) throw new Error("CANVAS_UNAVAILABLE");
-        if (!current() || token !== version || mark.time !== page.data.mark?.time) { discard(src); return; }
+        if (!current() || token !== version || mark?.time !== page.data.mark?.time) { discard(src); return; }
         try { check(); } catch (err) { discard(src); throw err; }
         painted.set(index, {key, src});
         page.setData({ ["reader.slots[" + i + "].src"]: src }, () => discard(previous?.src));

@@ -50,7 +50,7 @@ function fixture() {
         if (opts.previewFailure) throw new Error("unavailable");
         return [{ id: 7 }];
       }
-      if (sql.includes("information_schema.columns")) return [{ column_count: 12 }];
+      if (sql.includes("information_schema.columns")) return [{ column_count: 16 }];
       if (sql.includes("to_regprocedure")) return [{ ready: true }];
       if (sql.includes("finalize_training_material_deletion")) { row = null; opts.tombstone = true; return []; }
       if (sql.includes("training_material_deleted_requests")) return opts.tombstone ? [{ client_request_id: id }] : [];
@@ -88,7 +88,7 @@ test("migration 122 is standalone, private, and raises the limit only for video 
   assert.match(sql, /CASE WHEN file_reference LIKE 'pg:\/\/training-videos\/%'[\s\S]*524288000[\s\S]*ELSE file_bytes BETWEEN 8 AND 104857600/);
   assert.doesNotMatch(sql, /ALTER TABLE (?!public\.training_materials)|GRANT /);
 });
-test("store, subaccount, brand and archived teacher cannot list, access or publish training materials", async () => {
+test("unbound store, inactive partner and archived teacher cannot list, access or publish training materials", async () => {
   const h = fixture();
   for (const actor of blocked) {
     for (const action of ["listTrainingMaterials","getTrainingMaterialAccess","getTrainingMaterialCovers"]) {
@@ -107,7 +107,7 @@ test("legacy lists exclude video before LIMIT and only headquarters sees pending
   await h.call(hq, "listTrainingMaterials", {});
   assert.match(h.logs.at(-1), /ARCHIVED[\s\S]+NOT LIKE 'pg:\/\/training-videos\/%'[\s\S]+LIMIT 200/);
   await h.call(teacher, "listTrainingMaterials", { kind: "VIDEO", keyword: "培训" });
-  assert.match(h.logs.at(-1), /material_status = 'PUBLISHED' AND material.file_reference LIKE 'pg:\/\/training-videos\/%' AND material.title ILIKE/);
+  assert.match(h.logs.at(-1), /material_status = 'PUBLISHED' AND material.teacher_visible IS TRUE AND material.file_reference LIKE 'pg:\/\/training-videos\/%' AND material.title ILIKE/);
 });
 test("500 MiB video: exact owner/request, empty RETURNING recovery, replay, signing and deletion", async () => {
   const { call, logs, opts } = fixture();
@@ -179,7 +179,7 @@ test("cover batch accepts only bounded numeric ids, only published rows and no p
     {id:8,jpeg:null,can_prepare:true,file_reference:"private"}];
   for (const role of [hq,teacher]) {
     const {covers}=await h.call(role,"getTrainingMaterialCovers",{materialIds:["7",7,8]});
-    assert.match(h.logs.at(-1),/WHERE material_status = 'PUBLISHED' AND id IN \(7,8\)/);
+    assert.match(h.logs.at(-1), role === hq ? /WHERE material_status = 'PUBLISHED' AND TRUE AND id IN \(7,8\)/ : /WHERE material_status = 'PUBLISHED' AND teacher_visible IS TRUE AND id IN \(7,8\)/);
     assert.equal(covers[0].jpeg,"/9j/x");
     assert.equal(covers[1].canPrepare,role===hq);
     assert.doesNotMatch(JSON.stringify(covers),/private|file_reference|https:|token/);

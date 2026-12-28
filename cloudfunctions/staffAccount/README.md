@@ -1,3 +1,14 @@
+# staffAccount v126 培训资料逐份设置
+
+当前版本：`v126`，交付包 `staffAccount-v126.zip`。health 示例 `{"version": "v126"}`。
+
+先按 [SQL 126](../../database/cloudbase-console/126-README.md) 预检、备份、迁移及验收。部署本函数并核对运行版本及下载文件，其他函数保持原版本。使用包内 Linux 依赖，关闭在线安装。不得回退到不校验资料可见范围的旧版。
+
+新小程序总部发布 PDF 和视频时随确认请求传 settings，三个布尔字段 teacherVisible、partnerVisible、watermarkEnabled 默认全开。旧任务未传设置时沿用原权限。仅总部可用 updateTrainingSettings 携带 materialId、settingsVersion 和 settings 修改已发布资料。重放原上传确认不会覆盖后续设置。
+在职老师、活跃门店主账号及子账号、品牌商由服务端按身份过滤已发布资料。列表、封面、缓存授权及签名执行相同过滤。按次打开获取水印开关，已签发的临时地址按原时限失效。
+
+## 以前版本的说明（权限以 v126 为准）
+
 # staffAccount v125 多项目退费
 
 当前版本：`v125`，交付包 `staffAccount-v125.zip`。health 示例 `{"version": "v125"}`。

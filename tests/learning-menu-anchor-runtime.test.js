@@ -5,6 +5,7 @@ const vm = require("node:vm");
 const source = fs.readFileSync(`${__dirname}/../miniprogram-app/miniprogram/pages/home/index.js`, "utf8");
 function harness(role = "teacher") {
   const page = vm.runInNewContext(`({${source.slice(source.indexOf("  closeMenus(changes"), source.indexOf("  selectStoreSection(event"))}})`);
+  Object.assign(page, vm.runInNewContext(`({${source.slice(source.indexOf("  invalidateHomeReads() {"), source.indexOf("  async loadTeamAccess("))}})`));
   let callback;
   const selectors = [];
   const query = {

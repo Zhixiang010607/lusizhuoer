@@ -7,7 +7,7 @@ function write(file,value){fs.mkdirSync(path.dirname(path.join(target,file)),{re
 const pages=['home','teacher-detail','team-operations','team-dashboard','attendance-tracking','daily-report-tracking','inactive-customers','low-balance-customers','rating-analysis'];
 const components=['teacher-workspace','teacher-team-manager','project-summary','month-selector','date-selector','punch-tabs','attendance-photo'];
 const files=['app.wxss','styles/query-refinements.wxss',...pages.flatMap(p=>['js','wxml','wxss','json'].map(e=>`pages/${p}/index.${e}`)),...components.flatMap(p=>['js','wxml','wxss','json'].map(e=>`components/${p}/index.${e}`)),...fs.readdirSync(path.join(source,'services')).filter(f=>f.endsWith('.js')&&!['api.js','session.js','cloudbase.js'].includes(f)).map(f=>'services/'+f)];
-const manifest=files.map(file=>{const bytes=fs.readFileSync(path.join(source,file));write(file,bytes);return{file,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};});
+const manifest=files.map(file=>{file=file.replace("components/teacher-workspace/index.","pages/teacher-detail/teacher-workspace.");const bytes=fs.readFileSync(path.join(source,file));write(file,bytes);return{file,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};});
 write('images/fixture.jpg',fs.readFileSync(path.join(source,'images/login/lusizhuoer-login-bg-v4.jpg')));
 write('app.js','App({globalData:{session:{profile:{staffId:"qa-only"}}}});');
 write('app.json',JSON.stringify({pages:['pages/launcher/index',...pages.filter(p=>p!=='home').map(p=>`pages/${p}/index`)],window:{navigationBarTitleText:'露思卓儿 · 隔离验收',navigationBarBackgroundColor:'#302a22',navigationBarTextStyle:'white'},style:'v2'}));

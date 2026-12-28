@@ -1,4 +1,19 @@
-<page-meta page-style="{{reader || expanded ? 'overflow:hidden' : ''}}" />
+<page-meta page-style="{{reader || expanded || settingsSheet || markPreview ? 'overflow:hidden' : ''}}" />
+<template name="trainingSettings">
+  <view class="material-settings">
+    <view class="settings-heading"><text>可见范围</text><text>{{prefs.teacherVisible || prefs.partnerVisible ? '门店含主账号和子账号' : '仅总部可见'}}</text></view>
+    <view class="audience-options">
+      <button class="scope-choice {{prefs.teacherVisible ? 'checked' : ''}}" data-key="teacherVisible" bindtap="changeSetting" disabled="{{busy}}" role="checkbox" aria-checked="{{prefs.teacherVisible}}"><text>{{prefs.teacherVisible ? '✓' : ''}}</text>老师可见</button>
+      <button class="scope-choice {{prefs.partnerVisible ? 'checked' : ''}}" data-key="partnerVisible" bindtap="changeSetting" disabled="{{busy}}" role="checkbox" aria-checked="{{prefs.partnerVisible}}"><text>{{prefs.partnerVisible ? '✓' : ''}}</text>门店及品牌商可见</button>
+    </view>
+    <view class="mark-choice">
+      <text>动态水印</text>
+      <button class="mark-preview-link" bindtap="previewMark" disabled="{{busy}}">预览效果</button>
+      <text class="mark-state">{{prefs.watermarkEnabled ? '已开启' : '已关闭'}}</text>
+      <switch color="#79592c" checked="{{prefs.watermarkEnabled}}" aria-label="动态水印" data-key="watermarkEnabled" bindchange="changeSetting" disabled="{{busy}}" />
+    </view>
+  </view>
+</template>
 <view wx:if="{{reader}}" class="pdf-reader">
   <view class="reader-toolbar">
     <text class="reader-pages">{{reader.number}} / {{reader.count}}</text>
@@ -20,11 +35,12 @@
 </view>
 <view wx:else class="training-page">
   <view class="page-heading">
-    <view><text class="title">培训学习</text></view>
-    <button class="back" bindtap="back">返回工作台</button>
+    <view><text class="title">{{uploadMode ? (kind === 'VIDEO' ? '上传视频' : '上传文件') : '培训学习'}}</text></view>
+    <button wx:if="{{isHq && !uploadMode}}" class="back upload-entry" bindtap="openUpload" disabled="{{busy || openingId || localRetry || (kind === 'VIDEO' && videoTask)}}">{{kind === 'VIDEO' ? (videoTask ? '上传任务中' : '上传视频') : '上传文件'}}</button>
+    <button wx:else class="back" bindtap="back">{{uploadMode ? '返回列表' : '返回工作台'}}</button>
   </view>
 
-  <view class="segmented learning-tabs">
+  <view wx:if="{{!uploadMode}}" class="segmented learning-tabs">
     <button class="{{kind === 'PDF' ? 'active' : ''}}" data-kind="PDF" bindtap="switchLearning">文件学习</button>
     <button class="{{kind === 'VIDEO' ? 'active' : ''}}" data-kind="VIDEO" bindtap="switchLearning">视频学习</button>
   </view>
@@ -62,25 +78,33 @@
     </view>
   </block>
 
-  <view wx:if="{{isHq && !(kind === 'VIDEO' && videoTask)}}" class="card upload-card">
+  <view wx:if="{{isHq && uploadMode && !(kind === 'VIDEO' && videoTask)}}" class="card upload-card">
     <view class="card-title"><text>{{kind === 'VIDEO' ? '发布视频' : '发布资料'}}</text><text class="badge">{{kind === 'VIDEO' ? 'MP4 / MOV · 最大 500 MB' : 'PDF · 最大 100 MB'}}</text></view>
     <view class="upload-grid">
       <label class="field title-field"><text class="field-label">标题</text><input class="input" disabled="{{busy}}" maxlength="160" value="{{title}}" bindinput="inputTitle" placeholder="输入资料标题" /></label>
       <view wx:if="{{kind === 'VIDEO'}}" class="field file-field"><text class="field-label">培训视频</text><button class="ghost choose-button" bindtap="chooseVideo" disabled="{{busy}}">{{selectedFile ? '重新选择视频' : '从相册选择视频'}}</button></view>
-      <view wx:else class="field file-field"><text class="field-label">PDF 文件</text><button class="ghost choose-button" bindtap="selectPdfSource" disabled="{{busy}}">{{selectedFile ? '重新选择 PDF' : '选择 PDF'}}</button></view>
+      <view wx:else class="field file-field pdf-field">
+        <text class="field-label">PDF 文件</text>
+        <view class="pdf-sources">
+          <button class="ghost choose-button from-folder" bindtap="selectLocalPdf" disabled="{{busy || localRetry}}">从本地文件夹选择</button>
+          <button class="ghost choose-button from-chat" bindtap="choosePdf" disabled="{{busy || localRetry}}">从微信聊天选择</button>
+        </view>
+      </view>
+      <view wx:if="{{selectedFile}}" class="selected-file"><text class="selected-file-name">{{selectedFile.name}}</text><text class="selected-file-size">{{selectedFile.sizeLabel}}</text></view>
+      <template is="trainingSettings" data="{{prefs: publishSettings, busy: busy}}" />
       <view class="field action-field"><text class="field-label">操作</text><button class="primary publish-button {{busy || !selectedFile || !title ? 'is-disabled' : ''}}" bindtap="uploadPdf" disabled="{{busy || !selectedFile || !title}}">{{busy ? '正在处理…' : '上传并发布'}}</button></view>
     </view>
-    <view wx:if="{{selectedFile}}" class="selected-file"><text class="selected-file-name">{{selectedFile.name}}</text><text class="selected-file-size">{{selectedFile.sizeLabel}}</text></view>
+
   </view>
 
   <view wx:if="{{message}}" class="message {{error ? 'error' : 'success'}}">{{message}}</view>
 
   <button wx:if="{{isHq && localRetry && kind === 'PDF'}}" class="secondary local-retry" bindtap="finishLocalUpload">重试发布</button>
-  <view class="card search-card">
+  <view wx:if="{{!uploadMode}}" class="card search-card">
     <view class="search-row"><input class="input" maxlength="80" value="{{keyword}}" bindinput="inputKeyword" bindconfirm="searchByTitle" confirm-type="search" placeholder="按标题搜索" /><button class="primary" bindtap="searchByTitle" disabled="{{loading}}">搜索</button></view>
   </view>
 
-  <view class="card library-card">
+  <view wx:if="{{!uploadMode}}" class="card library-card">
     <view class="card-title"><text>{{kind === 'VIDEO' ? '培训视频' : '学习资料'}}</text><text class="badge">{{materials.length}} {{kind === 'VIDEO' ? '个' : '份'}}</text></view>
     <view wx:if="{{loading}}" class="empty">正在读取培训资料…</view>
     <view wx:elif="{{materials.length}}" class="material-list">
@@ -100,6 +124,10 @@
           <button wx:if="{{isHq}}" class="status-button" data-id="{{item.id}}" bindtap="archiveMaterial" disabled="{{busy}}">删除</button>
         </view>
       </view>
+      <view wx:if="{{isHq && item.status === 'PUBLISHED' && item.settings}}" class="material-control">
+        <text>{{item.audienceLabel}} · {{item.watermarkEnabled ? '有水印' : '无水印'}}</text>
+        <button class="edit-settings" data-id="{{item.id}}" bindtap="editSettings" disabled="{{busy || openingId}}">修改设置</button>
+      </view>
       <view wx:if="{{player && player.id === item.id}}" class="video-box {{expanded ? 'video-expanded' : ''}}">
         <view class="video-tools">
           <button class="video-expand" bindtap="expandVideo">{{expanded ? '退出全屏' : '全屏'}}</button>
@@ -107,7 +135,7 @@
         </view>
         <view class="video-frame">
           <video data-id="{{item.id}}" class="training-video" src="{{player.url}}" controls autoplay object-fit="contain" show-fullscreen-btn="{{false}}" show-casting-button="{{false}}" show-background-playback-button="{{false}}" binderror="videoError">
-            <cover-view class="viewer-mark video-mark mark-{{mark.position}}">
+            <cover-view wx:if="{{mark}}" class="viewer-mark video-mark mark-{{mark.position}}">
               <cover-view>{{mark.name}} · {{mark.code}}</cover-view><cover-view>{{mark.time}}</cover-view>
             </cover-view>
           </video>
@@ -115,7 +143,29 @@
       </view>
       </block>
     </view>
-    <view wx:elif="{{kind === 'VIDEO'}}" class="empty">暂无符合条件的视频</view>
+    <view wx:else class="empty">{{kind === 'VIDEO' ? '暂无符合条件的视频' : '暂无符合条件的文件'}}</view>
   </view>
   <view class="safe-bottom"></view>
+  <view wx:if="{{isHq && settingsSheet}}" class="settings-backdrop">
+    <view class="settings-dialog">
+      <view class="card-title"><text>{{settingsSheet.local ? '确认发布设置' : '修改设置'}}</text></view>
+      <view class="settings-target">{{settingsSheet.title}}</view>
+      <template is="trainingSettings" data="{{prefs: settingsSheet.settings, busy: busy}}" />
+      <view wx:if="{{settingsSheet.local}}" class="folder-note">选好本地文件后，将按以上设置自动发布。</view>
+      <view class="settings-actions">
+        <button disabled="{{busy}}" bindtap="closeSettings">取消</button>
+        <button disabled="{{busy}}" bindtap="saveSettings">{{busy ? '保存中…' : settingsSheet.local ? '继续选文件' : '保存修改'}}</button>
+      </view>
+    </view>
+  </view>
+  <view wx:if="{{isHq && markPreview}}" class="settings-backdrop mark-backdrop">
+    <view class="settings-dialog">
+      <view class="card-title"><text>水印预览</text><text class="badge">{{markPreview.enabled ? '已开启' : '已关闭'}}</text></view>
+      <view class="mark-sample {{kind === 'VIDEO' ? 'sample-video' : ''}}">
+        <text>{{kind === 'VIDEO' ? '视频示例' : '课件示例'}}</text>
+        <view wx:if="{{markPreview.enabled}}">{{markPreview.name}} · {{markPreview.code}}<view>{{markPreview.time}}</view></view>
+      </view>
+      <button class="publish-button" bindtap="closeMarkPreview">返回设置</button>
+    </view>
+  </view>
 </view>

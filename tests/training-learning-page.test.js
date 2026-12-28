@@ -12,18 +12,22 @@ const tick = () => new Promise(setImmediate);
 const tap = kind => ({ currentTarget: { dataset: { kind } } });
 const fixture = (opts = {}) => {
   const globalData = { startupReady: true, session: { uid: "qa", staffId: "9", role: opts.role || "hq", loginAt: "a" } };
-  const calls = [], saved = new Map();
+  const inputs = [], calls = [], saved = new Map();
   const queue = { pdfCover: opts.pdfCover || (() => {}), allTasks: () => [], resume: async () => {}, subscribe: () => () => {} };
   const wx = {
     setVisualEffectOnCapture: opts.capture,
-    showActionSheet: options => options.success({ tapIndex: 1 }),
+    showToast: () => {}, stopPullDownRefresh: () => calls.push("stopped"),
+    navigateBack: () => calls.push("back"), redirectTo: o => calls.push(o.url),
     getStorageSync: key => saved.get(key), setStorageSync: (key,value) => saved.set(key,value),
     removeStorageSync: key => saved.delete(key),
-    navigateTo: o => { calls.push(o.url); page.onHide(); o.success(); }
+    navigateTo: o => { calls.push(o.url); page.onHide(); o.success?.(); }
   };
   const callStaff = async (action, input) => {
     calls.push(action);
+    inputs.push({ action, input });
+    if (action === "updateTrainingSettings") return opts.update(input);
     if (action === "listTrainingMaterials") {
+      if (typeof opts.list === "function") return opts.list(input);
       if (!input.kind && opts.list) return opts.list;
       return { materials: [pdf, video] };
     }
@@ -54,11 +58,11 @@ const fixture = (opts = {}) => {
       if (opts.covers) callback?.();
     };
     pages.push(page);
-    page.onLoad(); page.onShow();
+    page.onLoad(opts.params); page.onShow();
     return page;
   };
   const page = load("index");
-  return { page, calls, saved, globalData, load };
+  return { page, calls, inputs, saved, globalData, load };
 };
 test("switching tabs protects drafts and rejects late PDF list or completion on video tab", async () => {
   let resolve;
@@ -86,13 +90,13 @@ test("teacher uses signed video player only, clears on hide and rejects late res
   await ready.page.openVideo(video);
   assert.equal(ready.page.data.player.id,video.id);
   ready.page.onHide();assert.equal(ready.page.data.player,null);
-  await ready.page.selectPdfSource();assert(!ready.calls.includes("beginTrainingLocalPdfUpload"));
+  await ready.page.selectLocalPdf();assert(!ready.calls.includes("beginTrainingLocalPdfUpload"));
 });
 test("HQ folder upload keeps the credential out of routes and storage and publishes once on return",async()=>{
   const ready = [];
-  const h=fixture({pdfCover: (...args) => ready.push(args)}); await tick();
+  const h=fixture({params:{view:"upload"},pdfCover: (...args) => ready.push(args)}); await tick();
   h.page.setData({title:pdf.title});
-  await h.page.selectPdfSource();
+  await h.page.selectLocalPdf(); assert(h.page.data.settingsSheet.local); await h.page.saveSettings();
   assert.equal(h.calls.at(-1),"/pages/training-materials/local-pdf");
   assert.doesNotMatch(JSON.stringify([...h.saved]),/fixture|token|https/);
   const picker=h.load("local-pdf");
@@ -102,11 +106,13 @@ test("HQ folder upload keeps the credential out of routes and storage and publis
   assert.equal(h.calls.filter(a=>a==="confirmTrainingLocalPdfUpload").length,1);
   assert.deepEqual(ready, [[pdf.id,"9",true]]);
   assert.equal(h.saved.size,0);
-  assert.equal(h.page.data.materials[0].id,pdf.id);
+  assert.equal(h.calls.at(-1),"back");
+  assert.equal(h.calls.includes("listTrainingMaterials"),false);
+  assert.equal(h.inputs.find(x=>x.action==="confirmTrainingLocalPdfUpload").input.settings.partnerVisible,true);
 });
 test("local selection never embeds an upload credential for a different session",async()=>{
-  const h=fixture();await tick();
-  h.page.setData({title:pdf.title});await h.page.selectPdfSource();
+  const h=fixture({params:{view:"upload"}});await tick();
+  h.page.setData({title:pdf.title});await h.page.selectLocalPdf(); assert(h.page.data.settingsSheet.local); await h.page.saveSettings();
   h.globalData.session={...h.globalData.session,uid:"different"};
   const child=h.load("local-pdf");
   assert.equal(child.data.src,"");
@@ -252,4 +258,84 @@ for (const kind of ["PDF", "VIDEO"]) test(kind + " viewer rotates the local wate
   advance();
   assert.equal(timer,undefined);
   assert.equal(page.data.mark,null);
+});
+
+const control = (key, value) => ({currentTarget:{dataset:{[key]:value}}});
+const plain = value => JSON.parse(JSON.stringify(value));
+const allOn = {teacherVisible:true,partnerVisible:true,watermarkEnabled:true};
+for (const role of ["teacher","store","distributor"]) {
+  test(role+" cannot enter upload or edit by URL; hide, return and late search cannot restore withdrawn titles", async()=>{
+    let answer;
+    const options={role,params:{view:"upload"},list:()=>new Promise(done=>{answer=done})};
+    const h=fixture(options),p=h.page;
+    assert.equal(p.data.uploadMode,false);
+    p.openUpload();await p.selectLocalPdf();await p.uploadPdf();
+    assert.deepEqual(h.calls,["listTrainingMaterials"]);
+    p.onHide(); options.list=()=>({materials:[pdf]});p.onShow();await tick();
+    assert.equal(p.data.materials[0].id,pdf.id);
+    answer({materials:[{...pdf,title:"old"}]});await tick();
+    assert.equal(p.data.materials[0].title,pdf.title);
+    p.editSettings(control("id",pdf.id));assert.equal(p.data.settingsSheet,null);
+    p.setData({covers:{m12:"old"}});
+    p.onHide();assert.equal(p.data.materials.length,0);assert.deepEqual(plain(p.data.covers),{});
+    options.list=()=>({materials:[]});p.onShow();await tick();
+    assert.equal(p.data.materials.length,0);assert.equal(p.data.loading,false);
+    options.list=async()=>{throw Error("network");};
+    await p.onPullDownRefresh();assert.equal(h.calls.at(-1),"stopped");assert.equal(p.data.error,true);
+    assert.equal(p.data.materials.length,0);
+  });
+}
+test("HQ uses a separate upload stack entry per media type, tap twice opens once, lists are never fetched there",async()=>{
+  for (const kind of ["PDF","VIDEO"]) {
+    const h=fixture({params:{kind}});await tick();
+    h.page.openUpload();h.page.openUpload();
+    assert.deepEqual(h.calls,["listTrainingMaterials","/pages/training-materials/index?view=upload&kind="+kind]);
+    const upload=fixture({params:{view:"upload",kind}});
+    assert.equal(upload.page.data.uploadMode,true);
+    assert.deepEqual(plain(upload.page.data.publishSettings),allOn);
+    upload.page.changeSetting(control("key","watermarkEnabled"));
+    upload.page.onHide();upload.page.onShow();await tick();
+    assert.equal(upload.page.data.publishSettings.watermarkEnabled,false);
+    assert.equal(upload.calls.length,0);
+    upload.page.returnToLibrary();upload.page.returnToLibrary();
+    assert.deepEqual(upload.calls,["/pages/training-materials/index?kind="+kind]);
+  }
+});
+test("each published item edits independently; duplicate taps save once and conflicting changes refresh",async()=>{
+  let finish;
+  const first={...pdf,settings:{...allOn},settingsVersion:1};
+  const second={...first,id:"19"};
+  const options={list:()=>({materials:[first,second]}),update:input=>new Promise(done=>{finish=()=>done({...input,settingsVersion:2})})};
+  const h=fixture(options),p=h.page;await tick();
+  p.editSettings(control("id",pdf.id));
+  for(const key of Object.keys(allOn))p.changeSetting(control("key",key));
+  assert.deepEqual(plain(p.data.materials[0].settings),allOn);
+  const save=p.saveSettings();await p.saveSettings();
+  assert.equal(h.calls.filter(x=>x==="updateTrainingSettings").length,1);
+  first.settings=plain(p.data.settingsSheet.settings);first.settingsVersion=2;first.watermarkEnabled=false;
+  finish();await save;await tick();
+  assert.equal(p.data.materials[0].audienceLabel,"仅总部可见");
+  assert.equal(p.data.materials[0].watermarkEnabled,false);
+  assert.deepEqual(plain(p.data.materials[1].settings),allOn);
+  p.editSettings(control("id",pdf.id));
+  options.update=async()=>{throw Object.assign(Error(),{code:"TRAINING_SETTINGS_CONFLICT"})};
+  first.settingsVersion=3;first.settings={...allOn};first.watermarkEnabled=true;
+  await p.saveSettings();await tick();
+  assert.equal(p.data.settingsSheet,null);assert.equal(p.data.materials[0].settingsVersion,3);
+  assert.equal(p.data.materials[0].audienceLabel,"全部可见");
+  assert.match(p.data.message,/已被修改/);
+});
+test("new search wins over a late result, account change clears all titles and upload controls",async()=>{
+  let pending;
+  const h=fixture({list:({keyword})=>keyword?{materials:[pdf]}:new Promise(done=>{pending=done})});
+  const p=h.page;p.inputKeyword({detail:{value:"培训"}});p.searchByTitle();await tick();
+  pending({materials:[]});await tick();assert.equal(p.data.materials[0].id,pdf.id);
+  h.globalData.session={...h.globalData.session,uid:"new"};p.onShow();
+  assert.equal(p.data.materials.length,0);assert.equal(p.data.isHq,false);
+});
+test("video uses fresh watermark settings independently of the list",async()=>{
+  const h=fixture({role:"store",params:{kind:"VIDEO"},access:{access:{material:{...video,watermarkEnabled:false},url:domain+"v1/storages/object/sign/training-videos/qa"}}});
+  await tick();await h.page.openVideo(video);
+  assert.equal(h.page.data.mark,null);assert.equal(h.page.data.player.id,video.id);
+  h.page.onHide();assert.equal(h.page.data.player,null);
 });

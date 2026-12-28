@@ -5,7 +5,7 @@
     "teacher-team-manager": "/components/teacher-team-manager/index",
     "month-selector": "/components/month-selector/index",
     "punch-tabs": "/components/punch-tabs/index",
-    "teacher-workspace": "/components/teacher-workspace/index",
+    "teacher-workspace": "/pages/teacher-detail/teacher-workspace",
     "attendance-photo": "/components/attendance-photo/index",
     "profile-photo-picker": "/components/profile-photo-picker/index"
   }

@@ -194,6 +194,17 @@ Page({
     wx.setNavigationBarTitle({title:"露思卓儿"});
     callStaff("getDistributorAccount",{staffId:id}).then(value=>{if(!this._unloaded)this.setData({roleTitle:value.profile.name});},error=>{if(!this._unloaded)this.setData({message:error.message,error:true});});
   },
+  onHide() {
+    this._returning = true;
+    this._hqRankingOpened = this.data.hqDashboardTab === "ranking";
+    for (const key of ["_hqHomeRequestEpoch", "_hqRankingRequestEpoch", "_hqProductSummaryRequestEpoch"]) this[key] = Number(this[key] || 0) + 1;
+  },
+  onShow() {
+    if (!this._returning || !this.data.distributorViewId) return;
+    this._returning = false;
+    this._hqBusinessRefreshPending = this.data.hqDashboardTab === "ranking";
+    return this._hqBusinessRefreshPending ? this.loadHqHome() : this.selectComponent("#hqBusinessDashboard")?.refresh();
+  },
   onUnload(){this._unloaded=true;for(const key of ["_hqHomeRequestEpoch","_hqRankingRequestEpoch","_hqProductSummaryRequestEpoch"])this[key]=Number(this[key]||0)+1;},
   onPullDownRefresh(){Promise.resolve(this.data.hqDashboardTab==="ranking"?this.loadHqHome():this.selectComponent("#hqBusinessDashboard")?.refresh()).finally(()=>wx.stopPullDownRefresh());},
   closeMenus(changes={}){this.setData(changes);},

@@ -222,3 +222,15 @@ test("no album thumbnail decodes at most one local frame, releases decoder and n
     if(!failure) assert.deepEqual(captured,[22,33,44,255,55,66,77,255]);
   }
 });
+
+test("video receipt recovery keeps the original settings and does not transfer the video again",async()=>{
+  const storage=new Map(),settings={teacherVisible:false,partnerVisible:true,watermarkEnabled:false};
+  const first=fixture(50000,{storage,uncertain:true});
+  await first.api.start(first.owner,first.video,title,id,settings);
+  settings.teacherVisible=true;
+  let confirmed;
+  const second=fixture(50000,{storage,inspect:(action,data)=>{confirmed=data.settings;}});
+  await second.api.recover(second.owner);
+  assert.deepEqual(second.calls,["confirmTrainingVideoUpload"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(confirmed)),{...settings,teacherVisible:false});
+});

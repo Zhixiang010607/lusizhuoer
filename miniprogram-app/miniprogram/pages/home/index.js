@@ -56,7 +56,7 @@ function customerView(group) {
   };
 }
 function businessRecordsView(items, type) {
-  const businessRecords = dashboard.records(items, type);
+  const businessRecords = dashboard.records(items, type, true);
   const visibleRows = Math.min(10, businessRecords.length);
   return {
     businessRecords,
@@ -207,6 +207,10 @@ Page({
     if (this._reviewUnsubscribe) this._reviewUnsubscribe();
     this._reviewUnsubscribe = session.role === "hq"
       ? reviewNotifications.subscribe(state => this.onReviewNotificationUpdate({ detail: state })) : null;
+    if (this._pendingRange) {
+      this.setData(this._pendingRange);
+      this._pendingRange = null;
+    }
     if (session.role === "teacher") { this.loadTeamAccess(startupEpoch); this.loadTeacherHome(); }
     else if (session.role === "store") this.loadStoreHome();
     else if (this.data.hqDashboardTab === "ranking") {
@@ -223,11 +227,26 @@ Page({
     if (this._reviewUnsubscribe) { this._reviewUnsubscribe(); this._reviewUnsubscribe = null; }
     this._menuPlacementEpoch = Number(this._menuPlacementEpoch || 0) + 1;
     this._startupEpoch = Number(this._startupEpoch || 0) + 1;
+    this.invalidateHomeReads();
+  },
+  invalidateHomeReads() {
     for (const key of [
       "_teacherHomeRequestEpoch", "_storeHomeRequestEpoch", "_businessRequestEpoch",
       "_customerRequestEpoch", "_hqHomeRequestEpoch", "_hqRankingRequestEpoch",
       "_hqProductSummaryRequestEpoch"
     ]) this[key] = Number(this[key] || 0) + 1;
+    this.invalidateCustomerPages();
+  },
+  clearHomeResults() {
+    if (this.data.businessRecords) this.setData({
+      summaryRows: [], businessRecords: [], profileFacts: [], storeHero: {}, experienceBalances: [],
+      totals: { ...dashboard.EMPTY_TOTALS }, businessTabs: readyTabs({}, this.data.businessType),
+      activeCustomers: { ...this.data.activeCustomers, rows: [] }, archivedCustomers: { ...this.data.archivedCustomers, rows: [] },
+      assignedLeaderName: "", isTeamLeader: false, hqProjectSummaryRows: [], hqProjectSummaryTotalsReady: false,
+      ...rankingView([]), hqMetrics: [], hqCharts: []
+    });
+  },
+  invalidateCustomerPages() {
     const customerPageRequestEpochs = this._customerPageRequestEpochs || {};
     this._customerPageRequestEpochs = {
       ACTIVE: Number(customerPageRequestEpochs.ACTIVE || 0) + 1,
@@ -250,12 +269,13 @@ Page({
     const businessRequestEpoch = this._businessRequestEpoch;
     const businessType = this.data.businessType;
     const businessPage = this.data.businessPage.page;
-    const range = dashboard.scopedRange(this.data.rangePreset, { startDate: this.data.rangeStart, endDate: this.data.rangeEnd });
+    const preset = this.data.rangePreset;
+    const range = this._appliedRange = dashboard.scopedRange(preset, { startDate: this.data.rangeStart, endDate: this.data.rangeEnd });
     this.setData({
       loading: true,
       rangeStart: range.startDate, rangeEnd: range.endDate,
       profileFacts: [], assignedLeaderName: "", experienceBalances: [], summaryRows: [], totals: { ...dashboard.EMPTY_TOTALS },
-      businessTabs: readyTabs(dashboard.EMPTY_TOTALS, businessType), ...businessRecordsView([], businessType),
+      businessLoading: false, businessTabs: readyTabs(dashboard.EMPTY_TOTALS, businessType), ...businessRecordsView([], businessType),
       businessPage: pageView({}), businessPageInput: "1", businessScrollLeft: 0, summaryScrollLeft: 0,
       activeCustomers: customerView(dashboard.customerGroup()), archivedCustomers: customerView(dashboard.customerGroup()),
       activeCustomerScrollLeft: 0, archivedCustomerScrollLeft: 0
@@ -277,7 +297,7 @@ Page({
         experienceBalances: quotaRows(value.experienceBalances), totals,
         summaryRows: summaryRows(value.summary?.products, totals),
         businessTabs: readyTabs(totals, this.data.businessType),
-        rangeLabel: dashboard.periodLabel(this.data.rangePreset, range.startDate, range.endDate)
+        rangeLabel: dashboard.periodLabel(preset, range.startDate, range.endDate)
       });
       if (businessRequestEpoch === this._businessRequestEpoch && this.data.businessType === businessType) {
         Object.assign(changes, {
@@ -297,18 +317,21 @@ Page({
     this._businessRequestEpoch = Number(this._businessRequestEpoch || 0) + 1;
     this._customerRequestEpoch = Number(this._customerRequestEpoch || 0) + 1;
     const businessRequestEpoch = this._businessRequestEpoch;
+    this.invalidateCustomerPages();
     const customerRequestEpoch = this._customerRequestEpoch;
+    const customerPages = this._customerPageRequestEpochs;
     const businessType = this.data.businessType;
     const activeCustomerPage = this.data.activeCustomers.page;
     const archivedCustomerPage = this.data.archivedCustomers.page;
     const businessPage = this.data.businessPage.page;
-    const range = dashboard.scopedRange(this.data.rangePreset, { startDate: this.data.rangeStart, endDate: this.data.rangeEnd });
+    const preset = this.data.rangePreset;
+    const range = this._appliedRange = dashboard.scopedRange(preset, { startDate: this.data.rangeStart, endDate: this.data.rangeEnd });
     const config = dashboard.TYPE_CONFIG[businessType];
     const rangeData = dashboard.payload(range.startDate, range.endDate);
     this.setData({
       loading: true, rangeStart: range.startDate, rangeEnd: range.endDate, message: "", error: false,
       storeHero: {}, profileFacts: [], assignedLeaderName: "", summaryRows: [], totals: { ...dashboard.EMPTY_TOTALS },
-      businessTabs: readyTabs(dashboard.EMPTY_TOTALS, businessType), ...businessRecordsView([], businessType),
+      businessLoading: false, businessTabs: readyTabs(dashboard.EMPTY_TOTALS, businessType), ...businessRecordsView([], businessType),
       businessPage: pageView({}), businessPageInput: "1", businessScrollLeft: 0, summaryScrollLeft: 0,
       activeCustomers: customerView(dashboard.customerGroup()), archivedCustomers: customerView(dashboard.customerGroup()),
       activeCustomerScrollLeft: 0, archivedCustomerScrollLeft: 0
@@ -339,8 +362,8 @@ Page({
         profileFacts: dashboard.storeFacts(store)
       });
       if (customerRequestEpoch === this._customerRequestEpoch) {
-        changes.activeCustomers = customerView(groups.active);
-        changes.archivedCustomers = customerView(groups.archived);
+        if (customerPages.ACTIVE === this._customerPageRequestEpochs.ACTIVE) changes.activeCustomers = customerView(groups.active);
+        if (customerPages.ARCHIVED === this._customerPageRequestEpochs.ARCHIVED) changes.archivedCustomers = customerView(groups.archived);
       }
     }
     if (analyticsResult.status === "fulfilled") {
@@ -349,7 +372,7 @@ Page({
       Object.assign(changes, {
         totals, summaryRows: summaryRows(value.products, totals),
         businessTabs: readyTabs(totals, this.data.businessType),
-        rangeLabel: dashboard.periodLabel(this.data.rangePreset, range.startDate, range.endDate)
+        rangeLabel: dashboard.periodLabel(preset, range.startDate, range.endDate)
       });
     }
     if (recordsResult.status === "fulfilled"
@@ -367,7 +390,8 @@ Page({
   },
 
   async loadBusinessType(page = 1, includeOverview = false) {
-    const rangeData = dashboard.payload(this.data.rangeStart, this.data.rangeEnd);
+    const range = this._appliedRange || { startDate: this.data.rangeStart, endDate: this.data.rangeEnd };
+    const rangeData = dashboard.payload(range.startDate, range.endDate);
     const type = this.data.businessType;
     const requestEpoch = (this._businessRequestEpoch || 0) + 1;
     this._businessRequestEpoch = requestEpoch;
@@ -664,7 +688,7 @@ Page({
     wx.navigateTo({ url: "/pages/work-calendar/index?mode=attendance" });
   },
   openTrainingMaterials() {
-    if (!["hq", "teacher"].includes(String(this.data.session?.role || ""))) return;
+    if (!["hq", "teacher", "store", "distributor"].includes(String(this.data.session?.role || ""))) return;
     this.closeMenus();
     wx.navigateTo({ url: "/pages/training-materials/index" });
   },
@@ -690,6 +714,9 @@ Page({
   },
   onResize() { this.closeMenus(); },
   onHide() {
+    this._hqRankingOpened = this.data.hqDashboardTab === "ranking";
+    this.clearHomeResults();
+    this.invalidateHomeReads();
     this._startupEpoch = Number(this._startupEpoch || 0) + 1;
     if (this._reviewUnsubscribe) { this._reviewUnsubscribe(); this._reviewUnsubscribe = null; }
     this.closeMenus();
@@ -715,6 +742,8 @@ Page({
   chooseRange(event) {
     const preset = event.currentTarget.dataset.preset;
     if (!dashboard.RANGE_OPTIONS.some((item) => item.value === preset)) return;
+    if (preset === "CUSTOM") this.rememberAppliedRange();
+    else this._pendingRange = null;
     const moreIndex = this.data.rangeMoreOptions.findIndex((item) => item.value === preset);
     this.setData({ rangeMoreIndex: Math.max(0, moreIndex), rangeMoreLabel: moreIndex < 0 ? "更多" : this.data.rangeMoreOptions[moreIndex].label });
     if (preset === "CUSTOM") {
@@ -729,13 +758,19 @@ Page({
       if (this.data.session.role === "teacher") this.loadTeacherHome(); else this.loadStoreHome();
     });
   },
-  changeRangeStart(event) { this.setData({ rangeStart: event.detail.value }); },
-  changeRangeEnd(event) { this.setData({ rangeEnd: event.detail.value }); },
+  rememberAppliedRange() {
+    if (this._pendingRange) return;
+    const { rangePreset, rangeStart, rangeEnd, rangeMoreIndex, rangeMoreLabel, rangeOptions, customRangeVisible } = this.data;
+    this._pendingRange = { rangePreset, rangeStart, rangeEnd, rangeMoreIndex, rangeMoreLabel, rangeOptions, customRangeVisible };
+  },
+  changeRangeStart(event) { this.rememberAppliedRange(); this.setData({ rangeStart: event.detail.value }); },
+  changeRangeEnd(event) { this.rememberAppliedRange(); this.setData({ rangeEnd: event.detail.value }); },
   applyCustomRange() {
     const { rangeStart, rangeEnd } = this.data;
     if (!rangeStart || !rangeEnd || rangeStart > rangeEnd || dashboard.rangeDays(rangeStart, rangeEnd) > 366) {
       this.setData({ message: "请选择不超过 366 天的有效日期范围", error: true }); return;
     }
+    this._pendingRange = null;
     this.setData({ businessPage: pageView({}) }, () => {
       if (this.data.session.role === "teacher") this.loadTeacherHome(); else this.loadStoreHome();
     });
