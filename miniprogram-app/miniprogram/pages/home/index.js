@@ -1115,6 +1115,11 @@ Page({
     else if (type === "attendance-tracking" && this.data.session.role === "hq") wx.navigateTo({ url: "/pages/attendance-tracking/index" });
     else wx.navigateTo({ url: `/pages/records/index?type=${type}` });
   },
+  editStorePassword() {
+    const session = requireSession();
+    if (session?.role !== "store" || session.uid !== this.data.session?.uid || session.storeId !== this.data.session?.storeId) return;
+    wx.navigateTo({ url: "/pages/store-edit/self" });
+  },
   manageStoreSubaccounts() { if (this.data.session?.role === "store" && this.data.session.canManageStoreSubaccounts) wx.navigateTo({ url: "/pages/store-subaccounts/index" }); },
   openManagement(event) {
     if (this.data.session.role !== "hq") return;

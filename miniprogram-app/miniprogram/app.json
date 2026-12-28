@@ -11,7 +11,7 @@
     { "root": "pages/distributors", "pages": ["index", "overview"] },
     { "root": "pages/project-intro", "pages": ["index"] },
     { "root": "pages/store-detail", "pages": ["index"] },
-    { "root": "pages/store-edit", "pages": ["index"] },
+    { "root": "pages/store-edit", "pages": ["index", "self"] },
     { "root": "pages/teacher-edit", "pages": ["index", "self"] },
     { "root": "pages/store-subaccounts", "pages": ["index"] },
     { "root": "pages/store-subaccount-edit", "pages": ["index"] },

@@ -1,0 +1,12 @@
+@import "./index.wxss";
+.section-heading > view { overflow-wrap: anywhere; word-break: break-all; }
+.section-heading > text { flex: none; white-space: nowrap; }
+.message.error { margin: 0 0 16rpx; }
+.actions { margin-top: 24rpx; }
+.actions button { box-sizing: border-box; white-space: nowrap; }
+.page button[disabled] { color: #756957; background: #ede5d8; }
+@media (min-width: 700px) {
+  .page { max-width: 820px; }
+  .message.error { margin-bottom: 16px; }
+  .actions { margin-top: 18px; }
+}
