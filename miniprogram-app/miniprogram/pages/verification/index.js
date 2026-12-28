@@ -11,6 +11,10 @@ const {
   errorFeedback
 } = require("../../services/ble-verification");
 
+function businessTeacherId(data) {
+  return data.session.role === "store" ? "" : String(data.selectedTeacher?.teacherId || "");
+}
+
 function teacher(value = {}) {
   const teacherName = String(value.teacherName || "");
   const teacherPhone = String(value.teacherPhone || "");
@@ -63,7 +67,7 @@ function isTerminalBleFinalizationError(error) {
 Page({
   data: {
     session: {}, store: {}, stores: [], storeLabels: ["请选择门店"], storeIndex: 0, loadingStores: false,
-    experience: false, directExperience: false, directReceipt: null, supplement: false, customer: null, teachers: [], teacherLabels: [], teacherIndex: -1, selectedTeacher: null, teacherOptionsReady: false, teacherReady: false,
+    experience: false, directExperience: false, directReceipt: null, supplement: false, customer: null, selectedTeacher: null, teacherOptionsReady: false, teacherReady: false,
     products: [], productLabels: [], productIndex: -1, selectedProduct: null, unitCount: "", unitCountMax: 0, unitCountValid: false, note: "", captureReady: false, faceVerified: false,
     faceRequestId: "", faceEvidenceToken: "", faceMessage: "", faceError: false, loadingOptions: false, verifying: false,
     busy: false, locked: false, recovering: false, ready: false, message: "", error: false,
@@ -113,7 +117,6 @@ Page({
     this._bleStartEpoch = (this._bleStartEpoch || 0) + 1;
     this._bleStartGuard = false;
     this._storeRequestEpoch = (this._storeRequestEpoch || 0) + 1;
-    this._teacherRequestEpoch = (this._teacherRequestEpoch || 0) + 1;
     this._productRequestEpoch = (this._productRequestEpoch || 0) + 1;
     this._faceRequestEpoch = (this._faceRequestEpoch || 0) + 1;
     if (this._qualificationTimer) clearInterval(this._qualificationTimer);
@@ -164,13 +167,12 @@ Page({
     const camera = this.selectComponent("#verificationCamera");
     if (camera) camera.reset();
     setSelectedStore(store, this.data.session);
-    this._teacherRequestEpoch = (this._teacherRequestEpoch || 0) + 1;
     this._productRequestEpoch = (this._productRequestEpoch || 0) + 1;
     this._faceRequestEpoch = (this._faceRequestEpoch || 0) + 1;
     this.setData({
       store, storeIndex: pickerIndex, directExperience: false,
       customer: null,
-      teachers: [], teacherLabels: [], teacherIndex: -1, selectedTeacher: null, teacherOptionsReady: false, teacherReady: false,
+      selectedTeacher: null, teacherOptionsReady: false, teacherReady: false,
       products: [], productLabels: [], productIndex: -1, selectedProduct: null, unitCount: "", unitCountMax: 0, unitCountValid: false,
       note: "", captureReady: false, faceVerified: false, faceRequestId: "", faceEvidenceToken: "",
       faceMessage: "", faceError: false, loadingOptions: false, verifying: false, ready: false,
@@ -199,15 +201,12 @@ Page({
   async loadTeachers() {
     const storeId = String(this.data.store.id || "");
     if (!storeId) return;
-    const requestEpoch = (this._teacherRequestEpoch || 0) + 1;
-    this._teacherRequestEpoch = requestEpoch;
     this.setData({ teacherOptionsReady: false });
     if (this.data.session.role === "teacher") {
       const mine = this._businessTeacher;
       const confirmed = Boolean(mine && mine.teacherId === String(this.data.session.teacherId || ""));
       this.setData({
-        teachers: confirmed ? [mine] : [], teacherLabels: confirmed ? [mine.displayName] : [],
-        selectedTeacher: confirmed ? mine : null, teacherIndex: confirmed ? 0 : -1,
+        selectedTeacher: confirmed ? mine : null,
         teacherOptionsReady: true,
         ...(!confirmed ? { message: "当前老师身份尚未确认，请重新进入办理页面", error: true } : {})
       });
@@ -215,44 +214,15 @@ Page({
       this.syncReady();
       return;
     }
-    try {
-      const result = await callFace("listActiveTeachers", { storeId });
-      if (requestEpoch !== this._teacherRequestEpoch || String(this.data.store.id || "") !== storeId) return;
-      const activeTeachers = (result.teachers || []).map(teacher).filter((item) => item.teacherId);
-      const values = [{ teacherId: "", teacherCode: "", teacherName: "不指定业务老师", teacherPhone: "", displayName: "不指定业务老师" }, ...activeTeachers];
-      const mineIndex = 0;
-      const mine = values[0];
-      this.setData({
-        teachers: values,
-        teacherLabels: values.map((item) => item.displayName),
-        selectedTeacher: mine,
-        teacherIndex: mineIndex,
-        teacherOptionsReady: true
-      });
-      if (this.data.customer && this.data.experience) await this.loadProducts();
-      this.syncReady();
-    } catch (error) {
-      if (requestEpoch === this._teacherRequestEpoch && String(this.data.store.id || "") === storeId) {
-        const storeBlank = [{ teacherId: "", teacherCode: "", teacherName: "不指定业务老师", teacherPhone: "", displayName: "不指定业务老师" }];
-        this.setData({
-          teachers: storeBlank,
-          teacherLabels: storeBlank.map((item) => item.teacherName),
-          teacherIndex: storeBlank.length ? 0 : -1,
-          selectedTeacher: storeBlank[0] || null,
-          teacherOptionsReady: true,
-          message: error.message || "老师列表读取失败；仍可不指定老师办理",
-          error: true
-        });
-        this.syncReady();
-      }
-    }
+    this.setData({ selectedTeacher: null, teacherOptionsReady: this.data.session.role === "store" });
+    this.syncReady();
   },
   async loadProducts() {
     if (!this.data.customer || (this.data.experience && !this.data.selectedTeacher)) return;
     const experience = this.data.experience;
     const storeId = String(this.data.store.id || "");
     const customerCode = String(this.data.customer.customerCode || "");
-    const teacherId = String(this.data.selectedTeacher?.teacherId || "");
+    const teacherId = businessTeacherId(this.data);
     const requestEpoch = (this._productRequestEpoch || 0) + 1;
     this._productRequestEpoch = requestEpoch;
     this.setData({ loadingOptions: true, products: [], productLabels: [], selectedProduct: null, productIndex: -1, unitCount: "", unitCountMax: 0, unitCountValid: false });
@@ -283,19 +253,7 @@ Page({
     return requestEpoch === this._productRequestEpoch
       && this.data.experience === experience
       && String(this.data.customer?.customerCode || "") === customerCode
-      && (!experience || String(this.data.selectedTeacher?.teacherId || "") === teacherId);
-  },
-  selectTeacher(event) {
-    if (this.data.qualificationActive) return;
-    const index = Number(event.detail.value);
-    this.setData({ teacherIndex: index, selectedTeacher: this.data.teachers[index] || null });
-    if (this.data.experience) {
-      this.resetBusinessSelection();
-      if (this.data.customer && this.data.selectedTeacher) this.loadProducts();
-    } else {
-      this.resetFace();
-      this.syncReady();
-    }
+      && (!experience || businessTeacherId(this.data) === teacherId);
   },
   selectProduct(event) {
     if (this.data.qualificationActive) return;
@@ -345,10 +303,7 @@ Page({
       products: [], productLabels: [], productIndex: -1, selectedProduct: null, unitCount: "", unitCountMax: 0, unitCountValid: false,
       loadingOptions: false, ready: false,
       ...(clearNote ? { note: "" } : {}),
-      ...(resetTeacher ? (() => {
-        const blankIndex = this.data.teachers.findIndex((item) => !item.teacherId);
-        return { teacherIndex: blankIndex, selectedTeacher: blankIndex >= 0 ? this.data.teachers[blankIndex] : null };
-      })() : {})
+      ...(resetTeacher ? { selectedTeacher: null } : {})
     });
     this.resetFace();
   },
@@ -375,7 +330,7 @@ Page({
     const identity = {
       customerCode: String(this.data.customer.customerCode || ""),
       productId: String(this.data.selectedProduct?.productId || ""),
-      teacherId: String(this.data.selectedTeacher?.teacherId || ""),
+      teacherId: businessTeacherId(this.data),
       unitCount
     };
     const requestEpoch = (this._faceRequestEpoch || 0) + 1;
@@ -406,7 +361,7 @@ Page({
     return requestEpoch === this._faceRequestEpoch
       && String(this.data.customer?.customerCode || "") === identity.customerCode
       && String(this.data.selectedProduct?.productId || "") === identity.productId
-      && String(this.data.selectedTeacher?.teacherId || "") === identity.teacherId
+      && businessTeacherId(this.data) === identity.teacherId
       && Number(this.data.unitCount) === identity.unitCount;
   },
   syncReady() {
@@ -531,7 +486,7 @@ Page({
     }
     const identity = {
       storeId: this.data.store.id, customerCode: this.data.customer.customerCode, productId: this.data.selectedProduct.productId,
-      unitCount, teacherId: String(this.data.selectedTeacher?.teacherId || ""), verificationType: this.data.experience ? "EXPERIENCE" : "NORMAL", message: String(this.data.note || "").trim()
+      unitCount, teacherId: businessTeacherId(this.data), verificationType: this.data.experience ? "EXPERIENCE" : "NORMAL", message: String(this.data.note || "").trim()
     };
     let intent;
     try { intent = submission.begin("VERIFICATION", identity); }
@@ -587,7 +542,7 @@ Page({
       customerCode: this.data.customer.customerCode,
       productId: this.data.selectedProduct.productId,
       unitCount,
-      teacherId: String(this.data.selectedTeacher?.teacherId || ""),
+      teacherId: businessTeacherId(this.data),
       verificationType: "SUPPLEMENT",
       message: String(this.data.note || "").trim()
     };

@@ -22,8 +22,8 @@ Page({
     session: {}, store: {}, stores: [], storeLabels: ["请选择门店"], storeIndex: 0,
     customer: null, products: [], productLabels: ["请选择激活产品"], productIndex: 0,
     selectedProduct: null, unitCount: "", note: "", loadingStores: false, loadingProducts: false,
-    teachers: [], teacherLabels: ["正在读取业务老师…"], teacherIndex: 0, selectedTeacher: null,
-    teacherOptionsReady: false, loadingTeachers: false,
+    selectedTeacher: null,
+    teacherOptionsReady: false,
     busy: false, locked: false, recovering: false, ready: false, message: "", error: false, lastPurchaseCode: ""
   },
   onLoad() {
@@ -41,7 +41,7 @@ Page({
       this.recoverPending();
     }
   },
-  onUnload() { this._businessTeacher = null; this._storeEpoch = Number(this._storeEpoch || 0) + 1; this._productEpoch = Number(this._productEpoch || 0) + 1; this._teacherEpoch = Number(this._teacherEpoch || 0) + 1; },
+  onUnload() { this._businessTeacher = null; this._storeEpoch = Number(this._storeEpoch || 0) + 1; this._productEpoch = Number(this._productEpoch || 0) + 1; },
   async loadTeacherStores() {
     const epoch = Number(this._storeEpoch || 0) + 1; this._storeEpoch = epoch;
     this._businessTeacher = null;
@@ -68,12 +68,11 @@ Page({
     if (!selected || (pickerIndex && !selected.id) || selected.id === String(this.data.store.id || "")) return;
     setSelectedStore(selected, this.data.session);
     this._productEpoch = Number(this._productEpoch || 0) + 1;
-    this._teacherEpoch = Number(this._teacherEpoch || 0) + 1;
     this.setData({
       store: selected, storeIndex: pickerIndex, customer: null, lastPurchaseCode: "",
       products: [], productLabels: ["请选择激活产品"], productIndex: 0, selectedProduct: null,
-      teachers: [], teacherLabels: ["正在读取业务老师…"], teacherIndex: 0, selectedTeacher: null,
-      teacherOptionsReady: false, loadingTeachers: false, loadingProducts: false, ready: false,
+      selectedTeacher: null,
+      teacherOptionsReady: false, loadingProducts: false, ready: false,
       unitCount: "", note: "", message: selected.id ? `已选择 ${selected.name}，请确认客户` : "请先选择本次业务的门店", error: false
     });
     if (selected.id) { this.loadTeachers(); this.loadProducts(); }
@@ -83,37 +82,20 @@ Page({
   customerConfirmed(event) { const customer = event.detail.customer; this.setData({ customer, lastPurchaseCode: "", message: `已确认 ${customer.customerName}`, error: false }); this.syncReady(); },
   async loadTeachers() {
     const storeId = String(this.data.store.id || ""); if (!storeId) return;
-    const epoch = Number(this._teacherEpoch || 0) + 1; this._teacherEpoch = epoch;
-    this.setData({ loadingTeachers: true, teacherOptionsReady: false });
+    this.setData({ teacherOptionsReady: false });
     if (this.data.session.role === "teacher") {
       const mine = this._businessTeacher;
       const confirmed = Boolean(mine && mine.teacherId === String(this.data.session.teacherId || ""));
       this.setData({
-        teachers: confirmed ? [mine] : [], teacherLabels: confirmed ? [mine.displayName] : [],
-        selectedTeacher: confirmed ? mine : null, teacherIndex: confirmed ? 0 : -1,
-        teacherOptionsReady: true, loadingTeachers: false,
+        selectedTeacher: confirmed ? mine : null,
+        teacherOptionsReady: true,
         ...(!confirmed ? { message: "当前老师身份尚未确认，请重新进入办理页面", error: true } : {})
       });
       this.syncReady();
       return;
     }
-    try {
-      const result = await callFace("listActiveTeachers", { storeId });
-      if (epoch !== this._teacherEpoch || String(this.data.store.id || "") !== storeId) return;
-      const activeTeachers = (result.teachers || []).map(teacher).filter((item) => item.teacherId);
-      const options = [{ teacherId: "", teacherCode: "", teacherName: "不指定业务老师", teacherPhone: "", displayName: "不指定业务老师" }, ...activeTeachers];
-      this.setData({ teachers: options, teacherLabels: options.map((item) => item.displayName),
-        teacherIndex: 0, selectedTeacher: options[0], teacherOptionsReady: true });
-    } catch (error) {
-      if (epoch === this._teacherEpoch && String(this.data.store.id || "") === storeId) {
-        const blankTeacher = { teacherId: "", teacherCode: "", teacherName: "不指定业务老师", teacherPhone: "", displayName: "不指定业务老师" };
-        this.setData({ teachers: [blankTeacher], teacherLabels: [blankTeacher.teacherName], teacherIndex: 0,
-          selectedTeacher: blankTeacher, teacherOptionsReady: true,
-          message: error.message || "老师列表读取失败；仍可不指定老师办理", error: true });
-      }
-    } finally {
-      if (epoch === this._teacherEpoch) { this.setData({ loadingTeachers: false }); this.syncReady(); }
-    }
+    this.setData({ selectedTeacher: null, teacherOptionsReady: this.data.session.role === "store" });
+    this.syncReady();
   },
   async loadProducts() {
     const storeId = String(this.data.store.id || ""); if (!storeId) return;
@@ -129,7 +111,6 @@ Page({
     } finally { if (epoch === this._productEpoch) { this.setData({ loadingProducts: false }); this.syncReady(); } }
   },
   selectProduct(event) { const index = Number(event.detail.value); this.setData({ productIndex: index, selectedProduct: this.data.products[index - 1] || null }); this.syncReady(); },
-  selectTeacher(event) { const index = Number(event.detail.value); this.setData({ teacherIndex: index, selectedTeacher: this.data.teachers[index] || null }); this.syncReady(); },
   inputCount(event) { this.setData({ unitCount: event.detail.value }); this.syncReady(); },
   inputNote(event) { this.setData({ note: event.detail.value }); },
   syncReady() {
@@ -141,7 +122,7 @@ Page({
   },
   async submit() {
     if (this.data.busy || !this.data.ready) return;
-    const payload = { storeId: this.data.store.id, customerCode: this.data.customer.customerCode, retailProductId: this.data.selectedProduct.id, teacherId: String(this.data.selectedTeacher?.teacherId || ""), unitCount: Number(this.data.unitCount), message: String(this.data.note || "").trim() };
+    const payload = { storeId: this.data.store.id, customerCode: this.data.customer.customerCode, retailProductId: this.data.selectedProduct.id, teacherId: this.data.session.role === "store" ? "" : String(this.data.selectedTeacher?.teacherId || ""), unitCount: Number(this.data.unitCount), message: String(this.data.note || "").trim() };
     let intent;
     try { intent = submission.begin("PRODUCT_PURCHASE", payload); }
     catch (error) { return this.setData({ locked: true, message: error.message, error: true }); }

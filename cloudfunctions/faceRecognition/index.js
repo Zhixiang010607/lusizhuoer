@@ -7,7 +7,7 @@ const https = require("https");
 const { parseTeacherLookup, lookupCustomerCondition } = require("./teacher-customer-lookup");
 
 const PHOTO_ONLY_FUNCTION = String(process.env.VERIFICATION_PHOTO_ONLY_FUNCTION || "").trim() === "1";
-const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v168";
+const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION ? "v14" : "v169";
 const OPERATIONAL_EXPORT_MAX_ROWS = 1000;
 const CLEANUP_TIMER_TRIGGER_NAME = PHOTO_ONLY_FUNCTION
   ? "cleanup-verification-photo-uploads-hourly"
@@ -3986,25 +3986,14 @@ async function getTeacherExperienceEntitlements(event = {}) {
 }
 
 async function listActiveTeachers(event = {}) {
-  // Teachers are not permanently assigned to one store in the canonical
-  // schema. A real active store caller may choose only teachers whose profile
-  // and login account are both active.
+  // Legacy store clients prepend their own blank option. Never disclose a roster.
   const caller = await activeBusinessCaller(event);
   const rows = caller.role === "teacher" ? [{
     teacher_id: caller.teacherId,
     teacher_code: caller.teacherCode,
     teacher_name: caller.teacherName,
     teacher_phone: caller.teacherPhone
-  }] : await executeSql(
-    `SELECT t.id AS teacher_id, t.teacher_code, t.teacher_name, a.phone AS teacher_phone
-       FROM public.teachers t
-      JOIN public.staff_accounts a ON a.id = t.staff_account_id
-      WHERE t.teacher_status = 'ACTIVE'
-        AND a.role_code = 'teacher'
-        AND a.account_status = 'ACTIVE'
-      ORDER BY t.teacher_name, t.teacher_code
-      LIMIT 1000`
-  );
+  }] : [];
   return {
     ok: true,
     teachers: rows.map((teacher) => ({
@@ -4128,7 +4117,7 @@ async function createRetailProductPurchaseApplication(event = {}) {
   }
   const teacherId = caller.role === "teacher"
     ? positiveDatabaseId(caller.teacherId, "老师")
-    : (requestedTeacherId ? positiveDatabaseId(requestedTeacherId, "老师") : "");
+    : "";
   let selectedTeacher = null;
   if (teacherId) {
     const teachers = await executeSql(
@@ -4361,7 +4350,7 @@ async function createRechargeApplication(event) {
   }
   const teacherId = caller.role === "teacher"
     ? positiveDatabaseId(caller.teacherId, "老师")
-    : (teacherIdText ? positiveDatabaseId(teacherIdText, "老师") : null);
+    : null;
   const unitCount = Number(event.unitCount);
   if (!Number.isInteger(unitCount) || unitCount < 1 || unitCount > 999) {
     fail(`${refund ? "退费" : "充值"}次数必须是 1 至 999 的整数。`, "INVALID_UNIT_COUNT");
@@ -4775,7 +4764,7 @@ async function createVerificationBleQualification(event) {
   }
   const teacherId = caller.role === "teacher"
     ? positiveDatabaseId(caller.teacherId, "老师")
-    : (requestedTeacherId ? positiveDatabaseId(requestedTeacherId, "老师") : "");
+    : "";
   const message = String(event.message || "").trim();
   if (message.length > 500) fail("门店留言不能超过 500 个字符。", "MESSAGE_TOO_LONG");
   const experienceNoFace = experienceVerification && event.experienceNoFace === true;
@@ -5631,7 +5620,7 @@ async function createSupplementVerificationApplication(event) {
   }
   const teacherId = caller.role === "teacher"
     ? positiveDatabaseId(caller.teacherId, "老师")
-    : (requestedTeacherId ? positiveDatabaseId(requestedTeacherId, "老师") : "");
+    : "";
   const message = String(event.message || "").trim();
   if (message.length > 500) fail("门店留言不能超过 500 个字符。", "MESSAGE_TOO_LONG");
   const idempotencyKey = rechargeSubmissionKey(event.clientRequestId);

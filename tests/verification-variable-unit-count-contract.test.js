@@ -38,7 +38,7 @@ test("migration 064 replaces fixed-one constraints with bounded selected counts"
 test("the database and cloud service remain the count authority", () => {
   assert.match(read("database/migrations/063_lock_down_database_client_access.sql"), /available_units < NEW\.unit_count/,
     "paid verification must still reject insufficient balance at the database boundary");
-  assert.match(cloud, /const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION \? "v14" : "v168"/);
+  assert.match(cloud, /const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION \? "v14" : "v169"/);
   assert.match(cloud, /const unitCount = Number\(event\.unitCount\)/);
   assert.match(cloud, /unitCount < 1 \|\| unitCount > 999/);
   assert.match(cloud, /Number\(record\.unit_count\) === unitCount/,
@@ -74,7 +74,7 @@ test("web and mini-program require an explicit count and bind it to idempotency"
   assert.match(miniView, /bindinput="inputUnitCount"/);
   assert.doesNotMatch(miniView, /本次核销 1 次/);
   assert.match(mini, /inputUnitCount\(event\)/);
-  assert.match(mini, /unitCount, teacherId: String\(this\.data\.selectedTeacher\?\.teacherId \|\| ""\)/,
+  assert.match(mini, /unitCount, teacherId: businessTeacherId\(this\.data\)/,
     "the mini-program submission fingerprint must include the selected count");
   assert.match(mini, /Number\(qualification\.unitCount\) !== unitCount/);
 });

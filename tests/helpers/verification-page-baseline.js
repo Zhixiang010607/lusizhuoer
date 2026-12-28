@@ -2,6 +2,10 @@
 // Historical face/BLE/authorization/deduction/receipt digests remain unchanged.
 module.exports = source => {
   source = String(source);
+  // Reverse only the exact store attribution changes. Keep the original BLE digests.
+  for (const [current, previous] of require('../fixtures/store-unassigned-teacher-deltas.json').page) {
+    source = source.replace(current, () => previous);
+  }
   // Only revert the exact optional experience branch. The original scan
   // controller and device authorization digests are still checked in full.
   const start = source.indexOf('  chooseExperienceMode(event) {');

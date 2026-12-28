@@ -123,7 +123,7 @@ assert.match(customerCreate, /if \(!code \|\| \(capture && \(!facePersonId \|\| 
   "customer creation must require database readback proof for the code, face identity, and stored photo");
 
 const recharge = read("pages", "recharge", "index.js");
-for (const token of ["listActiveProducts", "getCustomerProductBalances", "listActiveTeachers", "createRechargeApplication", "recoverBusinessSubmission"]) assert.ok(recharge.includes(token) || read("services", "submission.js").includes(token));
+for (const token of ["listActiveProducts", "getCustomerProductBalances", "createRechargeApplication", "recoverBusinessSubmission"]) assert.ok(recharge.includes(token) || read("services", "submission.js").includes(token));
 assert.ok(recharge.indexOf('submission.begin("RECHARGE"') < recharge.indexOf('callFace("createRechargeApplication"'));
 assert.match(recharge, /submission\.markUncertain\("RECHARGE"\)/);
 assert.match(recharge, /pages\/order-detail\/index\?type=recharge/);

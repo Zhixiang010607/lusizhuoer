@@ -135,7 +135,7 @@ test("store verification customer changes clear teacher, project, note, camera, 
 
   assert.equal(page.data.customer, null);
   assert.equal(page.data.selectedTeacher, null);
-  assert.equal(page.data.teacherIndex, -1);
+  assert.equal(page.selectTeacher, undefined);
   assert.equal(page.data.selectedProduct, null);
   assert.equal(page.data.productIndex, -1);
   assert.equal(page.data.note, "");

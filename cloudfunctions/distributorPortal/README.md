@@ -4,7 +4,7 @@
 
 品牌商客户历史按退费主单计数，查询返回项目快照，沿用原有只读权限。
 
-先预检、备份并执行 [SQL 125](../../database/cloudbase-console/125-README.md)，独立核验后按 staffAccount v125、distributorPortal v8、faceRecognition v168 的顺序部署。使用包内 Linux 依赖，关闭在线安装。核验运行版本、配置、定时器及下载文件，再上传小程序开发版覆盖体验版，不提审。
+先预检、备份并执行 [SQL 125](../../database/cloudbase-console/125-README.md)，独立核验后按 staffAccount v125、distributorPortal v8、faceRecognition v169 的顺序部署。使用包内 Linux 依赖，关闭在线安装。核验运行版本、配置、定时器及下载文件，再上传小程序开发版覆盖体验版，不提审。
 
 ## 历史版本
 

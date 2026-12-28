@@ -104,13 +104,13 @@ test("six business entries use one chooser while all query customer controls are
   }
 });
 
-test("automatic teacher and store bindings are hidden without changing manual selectors", () => {
+test("teachers still choose their store and store users see only a read-only unassigned field", () => {
   for (const name of ["verification", "recharge", "product-purchase"]) {
     const markup = fs.readFileSync(path.join(mini, `pages/${name}/index.wxml`), "utf8");
     assert.doesNotMatch(markup, /class="business-context"/);
-    assert.match(markup, /<label wx:if="\{\{session.role !== 'teacher'\}\}" class="field">\s*<text class="field-label">业务老师/);
+    assert.match(markup, /<view wx:if="\{\{session.role === 'store'\}\}" class="field">\s*<text class="field-label">业务老师<\/text>\s*<view class="readonly-field">未指定/);
     assert.match(markup, /<store-search wx:if="\{\{session.role === 'teacher'\}\}"/);
-    assert.match(markup, /bindchange="selectTeacher"/);
+    assert.doesNotMatch(markup, /bindchange="selectTeacher"/);
   }
 });
 

@@ -26,6 +26,8 @@ for (const role of ["store", "teacher"]) {
     const { instance, calls, intents } = page("recharge", role);
     await instance.submit(); assert.equal(calls.length, 1);
     assert.equal(calls[0].action, "createRechargeApplication");
+    assert.equal(intents[0].payload.teacherId, role === "teacher" ? "9" : "");
+    assert.equal(calls[0].payload.teacherId, role === "teacher" ? "9" : "");
     assert.deepEqual(JSON.parse(JSON.stringify(calls[0].payload.productGifts)), [{ retailProductId: "7", unitCount: 3 }]);
     assert.equal(intents[0].payload.productGifts[0].retailProductId, "7");
     assert.equal(instance.data.selectedGiftProduct, null); assert.equal(instance.data.giftProductQuantity, "");
@@ -67,6 +69,8 @@ test("the same retail product purchase uses the independent purchase action and 
     const { instance, calls, intents } = page("product-purchase", role);
     await instance.submit(); assert.equal(calls.length, 1); assert.equal(calls[0].action, "createRetailProductPurchaseApplication");
     assert.equal(calls[0].payload.retailProductId, "7"); assert.equal(calls[0].payload.unitCount, 5);
+    assert.equal(calls[0].payload.teacherId, role === "teacher" ? "9" : "");
+    assert.equal(intents[0].payload.teacherId, role === "teacher" ? "9" : "");
     assert.equal(intents[0].type, "PRODUCT_PURCHASE"); assert.equal(calls[0].payload.productGifts, undefined);
   }
 });
@@ -132,6 +136,8 @@ for (const role of ["teacher", "store"]) {
     assert.equal(calls.length,1);assert.equal(intents.length,1);
     const {action,payload}=calls[0];
     assert.equal(action,"createMultiRefundApplication");
+    assert.equal(payload.teacherId, role === "teacher" ? "9" : "");
+    assert.equal(intents[0].payload.teacherId, payload.teacherId);
     assert.equal(payload.applicationType,"REFUND");
     assert.equal(payload.productGifts.length,0);
     assert.deepEqual(JSON.parse(JSON.stringify(payload.orderItems)),[{productId:"2",unitCount:5},{productId:"3",unitCount:2}]);

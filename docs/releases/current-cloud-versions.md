@@ -22,7 +22,7 @@
 
 2026-12-20 已完成 SQL 124 备份、执行与独立验收。staffAccount v124 已部署，运行版本、配置和 9,558 个回下载文件一致。小程序 0.3.117 已上传开发版，未提审。无需重复执行迁移。[验收记录](2026-12-20-teacher-self-117.json)
 
-交付目标为 staffAccount v126、distributorPortal v8、faceRecognition v168、verificationPhoto v15（共享实现 v14）、customerRating v11、teacherCreate v11。
+交付目标为 staffAccount v126、distributorPortal v8、faceRecognition v169、verificationPhoto v15（共享实现 v14）、customerRating v11、teacherCreate v11。
 
 客户查询新增建档老师筛选。已核对备份并依次部署 distributorPortal v7 和 faceRecognition v167。运行版本、配置、定时器及回下载的 22,662 个文件核对通过，旧版业务阶段协议和原有数据权限保留。未执行 SQL。小程序 0.3.115 已上传开发版，未提审。总部和老师组长的打卡、日报追踪按状态切换，每页最多 20 人，名单不显示电话。总部可点老师姓名查看老师主页。课件改为小程序内阅读，视频和课件的本地水印每分钟刷新。[部署记录](2026-12-20-training-creator-115.json)
 
@@ -70,3 +70,5 @@ PDF 首页修复已部署 staffAccount v123，沿用 SQL 123。核对运行版�
 
 
 当前两字母设备兼容已完成：SQL110经新的完整备份门禁执行，56表1881行计数一致，原public函数总指纹不变；faceRecognition v153已Active、health及9根文件回下载／原配置核对。小程序0.3.90于悉尼2026-12-12T19:33:23.399000+11:00取得官方CLI最终成功（退出0）及后台成功事件，上传后327暂存文件／301跟踪客户端字节核对。1126项Node回归及1项独立SQL验收通过；真实仪器开机、体验版切换、提审和正式发布未确认。见ble-two-letter-prefix-2026-12-12-verification.json及0.3.90-verification.json。0.3.89／v152回退基线保留，其余函数及旧迁移不重传／重跑。
+
+2026-12-28 门店新单固定未指定。已完成 SQL 125 的环境只需备份、部署 faceRecognition v169、核验运行版本和下载代码，再上传小程序开发版并覆盖体验版。无需重跑 SQL 或更新其他函数。

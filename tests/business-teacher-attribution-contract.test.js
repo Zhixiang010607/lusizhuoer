@@ -16,8 +16,8 @@ function section(startMarker, endMarker) {
   return cloud.slice(start, end);
 }
 
-assert.match(cloud, /const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION \? "v14" : "v168"/);
-assert.match(readme, /当前版本：`v168`/);
+assert.match(cloud, /const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION \? "v14" : "v169"/);
+assert.match(readme, /当前版本：`v169`/);
 
 const attributionSource = section("function teacherBusinessAttributionSourceCondition", "function trustedBusinessTeacherIdSql");
 const trustedTeacherId = section("function trustedBusinessTeacherIdSql", "function teacherBusinessOwnershipCondition");
@@ -57,8 +57,8 @@ assert.match(recharge, /\["NEW", "REFUND"\]\.includes\(applicationType\)/,
   "recharge and refund must share the teacher-selection matrix");
 assert.match(recharge, /caller\.role === "teacher"[\s\S]*teacherIdText !== String\(caller\.teacherId\)[\s\S]*"FORBIDDEN"/,
   "teacher submissions must reject attempts to select another teacher");
-assert.match(recharge, /const teacherId = caller\.role === "teacher"[\s\S]*positiveDatabaseId\(caller\.teacherId, "老师"\)[\s\S]*teacherIdText \? positiveDatabaseId\(teacherIdText, "老师"\) : null/,
-  "teacher submissions bind self while store recharge and refund keep teacher optional");
+assert.match(recharge, /const teacherId = caller\.role === "teacher"[\s\S]*positiveDatabaseId\(caller\.teacherId, "老师"\)\s*: null;/,
+  "teacher submissions bind self while store recharge and refund always leave teacher unset");
 assert.match(recharge, /t\.teacher_status = 'ACTIVE'[\s\S]*a\.role_code = 'teacher'[\s\S]*a\.account_status = 'ACTIVE'/,
   "a selected teacher must have an active teacher profile and login account");
 
@@ -68,8 +68,8 @@ assert.match(verificationQualification, /experienceVerification && caller\.role 
   "store and HQ experience verification must be rejected by role");
 assert.match(verificationQualification, /caller\.role === "teacher"[\s\S]*requestedTeacherId !== String\(caller\.teacherId\)[\s\S]*"FORBIDDEN"/,
   "teacher verification must reject attempts to select another teacher");
-assert.match(verificationQualification, /const teacherId = caller\.role === "teacher"[\s\S]*positiveDatabaseId\(caller\.teacherId, "老师"\)[\s\S]*requestedTeacherId \? positiveDatabaseId\(requestedTeacherId, "老师"\) : ""/,
-  "teacher verification binds self while store normal verification keeps teacher optional");
+assert.match(verificationQualification, /const teacherId = caller\.role === "teacher"[\s\S]*positiveDatabaseId\(caller\.teacherId, "老师"\)\s*: "";/,
+  "teacher verification binds self while store normal verification always leaves teacher unset");
 assert.match(verificationQualification, /teacher\.teacher_status = 'ACTIVE'[\s\S]*account\.role_code = 'teacher'[\s\S]*account\.account_status = 'ACTIVE'/,
   "a selected verification teacher must have an active profile and login account");
 assert.match(verificationFinalizer, /const teacherIdSql = teacherId \? `\$\{sqlText\(teacherId\)\}::bigint` : "NULL"/,

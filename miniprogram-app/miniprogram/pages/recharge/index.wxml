@@ -39,13 +39,10 @@
             <button class="gift-remove" data-index="{{index}}" bindtap="removeRechargeItem" disabled="{{busy || locked}}">删除</button>
           </view>
         </view>
-      <label wx:if="{{session.role !== 'teacher'}}" class="field">
-        <text class="field-label">业务老师{{session.role === 'teacher' ? '（自动绑定）' : '（可选）'}}</text>
-        <view wx:if="{{session.role === 'teacher'}}" class="readonly-field">{{selectedTeacher ? selectedTeacher.displayName : (store.id ? '请先确认客户并读取本人信息' : '选择门店后确认本人信息')}}</view>
-        <picker wx:else range="{{teacherLabels}}" value="{{teacherIndex}}" bindchange="selectTeacher" disabled="{{!customer || session.role === 'teacher' || loadingOptions}}">
-          <view class="picker"><text class="picker-value">{{selectedTeacher ? selectedTeacher.displayName : '不指定业务老师'}}</text></view>
-        </picker>
-      </label>
+      <view wx:if="{{session.role === 'store'}}" class="field">
+        <text class="field-label">业务老师</text>
+        <view class="readonly-field">未指定</view>
+      </view>
       <label class="field"><text class="field-label">门店留言（可选）</text><textarea class="textarea" maxlength="500" value="{{note}}" bindinput="inputNote" disabled="{{!customer}}" placeholder="{{customer ? '审核人员可在详情中看到' : '请先确认客户'}}" /></label>
     </view>
 

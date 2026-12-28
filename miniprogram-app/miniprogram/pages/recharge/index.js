@@ -53,7 +53,7 @@ Page({
   data: {
     session: {}, store: {}, stores: [], storeLabels: ["请选择门店"], storeIndex: 0, loadingStores: false,
     refund: false, customer: null, products: [], productLabels: [], productIndex: -1, selectedProduct: null,
-    teachers: [], teacherLabels: [], teacherIndex: 0, selectedTeacher: null, teacherOptionsReady: false, unitCount: "", rechargeItems: [], projectTotal: 0, projectCount: 0, projectError: "", note: "", loadingOptions: false,
+    selectedTeacher: null, teacherOptionsReady: false, unitCount: "", rechargeItems: [], projectTotal: 0, projectCount: 0, projectError: "", note: "", loadingOptions: false,
     giftProducts: [], giftProductLabels: ["请选择激活产品"], giftProductIndex: 0, selectedGiftProduct: null,
     giftProductQuantity: "", productGifts: [], loadingGiftProducts: false,
     busy: false, locked: false, recovering: false, ready: false, message: "", error: false
@@ -80,7 +80,6 @@ Page({
   onUnload() {
     this._businessTeacher = null;
     this._storeRequestEpoch = (this._storeRequestEpoch || 0) + 1;
-    this._teacherRequestEpoch = (this._teacherRequestEpoch || 0) + 1;
     this._productRequestEpoch = (this._productRequestEpoch || 0) + 1;
     this._giftProductRequestEpoch = (this._giftProductRequestEpoch || 0) + 1;
   },
@@ -127,13 +126,12 @@ Page({
     const store = pickerIndex ? this.data.stores[pickerIndex - 1] : { id: "", code: "", name: "" };
     if (!store || (pickerIndex && !store.id) || store.id === String(this.data.store.id || "")) return;
     setSelectedStore(store, this.data.session);
-    this._teacherRequestEpoch = (this._teacherRequestEpoch || 0) + 1;
     this._productRequestEpoch = (this._productRequestEpoch || 0) + 1;
     this._giftProductRequestEpoch = (this._giftProductRequestEpoch || 0) + 1;
     this.setData({
       store, storeIndex: pickerIndex,
       customer: null,
-      teachers: [], teacherLabels: [], teacherIndex: 0, selectedTeacher: null, teacherOptionsReady: false,
+      selectedTeacher: null, teacherOptionsReady: false,
       products: [], productLabels: [], productIndex: -1, selectedProduct: null,
       giftProducts: [], giftProductLabels: ["请选择激活产品"], giftProductIndex: 0,
       selectedGiftProduct: null, giftProductQuantity: "", productGifts: [], loadingGiftProducts: false,
@@ -175,39 +173,20 @@ Page({
   async loadTeachers() {
     const storeId = String(this.data.store.id || "");
     if (!storeId) return;
-    const requestEpoch = (this._teacherRequestEpoch || 0) + 1;
-    this._teacherRequestEpoch = requestEpoch;
     this.setData({ teacherOptionsReady: false });
     if (this.data.session.role === "teacher") {
       const mine = this._businessTeacher;
       const confirmed = Boolean(mine && mine.teacherId === String(this.data.session.teacherId || ""));
       this.setData({
-        teachers: confirmed ? [mine] : [], teacherLabels: confirmed ? [mine.displayName] : [],
-        selectedTeacher: confirmed ? mine : null, teacherIndex: confirmed ? 0 : -1,
+        selectedTeacher: confirmed ? mine : null,
         teacherOptionsReady: true,
         ...(!confirmed ? { message: "当前老师身份尚未确认，请重新进入办理页面", error: true } : {})
       });
       this.syncReady();
       return;
     }
-    try {
-      const result = await callFace("listActiveTeachers", { storeId });
-      if (requestEpoch !== this._teacherRequestEpoch || String(this.data.store.id || "") !== storeId) return;
-      const values = (result.teachers || []).map(teacher).filter((item) => item.teacherId);
-      const options = [{ teacherId: "", teacherCode: "", teacherName: "不指定业务老师", teacherPhone: "", displayName: "不指定业务老师" }, ...values];
-      this.setData({ teachers: options, teacherLabels: options.map((item) => item.displayName), selectedTeacher: options[0], teacherIndex: 0, teacherOptionsReady: true });
-      this.syncReady();
-    } catch (error) {
-      if (requestEpoch === this._teacherRequestEpoch && String(this.data.store.id || "") === storeId) {
-        const blankTeacher = { teacherId: "", teacherCode: "", teacherName: "不指定业务老师", teacherPhone: "", displayName: "不指定业务老师" };
-        this.setData({
-          teachers: [blankTeacher], teacherLabels: [blankTeacher.teacherName], teacherIndex: 0,
-          selectedTeacher: blankTeacher, teacherOptionsReady: true,
-          message: error.message || "老师列表读取失败；仍可不指定老师办理", error: true
-        });
-        this.syncReady();
-      }
-    }
+    this.setData({ selectedTeacher: null, teacherOptionsReady: this.data.session.role === "store" });
+    this.syncReady();
   },
   async loadProducts(expectedCustomerCode = String(this.data.customer?.customerCode || "")) {
     const refund = this.data.refund;
@@ -275,7 +254,6 @@ Page({
     }
   },
   selectProduct(event) { const index = Number(event.detail.value); this.setData({ message: "", error: false, productIndex: index, selectedProduct: this.data.products[index] || null }); this.syncReady(); },
-  selectTeacher(event) { const index = Number(event.detail.value); this.setData({ teacherIndex: index, selectedTeacher: this.data.teachers[index] || null }); this.syncReady(); },
   selectGiftProduct(event) {
     const pickerIndex = Number(event.detail.value || 0);
     this.setData({ giftProductIndex: pickerIndex, selectedGiftProduct: this.data.giftProducts[pickerIndex - 1] || null, message: "", error: false });
@@ -371,7 +349,7 @@ Page({
     const payload = {
       ...(lines.length > 1 ? { orderItems: lines.map(({productId, unitCount}) => ({productId, unitCount})) } : {}),
       storeId: this.data.store.id, applicationType: this.data.refund ? "REFUND" : "NEW", customerCode: this.data.customer.customerCode,
-      productId: lines[0].productId, teacherId: String(this.data.selectedTeacher?.teacherId || ""), unitCount: lines[0].unitCount, message: String(this.data.note || "").trim(),
+      productId: lines[0].productId, teacherId: this.data.session.role === "store" ? "" : String(this.data.selectedTeacher?.teacherId || ""), unitCount: lines[0].unitCount, message: String(this.data.note || "").trim(),
       productGifts: this.data.refund ? [] : this.data.productGifts.map((item) => ({ retailProductId: item.retailProductId, unitCount: item.unitCount }))
     };
     let intent;

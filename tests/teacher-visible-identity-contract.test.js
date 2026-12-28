@@ -23,8 +23,10 @@ assert.match(staff, /COALESCE\(NULLIF\(BTRIM\(t\.teacher_code\), ''\),[\s\S]*a\.
 assert.doesNotMatch(staff.slice(staff.indexOf('if (action === "listStaff")'), staff.indexOf('if (action === "listProducts")')), /LPAD\(a\.id::text, 3/,
   "staff IDs must never be truncated into duplicate three-character display codes");
 
-assert.match(face, /const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION \? "v14" : "v168"/);
-assert.match(face, /SELECT t\.id AS teacher_id, t\.teacher_code, t\.teacher_name, a\.phone AS teacher_phone/);
+assert.match(face, /const FUNCTION_VERSION = PHOTO_ONLY_FUNCTION \? "v14" : "v169"/);
+const roster = face.slice(face.indexOf("async function listActiveTeachers"), face.indexOf("async function listActiveProducts"));
+assert.doesNotMatch(roster, /executeSql/);
+assert.match(roster, /caller\.role === "teacher" \? \[\{[\s\S]*teacher_phone: caller\.teacherPhone\s*\}\] : \[\]/);
 assert.match(face, /teacherPhone: teacher\.teacher_phone/);
 assert.match(face, /teacherPhone: caller\.teacherPhone/);
 
@@ -43,7 +45,8 @@ for (const page of ["product-purchase", "recharge", "verification"]) {
   assert.match(js, /teacherPhone/);
   assert.match(js, /displayName: teacherName \+ \(teacherPhone/);
   assert.doesNotMatch(wxml, /teacherCode/);
-  assert.match(wxml, /selectedTeacher\.displayName/);
+  assert.match(wxml, /<view class="readonly-field">未指定<\/view>/);
+  assert.doesNotMatch(wxml, /selectTeacher|teacherLabels|selectedTeacher/);
 }
 
 assert.match(schema, /teacher_code VARCHAR\(32\) NOT NULL UNIQUE/);

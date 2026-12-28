@@ -1,0 +1,90 @@
+{
+  "page": [
+    [
+      "  errorFeedback\n} = require(\"../../services/ble-verification\");\n\nfunction businessTeacherId(data) {\n  return data.session.role === \"store\" ? \"\" : String(data.selectedTeacher?.teacherId || \"\");\n}\n\nfunction teacher(value = {}) {\n",
+      "  errorFeedback\n} = require(\"../../services/ble-verification\");\n\nfunction teacher(value = {}) {\n"
+    ],
+    [
+      "  data: {\n    session: {}, store: {}, stores: [], storeLabels: [\"请选择门店\"], storeIndex: 0, loadingStores: false,\n    experience: false, directExperience: false, directReceipt: null, supplement: false, customer: null, selectedTeacher: null, teacherOptionsReady: false, teacherReady: false,\n    products: [], productLabels: [], productIndex: -1, selectedProduct: null, unitCount: \"\", unitCountMax: 0, unitCountValid: false, note: \"\", captureReady: false, faceVerified: false,\n    faceRequestId: \"\", faceEvidenceToken: \"\", faceMessage: \"\", faceError: false, loadingOptions: false, verifying: false,\n",
+      "  data: {\n    session: {}, store: {}, stores: [], storeLabels: [\"请选择门店\"], storeIndex: 0, loadingStores: false,\n    experience: false, directExperience: false, directReceipt: null, supplement: false, customer: null, teachers: [], teacherLabels: [], teacherIndex: -1, selectedTeacher: null, teacherOptionsReady: false, teacherReady: false,\n    products: [], productLabels: [], productIndex: -1, selectedProduct: null, unitCount: \"\", unitCountMax: 0, unitCountValid: false, note: \"\", captureReady: false, faceVerified: false,\n    faceRequestId: \"\", faceEvidenceToken: \"\", faceMessage: \"\", faceError: false, loadingOptions: false, verifying: false,\n"
+    ],
+    [
+      "    this._bleStartGuard = false;\n    this._storeRequestEpoch = (this._storeRequestEpoch || 0) + 1;\n    this._productRequestEpoch = (this._productRequestEpoch || 0) + 1;\n    this._faceRequestEpoch = (this._faceRequestEpoch || 0) + 1;\n",
+      "    this._bleStartGuard = false;\n    this._storeRequestEpoch = (this._storeRequestEpoch || 0) + 1;\n    this._teacherRequestEpoch = (this._teacherRequestEpoch || 0) + 1;\n    this._productRequestEpoch = (this._productRequestEpoch || 0) + 1;\n    this._faceRequestEpoch = (this._faceRequestEpoch || 0) + 1;\n"
+    ],
+    [
+      "    if (camera) camera.reset();\n    setSelectedStore(store, this.data.session);\n    this._productRequestEpoch = (this._productRequestEpoch || 0) + 1;\n    this._faceRequestEpoch = (this._faceRequestEpoch || 0) + 1;\n",
+      "    if (camera) camera.reset();\n    setSelectedStore(store, this.data.session);\n    this._teacherRequestEpoch = (this._teacherRequestEpoch || 0) + 1;\n    this._productRequestEpoch = (this._productRequestEpoch || 0) + 1;\n    this._faceRequestEpoch = (this._faceRequestEpoch || 0) + 1;\n"
+    ],
+    [
+      "      store, storeIndex: pickerIndex, directExperience: false,\n      customer: null,\n      selectedTeacher: null, teacherOptionsReady: false, teacherReady: false,\n      products: [], productLabels: [], productIndex: -1, selectedProduct: null, unitCount: \"\", unitCountMax: 0, unitCountValid: false,\n      note: \"\", captureReady: false, faceVerified: false, faceRequestId: \"\", faceEvidenceToken: \"\",\n",
+      "      store, storeIndex: pickerIndex, directExperience: false,\n      customer: null,\n      teachers: [], teacherLabels: [], teacherIndex: -1, selectedTeacher: null, teacherOptionsReady: false, teacherReady: false,\n      products: [], productLabels: [], productIndex: -1, selectedProduct: null, unitCount: \"\", unitCountMax: 0, unitCountValid: false,\n      note: \"\", captureReady: false, faceVerified: false, faceRequestId: \"\", faceEvidenceToken: \"\",\n"
+    ],
+    [
+      "    const storeId = String(this.data.store.id || \"\");\n    if (!storeId) return;\n    this.setData({ teacherOptionsReady: false });\n    if (this.data.session.role === \"teacher\") {\n",
+      "    const storeId = String(this.data.store.id || \"\");\n    if (!storeId) return;\n    const requestEpoch = (this._teacherRequestEpoch || 0) + 1;\n    this._teacherRequestEpoch = requestEpoch;\n    this.setData({ teacherOptionsReady: false });\n    if (this.data.session.role === \"teacher\") {\n"
+    ],
+    [
+      "      const confirmed = Boolean(mine && mine.teacherId === String(this.data.session.teacherId || \"\"));\n      this.setData({\n        selectedTeacher: confirmed ? mine : null,\n        teacherOptionsReady: true,\n        ...(!confirmed ? { message: \"当前老师身份尚未确认，请重新进入办理页面\", error: true } : {})\n",
+      "      const confirmed = Boolean(mine && mine.teacherId === String(this.data.session.teacherId || \"\"));\n      this.setData({\n        teachers: confirmed ? [mine] : [], teacherLabels: confirmed ? [mine.displayName] : [],\n        selectedTeacher: confirmed ? mine : null, teacherIndex: confirmed ? 0 : -1,\n        teacherOptionsReady: true,\n        ...(!confirmed ? { message: \"当前老师身份尚未确认，请重新进入办理页面\", error: true } : {})\n"
+    ],
+    [
+      "      return;\n    }\n    this.setData({ selectedTeacher: null, teacherOptionsReady: this.data.session.role === \"store\" });\n    this.syncReady();\n  },\n  async loadProducts() {\n",
+      "      return;\n    }\n    try {\n      const result = await callFace(\"listActiveTeachers\", { storeId });\n      if (requestEpoch !== this._teacherRequestEpoch || String(this.data.store.id || \"\") !== storeId) return;\n      const activeTeachers = (result.teachers || []).map(teacher).filter((item) => item.teacherId);\n      const values = [{ teacherId: \"\", teacherCode: \"\", teacherName: \"不指定业务老师\", teacherPhone: \"\", displayName: \"不指定业务老师\" }, ...activeTeachers];\n      const mineIndex = 0;\n      const mine = values[0];\n      this.setData({\n        teachers: values,\n        teacherLabels: values.map((item) => item.displayName),\n        selectedTeacher: mine,\n        teacherIndex: mineIndex,\n        teacherOptionsReady: true\n      });\n      if (this.data.customer && this.data.experience) await this.loadProducts();\n      this.syncReady();\n    } catch (error) {\n      if (requestEpoch === this._teacherRequestEpoch && String(this.data.store.id || \"\") === storeId) {\n        const storeBlank = [{ teacherId: \"\", teacherCode: \"\", teacherName: \"不指定业务老师\", teacherPhone: \"\", displayName: \"不指定业务老师\" }];\n        this.setData({\n          teachers: storeBlank,\n          teacherLabels: storeBlank.map((item) => item.teacherName),\n          teacherIndex: storeBlank.length ? 0 : -1,\n          selectedTeacher: storeBlank[0] || null,\n          teacherOptionsReady: true,\n          message: error.message || \"老师列表读取失败；仍可不指定老师办理\",\n          error: true\n        });\n        this.syncReady();\n      }\n    }\n  },\n  async loadProducts() {\n"
+    ],
+    [
+      "    const storeId = String(this.data.store.id || \"\");\n    const customerCode = String(this.data.customer.customerCode || \"\");\n    const teacherId = businessTeacherId(this.data);\n    const requestEpoch = (this._productRequestEpoch || 0) + 1;\n    this._productRequestEpoch = requestEpoch;\n",
+      "    const storeId = String(this.data.store.id || \"\");\n    const customerCode = String(this.data.customer.customerCode || \"\");\n    const teacherId = String(this.data.selectedTeacher?.teacherId || \"\");\n    const requestEpoch = (this._productRequestEpoch || 0) + 1;\n    this._productRequestEpoch = requestEpoch;\n"
+    ],
+    [
+      "      && this.data.experience === experience\n      && String(this.data.customer?.customerCode || \"\") === customerCode\n      && (!experience || businessTeacherId(this.data) === teacherId);\n  },\n  selectProduct(event) {\n",
+      "      && this.data.experience === experience\n      && String(this.data.customer?.customerCode || \"\") === customerCode\n      && (!experience || String(this.data.selectedTeacher?.teacherId || \"\") === teacherId);\n  },\n  selectTeacher(event) {\n    if (this.data.qualificationActive) return;\n    const index = Number(event.detail.value);\n    this.setData({ teacherIndex: index, selectedTeacher: this.data.teachers[index] || null });\n    if (this.data.experience) {\n      this.resetBusinessSelection();\n      if (this.data.customer && this.data.selectedTeacher) this.loadProducts();\n    } else {\n      this.resetFace();\n      this.syncReady();\n    }\n  },\n  selectProduct(event) {\n"
+    ],
+    [
+      "      loadingOptions: false, ready: false,\n      ...(clearNote ? { note: \"\" } : {}),\n      ...(resetTeacher ? { selectedTeacher: null } : {})\n    });\n    this.resetFace();\n",
+      "      loadingOptions: false, ready: false,\n      ...(clearNote ? { note: \"\" } : {}),\n      ...(resetTeacher ? (() => {\n        const blankIndex = this.data.teachers.findIndex((item) => !item.teacherId);\n        return { teacherIndex: blankIndex, selectedTeacher: blankIndex >= 0 ? this.data.teachers[blankIndex] : null };\n      })() : {})\n    });\n    this.resetFace();\n"
+    ],
+    [
+      "      customerCode: String(this.data.customer.customerCode || \"\"),\n      productId: String(this.data.selectedProduct?.productId || \"\"),\n      teacherId: businessTeacherId(this.data),\n      unitCount\n    };\n",
+      "      customerCode: String(this.data.customer.customerCode || \"\"),\n      productId: String(this.data.selectedProduct?.productId || \"\"),\n      teacherId: String(this.data.selectedTeacher?.teacherId || \"\"),\n      unitCount\n    };\n"
+    ],
+    [
+      "      && String(this.data.customer?.customerCode || \"\") === identity.customerCode\n      && String(this.data.selectedProduct?.productId || \"\") === identity.productId\n      && businessTeacherId(this.data) === identity.teacherId\n      && Number(this.data.unitCount) === identity.unitCount;\n  },\n",
+      "      && String(this.data.customer?.customerCode || \"\") === identity.customerCode\n      && String(this.data.selectedProduct?.productId || \"\") === identity.productId\n      && String(this.data.selectedTeacher?.teacherId || \"\") === identity.teacherId\n      && Number(this.data.unitCount) === identity.unitCount;\n  },\n"
+    ],
+    [
+      "    const identity = {\n      storeId: this.data.store.id, customerCode: this.data.customer.customerCode, productId: this.data.selectedProduct.productId,\n      unitCount, teacherId: businessTeacherId(this.data), verificationType: this.data.experience ? \"EXPERIENCE\" : \"NORMAL\", message: String(this.data.note || \"\").trim()\n    };\n    let intent;\n",
+      "    const identity = {\n      storeId: this.data.store.id, customerCode: this.data.customer.customerCode, productId: this.data.selectedProduct.productId,\n      unitCount, teacherId: String(this.data.selectedTeacher?.teacherId || \"\"), verificationType: this.data.experience ? \"EXPERIENCE\" : \"NORMAL\", message: String(this.data.note || \"\").trim()\n    };\n    let intent;\n"
+    ],
+    [
+      "      productId: this.data.selectedProduct.productId,\n      unitCount,\n      teacherId: businessTeacherId(this.data),\n      verificationType: \"SUPPLEMENT\",\n      message: String(this.data.note || \"\").trim()\n",
+      "      productId: this.data.selectedProduct.productId,\n      unitCount,\n      teacherId: String(this.data.selectedTeacher?.teacherId || \"\"),\n      verificationType: \"SUPPLEMENT\",\n      message: String(this.data.note || \"\").trim()\n"
+    ]
+  ],
+  "cloud": [
+    [
+      "\nasync function listActiveTeachers(event = {}) {\n  // Legacy store clients prepend their own blank option. Never disclose a roster.\n  const caller = await activeBusinessCaller(event);\n  const rows = caller.role === \"teacher\" ? [{\n",
+      "\nasync function listActiveTeachers(event = {}) {\n  // Teachers are not permanently assigned to one store in the canonical\n  // schema. A real active store caller may choose only teachers whose profile\n  // and login account are both active.\n  const caller = await activeBusinessCaller(event);\n  const rows = caller.role === \"teacher\" ? [{\n"
+    ],
+    [
+      "    teacher_name: caller.teacherName,\n    teacher_phone: caller.teacherPhone\n  }] : [];\n  return {\n    ok: true,\n",
+      "    teacher_name: caller.teacherName,\n    teacher_phone: caller.teacherPhone\n  }] : await executeSql(\n    `SELECT t.id AS teacher_id, t.teacher_code, t.teacher_name, a.phone AS teacher_phone\n       FROM public.teachers t\n      JOIN public.staff_accounts a ON a.id = t.staff_account_id\n      WHERE t.teacher_status = 'ACTIVE'\n        AND a.role_code = 'teacher'\n        AND a.account_status = 'ACTIVE'\n      ORDER BY t.teacher_name, t.teacher_code\n      LIMIT 1000`\n  );\n  return {\n    ok: true,\n"
+    ],
+    [
+      "  const teacherId = caller.role === \"teacher\"\n    ? positiveDatabaseId(caller.teacherId, \"老师\")\n    : \"\";\n  let selectedTeacher = null;\n  if (teacherId) {\n",
+      "  const teacherId = caller.role === \"teacher\"\n    ? positiveDatabaseId(caller.teacherId, \"老师\")\n    : (requestedTeacherId ? positiveDatabaseId(requestedTeacherId, \"老师\") : \"\");\n  let selectedTeacher = null;\n  if (teacherId) {\n"
+    ],
+    [
+      "  const teacherId = caller.role === \"teacher\"\n    ? positiveDatabaseId(caller.teacherId, \"老师\")\n    : null;\n  const unitCount = Number(event.unitCount);\n  if (!Number.isInteger(unitCount) || unitCount < 1 || unitCount > 999) {\n",
+      "  const teacherId = caller.role === \"teacher\"\n    ? positiveDatabaseId(caller.teacherId, \"老师\")\n    : (teacherIdText ? positiveDatabaseId(teacherIdText, \"老师\") : null);\n  const unitCount = Number(event.unitCount);\n  if (!Number.isInteger(unitCount) || unitCount < 1 || unitCount > 999) {\n"
+    ],
+    [
+      "  if (caller.role === \"teacher\" && requestedTeacherId && requestedTeacherId !== String(caller.teacherId)) {\n    fail(\"老师账号只能把核销绑定到本人。\", \"FORBIDDEN\");\n  }\n  const teacherId = caller.role === \"teacher\"\n    ? positiveDatabaseId(caller.teacherId, \"老师\")\n    : \"\";\n  const message = String(event.message || \"\").trim();\n  if (message.length > 500) fail(\"门店留言不能超过 500 个字符。\", \"MESSAGE_TOO_LONG\");\n",
+      "  if (caller.role === \"teacher\" && requestedTeacherId && requestedTeacherId !== String(caller.teacherId)) {\n    fail(\"老师账号只能把核销绑定到本人。\", \"FORBIDDEN\");\n  }\n  const teacherId = caller.role === \"teacher\"\n    ? positiveDatabaseId(caller.teacherId, \"老师\")\n    : (requestedTeacherId ? positiveDatabaseId(requestedTeacherId, \"老师\") : \"\");\n  const message = String(event.message || \"\").trim();\n  if (message.length > 500) fail(\"门店留言不能超过 500 个字符。\", \"MESSAGE_TOO_LONG\");\n"
+    ],
+    [
+      "      && requestedTeacherId !== String(caller.teacherId)) {\n    fail(\"老师账号只能把核销绑定到本人。\", \"FORBIDDEN\");\n  }\n  const teacherId = caller.role === \"teacher\"\n    ? positiveDatabaseId(caller.teacherId, \"老师\")\n    : \"\";\n  const message = String(event.message || \"\").trim();\n  if (message.length > 500) fail(\"门店留言不能超过 500 个字符。\", \"MESSAGE_TOO_LONG\");\n",
+      "      && requestedTeacherId !== String(caller.teacherId)) {\n    fail(\"老师账号只能把核销绑定到本人。\", \"FORBIDDEN\");\n  }\n  const teacherId = caller.role === \"teacher\"\n    ? positiveDatabaseId(caller.teacherId, \"老师\")\n    : (requestedTeacherId ? positiveDatabaseId(requestedTeacherId, \"老师\") : \"\");\n  const message = String(event.message || \"\").trim();\n  if (message.length > 500) fail(\"门店留言不能超过 500 个字符。\", \"MESSAGE_TOO_LONG\");\n"
+    ]
+  ]
+}

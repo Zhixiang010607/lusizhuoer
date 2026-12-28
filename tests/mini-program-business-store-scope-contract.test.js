@@ -362,8 +362,8 @@ test("all mini-program teacher-roster callers are covered by the teacher/store b
     const file = path.join(mini, "pages", directory, "index.js");
     if (fs.existsSync(file) && fs.readFileSync(file, "utf8").includes('callFace("listActiveTeachers"')) callers.push(directory);
   }
-  assert.deepEqual(callers.sort(), ["product-purchase", "recharge", "verification"]);
-  for (const directory of [...callers, "customer-create"]) {
+  assert.deepEqual(callers, []);
+  for (const directory of ["product-purchase", "recharge", "verification", "customer-create"]) {
     const source = fs.readFileSync(path.join(mini, "pages", directory, "index.js"), "utf8");
     assert.doesNotMatch(source, /当前老师不在该门店|可办理老师名单/);
   }
@@ -419,7 +419,7 @@ for (const [label, name, options] of sevenEntries) {
   }
 
   if (name !== "customer-create" && options.mode !== "EXPERIENCE") {
-    test(`${label}: a store's optional-teacher read failure does not invent a mandatory teacher restriction`, async () => {
+    test(`${label}: store has no roster request or teacher picker and can continue unassigned`, async () => {
       const { page, calls } = loadPage(`pages/${name}/index.js`, storeSession, {}, action => {
         if (action === "listActiveTeachers") throw Error("示例网络中断");
         return responseFor(action);
@@ -428,7 +428,9 @@ for (const [label, name, options] of sevenEntries) {
       await settlePageTasks();
       assert.equal(page.data.store.id, selectedStore.id);
       assert.equal(page.data.teacherOptionsReady, true);
-      assert.equal(page.data.selectedTeacher.teacherId, "");
+      assert.equal(page.data.selectedTeacher, null);
+      assert.equal(page.selectTeacher, undefined);
+      assert.equal(calls.some(call => call.action === "listActiveTeachers"), false);
       assert.doesNotMatch(page.data.message, /老师.*名单|禁止核销|禁止提交/);
       assert.equal(calls.some(call => call.action === "getTeacherBusinessContext"), false);
     });
@@ -498,8 +500,10 @@ test("store-scoped controls stay disabled until the embedded store and customer 
   const purchase = fs.readFileSync(path.join(mini, "pages", "product-purchase", "index.wxml"), "utf8");
   const verification = fs.readFileSync(path.join(mini, "pages", "verification", "index.wxml"), "utf8");
 
-  assert.match(recharge, /disabled="\{\{!customer \|\| session\.role === 'teacher' \|\| loadingOptions\}\}"/,
-    "recharge teacher selection must remain unavailable before a customer is confirmed");
+  for (const form of [recharge, purchase, verification]) {
+    assert.match(form, /<view wx:if="\{\{session\.role === 'store'\}\}" class="field">\s*<text class="field-label">业务老师<\/text>\s*<view class="readonly-field">未指定<\/view>/);
+    assert.doesNotMatch(form, /bindchange="selectTeacher"/);
+  }
   assert.match(recharge, /<input[^>]*bindinput="inputCount"[^>]*disabled="\{\{!customer \|\| busy\}\}"/,
     "recharge unit entry must be disabled before a customer is confirmed");
   assert.match(recharge, /<textarea[^>]*disabled="\{\{!customer\}\}"[^>]*placeholder="\{\{customer \?/,
@@ -546,4 +550,36 @@ for (const frozenCount of [0, 8, 10]) {
       assert.equal(page.data.ready,count>0 && count<=usableCount);
     }
   });
+}
+
+for (const mode of ["NORMAL", "SUPPLEMENT"]) {
+  for (const identity of ["primary", "child", "teacher"]) {
+    test(identity + " " + mode + " keeps the trusted teacher in both pending intent and request", async () => {
+      const session = identity === "teacher" ? teacherSession : { ...storeSession, uid: "qa-" + identity };
+      const intents = [];
+      const { page, calls } = loadPage("pages/verification/index.js", session, {
+        begin(type, payload) { intents.push({ type, payload }); return { clientRequestId: "qa-intent" }; }
+      }, () => { throw Error("stop at API boundary"); });
+      page.setData({
+        session, store: selectedStore, customer: { customerCode: "QA-C" },
+        selectedTeacher: { teacherId: "9" }, selectedProduct: { productId: "5" },
+        unitCount: "2", unitCountMax: 4, teacherOptionsReady: true, ready: true,
+        faceRequestId: "qa-verified", faceEvidenceToken: "a".repeat(48), supplement: mode === "SUPPLEMENT"
+      });
+      await page.submit();
+      assert.equal(intents.length, 1);
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].action, mode === "NORMAL" ? "createVerificationBleQualification" : "createSupplementVerificationApplication");
+      const { payload } = calls[0];
+      assert.equal(payload.teacherId, identity === "teacher" ? "9" : "");
+      assert.equal(intents[0].payload.teacherId, payload.teacherId);
+      assert.equal(payload.unitCount, 2);
+      assert.equal(payload.storeId, selectedStore.id);
+      assert.equal(payload.clientRequestId, "qa-intent");
+      if (mode === "NORMAL") {
+        assert.equal(payload.faceRequestId, page.data.faceRequestId);
+        assert.equal(payload.faceEvidenceToken, "a".repeat(48));
+      }
+    });
+  }
 }
