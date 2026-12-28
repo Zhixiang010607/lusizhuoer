@@ -258,3 +258,38 @@ test("cached PDF honors a fresh watermark disable, and capture protection still 
   assert.deepEqual(effects,["hidden"]);
   h.page.onHide();assert.deepEqual(effects,["hidden","none"]);
 });
+
+test("PDF controls float over the same pages, ignore a pinch and reset on back or an account change", async () => {
+  for (const role of ["hq","teacher","store","distributor"]) {
+    const h = harness({ role, cached:"/private/cached.pdf" });
+    const p = h.page;
+    await p.openMaterial(tap);
+    const {reader, mark} = p.data;
+    const touches=[];
+    p._reader.touch = points => touches.push(points.length);
+    const touch = (type, n) => p.touchPdf({type, touches: Array(n).fill({})});
+    assert.equal(p.data.pdfTools, false);
+    p.togglePdfTools();
+    assert.equal(p.data.pdfTools, true);
+    touch("touchstart",2); touch("touchend",1); touch("touchend",0);
+    p.togglePdfTools();
+    assert.equal(p.data.pdfTools, true);
+    touch("touchstart",1); touch("touchend",0);
+    p.togglePdfTools();
+    assert.equal(p.data.pdfTools, false);
+    assert.deepEqual(touches,[2,1,0,1,0]);
+    assert.equal(p.data.reader, reader);
+    assert.equal(p.data.mark, mark);
+    assert.equal(h.opened.length,1);
+    p.togglePdfTools();
+    p.leaveViewer();
+    assert.equal(p.data.reader,null);
+    assert.equal(p.data.pdfTools,false);
+    assert.equal(p.data.mark,null);
+    await p.openMaterial(tap);
+    h.switchActor();
+    p.togglePdfTools();
+    assert.equal(p.data.reader,null);
+    assert.equal(p.data.pdfTools,false);
+  }
+});

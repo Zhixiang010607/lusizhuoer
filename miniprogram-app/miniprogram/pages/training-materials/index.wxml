@@ -13,16 +13,17 @@
     </view>
   </view>
 </template>
+<page-container wx:if="{{useViewerBack && (reader || expanded)}}" show="{{true}}" overlay="{{false}}" duration="{{0}}" custom-style="height:0;background:transparent" bindbeforeleave="leaveViewer" />
 <view wx:if="{{reader}}" class="pdf-reader">
-  <view class="reader-toolbar">
+  <view wx:if="{{pdfTools}}" class="reader-toolbar">
     <text class="reader-pages">{{reader.number}} / {{reader.count}}</text>
     <button class="zoom-out" aria-label="缩小" data-step="-0.5" bindtap="zoomPdf" disabled="{{reader.zoom <= 1}}">−</button>
     <text class="zoom-level">{{reader.percent}}%</text>
     <button class="zoom-in" aria-label="放大" data-step="0.5" bindtap="zoomPdf" disabled="{{reader.zoom >= 3}}">＋</button>
-    <button class="close-reader" bindtap="closeReader">关闭</button>
   </view>
+  <button wx:if="{{pdfTools && !useViewerBack}}" class="viewer-back" aria-label="返回学习列表" bindtap="closeReader"><view class="viewer-arrow"></view></button>
   <canvas type="2d" class="sheet-canvas" />
-  <view class="reader-window">
+  <view class="reader-window" bindtap="togglePdfTools">
     <scroll-view class="reader-scroll" scroll-y scroll-x scroll-top="{{pdfTop}}" scroll-left="{{pdfLeft}}" bindscroll="scrollPdf" bindtouchstart="touchPdf" bindtouchmove="touchPdf" bindtouchend="touchPdf" bindtouchcancel="touchPdf">
       <view class="reader-sheets" style="width:{{reader.width}}px;height:{{reader.extent}}px">
         <block wx:for="{{reader.slots}}" wx:key="index">
@@ -120,18 +121,22 @@
           <text wx:if="{{isHq && item.status === 'PUBLISHED' && item.settings}}" class="material-meta material-audience">{{item.audienceLabel}} · {{item.watermarkEnabled ? '有水印' : '无水印'}}</text>
         </view>
         <view class="material-actions">
-          <button class="read-button" data-id="{{item.id}}" bindtap="openMaterial" disabled="{{openingId || busy || item.status !== 'PUBLISHED'}}">{{item.status === 'ARCHIVED' ? '待清理' : openingId === item.id ? '打开中…' : item.kind === 'VIDEO' ? '播放' : '阅读全文'}}</button>
+          <button class="read-button" data-id="{{item.id}}" bindtap="openMaterial" disabled="{{openingId || busy || item.status !== 'PUBLISHED'}}">{{item.status === 'ARCHIVED' ? '待清理' : openingId === item.id ? '打开中…' : item.kind === 'VIDEO' ? (player && player.id === item.id ? '收起' : '播放') : '阅读全文'}}</button>
           <button wx:if="{{isHq && item.status === 'PUBLISHED' && item.settings}}" class="edit-settings" data-id="{{item.id}}" bindtap="editSettings" disabled="{{busy || openingId}}">修改设置</button>
           <button wx:if="{{isHq}}" class="status-button" data-id="{{item.id}}" bindtap="archiveMaterial" disabled="{{busy}}">删除</button>
         </view>
       </view>
       <view wx:if="{{player && player.id === item.id}}" class="video-box {{expanded ? 'video-expanded' : ''}}">
-        <view class="video-tools">
-          <button class="video-expand" bindtap="expandVideo">{{expanded ? '退出全屏' : '全屏'}}</button>
-          <button bindtap="closeVideo">关闭</button>
-        </view>
         <view class="video-frame {{portraitVideo ? 'video-portrait' : ''}}">
-          <video data-id="{{item.id}}" class="training-video" src="{{player.url}}" controls autoplay object-fit="contain" show-fullscreen-btn="{{false}}" show-casting-button="{{false}}" show-background-playback-button="{{false}}" bindloadedmetadata="videoMetadata" binderror="videoError">
+          <video data-id="{{item.id}}" class="training-video" src="{{player.url}}" controls autoplay object-fit="contain" show-fullscreen-btn="{{false}}" show-casting-button="{{false}}" show-background-playback-button="{{false}}" bindloadedmetadata="videoMetadata" binderror="videoError"
+            bindplay="showVideoTools" bindpause="showVideoTools" bindended="showVideoTools" bindtap="showVideoTools" bindcontrolstoggle="showVideoTools">
+            <cover-view wx:if="{{videoTools}}" class="video-expand {{expanded ? 'is-expanded' : ''}}" role="button" aria-label="{{expanded ? '退出全屏' : '全屏'}}" catchtap="expandVideo">
+              <cover-view class="video-corner top-left"></cover-view>
+              <cover-view class="video-corner top-right"></cover-view>
+              <cover-view class="video-corner bottom-left"></cover-view>
+              <cover-view class="video-corner bottom-right"></cover-view>
+            </cover-view>
+            <cover-view wx:if="{{videoTools && expanded && !useViewerBack}}" class="viewer-back" role="button" aria-label="返回学习列表" catchtap="closeVideo"><cover-view class="viewer-arrow"></cover-view></cover-view>
             <cover-view wx:if="{{mark}}" class="viewer-mark video-mark" style="{{videoMarkStyle}}">
               <cover-view>{{mark.name}} · {{mark.code}}</cover-view><cover-view>{{mark.time}}</cover-view>
             </cover-view>

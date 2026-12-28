@@ -101,7 +101,7 @@ async function open(page, filePath, material, check) {
     if (!current()) return;
     check();
     extend();
-    top = Math.min(top, Math.max(0, extent - height + (width >= 700 ? 60 : 50)));
+    top = Math.min(top, Math.max(0, extent - height));
     left = Math.min(left, Math.max(0, sheetWidth() - width));
     let at = 0;
     while (at + 1 < sheets.length && sheets[at + 1].y <= top + height * 0.35) at++;

@@ -586,3 +586,82 @@ test("a list restored after backing out of pending confirmation resumes only the
   assert.equal(saved.size,0);
   library.page.onUnload();
 });
+
+test("viewer tools hide after three seconds of playback, taps rearm, pause and end keep controls visible", async () => {
+  for (const role of ["hq", "teacher", "store", "distributor"]) {
+    const timers = new Map();
+    const h = fixture({role, params:{kind:"VIDEO"}, clock:{
+      setTimeout(fn, delay) { timers.set(fn, delay); return fn; },
+      clearTimeout(fn) { timers.delete(fn); }
+    }});
+    const p = h.page;
+    await tick();
+    await p.openVideo(video);
+    const event = (type, show, id=video.id) => p.showVideoTools({type, detail:{show}, currentTarget:{dataset:{id}}});
+    const pending = () => [...timers].filter(([,delay]) => delay === 3000).map(([fn])=>fn);
+    const expire = () => {
+      const [fn] = pending();
+      assert.equal(pending().length, 1);
+      timers.delete(fn);
+      fn();
+    };
+    const {player, mark} = p.data, count = h.calls.length;
+    event("play");
+    const stale = pending()[0];
+    event("tap");
+    stale();
+    assert.equal(p.data.videoTools,true);
+    expire();
+    assert.equal(p.data.videoTools,false);
+    event("controlstoggle", false);
+    event("pause", true, "different");
+    assert.equal(p.data.videoTools,false);
+    event("controlstoggle", true);
+    assert.equal(p.data.videoTools,true);
+    expire();
+    for (const type of ["pause","ended"]) {
+      event(type);
+      assert.equal(p.data.videoTools,true);
+      assert.equal(pending().length,0);
+      event("play");
+      expire();
+    }
+    event("tap");
+    p.expandVideo();
+    assert.equal(pending().length,1);
+    await p.onPullDownRefresh();
+    assert.equal(p.data.player,player);
+    assert.equal(p.data.mark,mark);
+    assert.deepEqual(h.calls.slice(count),["stopped"]);
+    const last = pending()[0];
+    p.leaveViewer();
+    assert.equal(p.data.player,null);
+    assert.equal(p.data.mark,null);
+    assert.equal(pending().length,0);
+    await p.openVideo(video);
+    last();
+    assert.equal(p.data.videoTools,true);
+    event("play");
+    await p.openMaterial({currentTarget:{dataset:{id:video.id}}});
+    assert.equal(p.data.player,null);
+    assert.equal(pending().length,0);
+    p.onUnload();
+  }
+});
+
+test("video tools cannot reopen on identity change, hide or unload", async () => {
+  for (const mode of ["account","hide","unload"]) {
+    const h = fixture({params:{kind:"VIDEO"}});
+    await tick();
+    const p=h.page, event={type:"play",currentTarget:{dataset:{id:video.id}}};
+    await p.openVideo(video);
+    p.showVideoTools(event);
+    assert.ok(p._toolsTimer);
+    if (mode === "account") h.globalData.session={...h.globalData.session,loginAt:"different"};
+    else if (mode === "hide") p.onHide();
+    else p.onUnload();
+    p.showVideoTools(event);
+    assert.equal(p._toolsTimer,null);
+    if (mode !== "unload") assert.equal(p.data.player,null);
+  }
+});

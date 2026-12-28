@@ -131,6 +131,7 @@ function sameReader(session) {
 Page({
   data: {
     uploadMode: false, publishSettings: newSettings(), settingsSheet: null,
+    useViewerBack: false, pdfTools: false, videoTools: false,
     reader: null, pdfTop: 0, pdfLeft: 0, mark: null, videoMarkStyle: "", portraitVideo: false, expanded: false,
     kind: "PDF", covers: {}, player: null, videoTask: null, localRetry: false,
     session: {}, isHq: false, loading: true, busy: false, openingId: "", keyword: "",
@@ -145,7 +146,10 @@ Page({
     if (!session) return;
     const uploadMode = session.role === "hq" && options.view === "upload";
     const kind = options.kind === "VIDEO" ? "VIDEO" : "PDF";
-    this.setData({ session, isHq: session.role === "hq", uploadMode, kind, loading: !uploadMode });
+    // In a normal page stack, the native back arrow dismisses the viewer first.
+    const useViewerBack = !uploadMode && typeof getCurrentPages === "function" &&
+      getCurrentPages().length > 1 && wx.canIUse?.("page-container") === true;
+    this.setData({ session, isHq: session.role === "hq", uploadMode, kind, loading: !uploadMode, useViewerBack });
     if (uploadMode) wx.setNavigationBarTitle?.({ title: kind === "VIDEO" ? "上传视频" : "上传文件" });
     if (session.role === "hq") {
       this._localKey = "training-local-pdf-v1-" + session.staffId;
@@ -190,7 +194,7 @@ Page({
     else wx.redirectTo({ url: "/pages/training-materials/index?kind=" + this.data.kind });
   },
   onPullDownRefresh() {
-    const work = !this.data.uploadMode && !this.data.busy && !this.data.reader && !this.data.settingsSheet
+    const work = !this.data.uploadMode && !this.data.busy && !this.data.reader && !this.data.expanded && !this.data.settingsSheet
       ? this.loadMaterials() : Promise.resolve();
     return work.finally(() => wx.stopPullDownRefresh());
 
@@ -234,6 +238,7 @@ Page({
     this.closeVideo(); this._visible = false; this._refreshOnShow = true; this.stopProgressTicker(); },
   onUnload() {
     this._unloaded = true;
+    this.clearVideoToolsTimer();
     this._picker = this._ticket = null;
     this.closeReader();
     this.stopMark();
@@ -278,7 +283,13 @@ Page({
     this._markKind = null;
     if (!this._unloaded && this.data.mark) this.setData({ mark: null });
   },
+  leaveViewer() {
+    if (this._unloaded) return;
+    if (this.data.reader) this.closeReader();
+    else if (this.data.expanded) this.closeVideo();
+  },
   closeReader() {
+    this._pdfGesture = false;
     this._readEpoch = (this._readEpoch || 0) + 1;
     this._downloadTask?.abort?.();
     this._downloadTask = null;
@@ -286,7 +297,7 @@ Page({
     this._reader?.close();
     this._reader = null;
     if (!this._unloaded && this.data.kind === "PDF") {
-      this.setData({ reader: null, openingId: "", pdfTop: 0, pdfLeft: 0 });
+      this.setData({ reader: null, pdfTools: false, openingId: "", pdfTop: 0, pdfLeft: 0 });
     }
     this.stopMark("PDF");
     this.releaseCapture("PDF");
@@ -301,7 +312,16 @@ Page({
     try { this._reader[action](value); } catch (_) { this.pdfFailed(); }
   },
   scrollPdf(event) { this.readerAction("scroll", event.detail); },
-  touchPdf(event) { this.readerAction("touch", event.touches); },
+  touchPdf(event) {
+    if (event.type === "touchstart" && event.touches?.length === 1) this._pdfGesture = false;
+    if (event.touches?.length > 1 || event.type === "touchcancel") this._pdfGesture = true;
+    this.readerAction("touch", event.touches);
+  },
+  togglePdfTools() {
+    if (this._pdfGesture || this._unloaded || !this._reader || !this.data.reader) return;
+    if (!sameReader(this.data.session)) return this.closeReader();
+    this.setData({ pdfTools: !this.data.pdfTools });
+  },
   zoomPdf(event) { this.readerAction("zoom", Number(event.currentTarget.dataset.step)); },
   onResize({ size } = {}) {
     if (this._unloaded || this._visible === false || !(size?.windowWidth > 0 && size.windowHeight > 0)) return;
@@ -315,11 +335,36 @@ Page({
     this._videoLandscape = landscape;
     this.resizeVideo(landscape || this._portraitExpanded);
   },
+  clearVideoToolsTimer() {
+    if (this._toolsTimer != null) clearTimeout(this._toolsTimer);
+    this._toolsTimer = null;
+  },
+  showVideoTools(event) {
+    const player = this.data.player;
+    if (!player || this._unloaded || this._visible === false) return;
+    if (event && event.currentTarget.dataset.id !== player.id) return;
+    if (!sameReader(this.data.session)) return this.closeVideo();
+    // Native playback controls still own play, seek and sound. Only our
+    // fullscreen icon follows this one-shot timer, never a polling loop.
+    if (event?.type === "controlstoggle" && !event.detail?.show) return;
+    if (event?.type === "play") this._playing = true;
+    if (event?.type === "pause" || event?.type === "ended") this._playing = false;
+    this.clearVideoToolsTimer();
+    if (!this.data.videoTools) this.setData({ videoTools: true });
+    if (!this._playing) return;
+    const timer = this._toolsTimer = setTimeout(() => {
+      if (this._toolsTimer !== timer || this._unloaded || player !== this.data.player) return;
+      this._toolsTimer = null;
+      this.setData({ videoTools: false });
+    }, 3000);
+    timer?.unref?.();
+  },
   expandVideo() {
     if (this.data.player && sameReader(this.data.session)) this.resizeVideo(!this.data.expanded);
   },
   resizeVideo(expanded) {
     this.setData({ expanded, videoMarkStyle: "" }, () => this.placeVideoMark());
+    this.showVideoTools();
   },
   videoMetadata({ currentTarget, detail }) {
     if (!this.data.player || currentTarget.dataset.id !== this.data.player.id || this._unloaded ||
@@ -643,7 +688,8 @@ Page({
         const size = wx.getWindowInfo?.();
         if (size) this._videoLandscape = size.windowHeight > 0 && size.windowWidth > size.windowHeight;
       } catch (_) { /* Manual expansion remains available on older devices. */ }
-      this.setData({ player: { id: row.id, url: access.url }, expanded: this._videoLandscape });
+      this._playing = false;
+      this.setData({ player: { id: row.id, url: access.url }, expanded: this._videoLandscape, videoTools: true });
     } catch (_) {
       if (this._playEpoch === epoch) this.releaseCapture("VIDEO");
       if (valid()) {
@@ -653,12 +699,14 @@ Page({
     } finally { if (valid()) this.setData({ openingId: "" }); }
   },
   closeVideo() {
+    this.clearVideoToolsTimer();
+    this._playing = false;
     this._playEpoch = (this._playEpoch || 0) + 1;
     this.releaseCapture("VIDEO");
     this._videoAspect = null;
     this._markMeasure = (this._markMeasure || 0) + 1;
     this.stopMark("VIDEO");
-    if (!this._unloaded && (this.data.kind === "VIDEO" || this.data.player)) this.setData({ player: null, expanded: false, videoMarkStyle: "", portraitVideo: false, openingId: "" });
+    if (!this._unloaded && (this.data.kind === "VIDEO" || this.data.player)) this.setData({ player: null, expanded: false, videoTools: false, videoMarkStyle: "", portraitVideo: false, openingId: "" });
   },
   videoError(event) {
     if (event.currentTarget.dataset.id !== this.data.player?.id) return;
@@ -864,7 +912,10 @@ Page({
     if (!id || this.data.openingId || this.data.busy || this.data.materials.find((item) => item.id === id)?.status === "ARCHIVED") return;
     const row = this.data.materials.find(item => item.id === id);
     if (!row || row.status !== "PUBLISHED" || this.data.reader || this._visible === false || !sameReader(this.data.session)) return;
-    if (row.kind === "VIDEO") return this.openVideo(row);
+    if (row.kind === "VIDEO") {
+      if (this.data.player?.id === id) return this.closeVideo();
+      return this.openVideo(row);
+    }
     const epoch = this._readEpoch = (this._readEpoch || 0) + 1;
     this.setData({ openingId: id, message: "正在打开全屏 PDF…", error: false });
     wx.showLoading({ title: "正在打开", mask: true });

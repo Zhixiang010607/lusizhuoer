@@ -145,3 +145,20 @@ test("HQ Web shares the same concise private training library contract", () => {
   assert.match(phoneAuth, /listTrainingMaterials/);
   assert.match(phoneAuth, /getTrainingMaterialAccess/);
 });
+
+test("immersive viewers use the available viewport with one back action and no permanent toolbar", () => {
+  const reader = read("miniprogram-app/miniprogram/pages/training-materials/pdf-reader.js");
+  assert.match(pageMarkup, /page-container[^>]*useViewerBack[^>]*bindbeforeleave="leaveViewer"/);
+  assert.match(pageMarkup, /wx:if="{{pdfTools}}" class="reader-toolbar"/);
+  assert.match(pageMarkup, /class="reader-window" bindtap="togglePdfTools"/);
+  assert.match(pageMarkup, /pdfTools && !useViewerBack/);
+  assert.match(pageMarkup, /videoTools && expanded && !useViewerBack/);
+  assert.match(pageMarkup, /<video [^>]*\bcontrols\b[^>]*bindcontrolstoggle="showVideoTools"/);
+  assert.match(pageMarkup, /wx:if="{{videoTools}}" class="video-expand [^>]*catchtap="expandVideo"/);
+  assert.doesNotMatch(pageMarkup + pageStyles, /video-tools|close-reader|>退出全屏<|>关闭<\/button>/);
+  assert.match(pageStyles, /\.reader-window \{[^}]*top: 0; bottom: 0;/);
+  assert.match(pageStyles, /\.reader-toolbar \{\s*position: absolute;[^}]*safe-area-inset-bottom/);
+  assert.match(pageStyles, /\.video-expanded \.training-video \{ height: 100%;/);
+  assert.doesNotMatch(pageStyles, /100vh - 44px|\.reader-window \{[^}]*top: [56]0px/);
+  assert.match(reader, /Math\.max\(0, extent - height\)\)/);
+});
