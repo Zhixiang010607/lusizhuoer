@@ -91,3 +91,30 @@ for(const role of ["teacher","store"])test(role+" hide, delayed response, return
   fail=false;page.onHide();await page.onShow();await tick();
   assert.equal(page.data.businessRecords[0].teacherName,"新");
 });
+
+test("project series use a non-shrinking square chevron with labels independent of the fixed detail text width", () => {
+  const markup = read("components/project-summary/index.wxml");
+  const css = read("components/project-summary/index.wxss");
+  const chevron = read("styles/disclosure-chevron.wxss");
+  assert.match(css, /@import ["']\.\.\/\.\.\/styles\/disclosure-chevron\.wxss["']/);
+  assert.match(chevron, /\.ui-chevron\s*\{[^}]*flex:\s*none[^}]*width:\s*(\d+rpx);\s*height:\s*\1;/);
+  assert.match(markup, /class="series-caret ui-chevron ui-view"/);
+  assert.match(markup, /class="series-title ui-view"/);
+  assert.match(markup, /class="series-size ui-view"/);
+  assert.match(css, /\.series-caret\s*\{[^}]*rotate\(-90deg\)/);
+  assert.match(css, /\.series-open \.series-caret\s*\{[^}]*transform:\s*none/);
+});
+
+test("HQ can edit each published item between open and delete; upload and edit keep only the live watermark switch", () => {
+  const root = "pages/training-materials/index.";
+  const markup = read(root + "wxml");
+  const css = read(root + "wxss");
+  const actions = markup.match(/<view class="material-actions">([\s\S]*?)<\/view>/)[1];
+  assert.deepEqual([...actions.matchAll(/bindtap="(\w+)"/g)].map(m => m[1]), ["openMaterial", "editSettings", "archiveMaterial"]);
+  assert.match(actions, /wx:if="{{isHq && item.status === 'PUBLISHED' && item.settings}}" class="edit-settings" data-id="{{item.id}}"/);
+  assert.match(css, /\.managed \.material-actions\s*\{[^}]*display:\s*grid/);
+  assert.doesNotMatch(markup + css + read(root + "js"), /预览效果|水印预览|mark-preview|markPreview|previewMark|mark-sample|material-control/);
+  assert.match(markup, /<template is="trainingSettings" data="{{prefs: publishSettings,/);
+  assert.match(markup, /<template is="trainingSettings" data="{{prefs: settingsSheet.settings,/);
+  assert.match(markup, /<switch [^>]*checked="{{prefs.watermarkEnabled}}"[^>]*bindchange="changeSetting"/);
+});

@@ -52,9 +52,11 @@ page { min-height: 100%; background: #f3ede2; color: #302a22; }
 .material-meta { display: block; margin-top: 7rpx; overflow: hidden; color: #7c7062; font-size: 24rpx; text-overflow: ellipsis; white-space: nowrap; }
 .material-actions { flex: none; display: flex; align-items: center; gap: 8rpx; }
 .material-actions button { width: auto; min-height: 64rpx; margin: 0; padding: 0 16rpx; border-radius: 12rpx; font-size: 24rpx; font-weight: 750; line-height: 1; }
-.material-actions .read-button, .material-actions .status-button { min-width: 0; max-width: 100%; display: flex; align-items: center; justify-content: center; box-sizing: border-box; white-space: nowrap; }
+.material-actions .read-button, .material-actions .edit-settings, .material-actions .status-button { min-width: 0; max-width: 100%; display: flex; align-items: center; justify-content: center; box-sizing: border-box; white-space: nowrap; }
 .material-actions .read-button { width: 118rpx !important; }
 .material-actions .status-button { width: 80rpx !important; }
+.material-actions .edit-settings { color: #75552a; background: #fff9ef; border: 1rpx solid #d8bc8c; }
+.material-actions .edit-settings::after { border: 0; }
 .read-button { color: #fff; background: #7c5a2b; }
 .status-button { color: #934b40; background: #fff3ef; border: 1rpx solid #e4bdb4; }
 .empty { padding: 46rpx 20rpx; color: #887c6d; font-size: 24rpx; text-align: center; }
@@ -64,6 +66,14 @@ page { min-height: 100%; background: #f3ede2; color: #302a22; }
   .material-row { padding: 20rpx 14rpx; gap: 14rpx; }
   .material-actions { flex-direction: column; gap: 12rpx; }
   .material-actions .read-button, .material-actions .status-button { width: 132rpx !important; padding: 0 6rpx; }
+  .material-row.managed { flex-wrap: wrap; row-gap: 18rpx; }
+  .managed .material-actions {
+    flex: 0 0 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .7fr);
+    gap: 14rpx;
+  }
+  .managed .material-actions button { width: 100% !important; min-height: 72rpx; padding: 0 6rpx; }
   .material-main .material-meta { white-space: normal; line-height: 1.45; }
   .page-heading { gap: 14rpx; padding: 10rpx 12rpx 10rpx 20rpx; }
   .title { font-size: 36rpx; }
@@ -112,7 +122,8 @@ page { min-height: 100%; background: #f3ede2; color: #302a22; }
   .material-meta { margin-top: 5px; font-size: 14px; }
   .material-actions { gap: 8px; }
   .material-actions button { min-height: 40px; padding: 0 14px; border-width: 1px; border-radius: 10px; font-size: 14px; }
-  .material-actions .read-button { width: 88px !important; }
+  .material-actions .read-button, .material-actions .edit-settings { width: 88px !important; padding: 0 8px; }
+  .material-main .material-audience { white-space: normal; line-height: 1.45; }
   .material-actions .status-button { width: 64px !important; }
   .empty { padding: 32px 16px; font-size: 14px; }
 }
@@ -173,28 +184,21 @@ page { min-height: 100%; background: #f3ede2; color: #302a22; }
 
 .upload-grid .selected-file { margin-top: 0; }
 .material-settings, .settings-dialog, .settings-backdrop { box-sizing: border-box; min-width: 0; }
-.settings-heading, .mark-choice, .material-control { display: flex; align-items: center; justify-content: space-between; gap: 10rpx; font-size: 25rpx; font-weight: 650; color: #594d3f; }
+.settings-heading, .mark-choice { display: flex; align-items: center; justify-content: space-between; gap: 10rpx; font-size: 25rpx; font-weight: 650; color: #594d3f; }
 .settings-heading text:last-child, .mark-state, .folder-note { color: #766855; font-size: 24rpx; font-weight: 400; }
 .audience-options, .settings-actions { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 14rpx; margin: 12rpx 0 16rpx; }
-.scope-choice, .settings-actions button, .mark-preview-link, .edit-settings { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100% !important; min-width: 0; margin: 0; padding: 0 8rpx; min-height: 82rpx; font-size: 25rpx; font-weight: 650; line-height: 1; border: 1rpx solid #dfcfb4; border-radius: 15rpx; gap: 11rpx; background: #fff; color: #72552b; white-space: nowrap; }
-.scope-choice::after, .settings-actions button::after, .mark-preview-link::after, .edit-settings::after { border: 0; }
+.scope-choice, .settings-actions button { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100% !important; min-width: 0; margin: 0; padding: 0 8rpx; min-height: 82rpx; font-size: 25rpx; font-weight: 650; line-height: 1; border: 1rpx solid #dfcfb4; border-radius: 15rpx; gap: 11rpx; background: #fff; color: #72552b; white-space: nowrap; }
+.scope-choice::after, .settings-actions button::after { border: 0; }
 .scope-choice text { display: flex; align-items: center; justify-content: center; width: 29rpx; height: 29rpx; border: 1rpx solid #c8b798; border-radius: 8rpx; }
 .scope-choice.checked { background: #f9edd7; border-color: #c59c5a; }
 .scope-choice.checked text, .settings-actions button:last-child { color: white; background: #79592c; border-color: #79592c; }
-.material-control .edit-settings, .mark-choice .mark-preview-link { width: auto !important; min-height: 66rpx; background: transparent; border: 0; padding: 0 6rpx; font-size: 24rpx; }
 .mark-choice { border-top: 1rpx solid #eadfce; padding-top: 10rpx; }
 .mark-state { margin-left: auto; }
 .mark-choice switch { zoom: .82; }
-.material-control { font-size: 24rpx; padding: 0 14rpx; background: #fff; color: #766855; font-weight: 400; }
-.material-control .edit-settings { text-decoration: underline; }
 .settings-backdrop { position: fixed; z-index: 80; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: center; background: rgba(37,29,18,.44); }
 .settings-dialog { background: #fffaf3; width: 100%; border-radius: 32rpx 32rpx 0 0; padding: 32rpx 30rpx calc(28rpx + env(safe-area-inset-bottom)); max-height: 95vh; overflow-y: auto; }
 .settings-target { word-break: break-all; max-height: 18vh; overflow: auto; font-size: 27rpx; border-bottom: 1rpx solid #eadfce; padding-bottom: 18rpx; margin-bottom: 20rpx; }
 .settings-actions { margin: 20rpx 0 0; }
-.mark-backdrop { z-index: 81; }
-.mark-sample { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; text-align: center; height: 210px; margin-bottom: 16px; overflow: hidden; color: #574730; background: #f6ead4; border-radius: 10px; font-size: 16px; }
-.mark-sample > view { font-size: 14px; transform: rotate(-12deg); opacity: .45; max-width: 80%; word-break: break-all; }
-.sample-video { color: #fff; background: #342e26; }
 @media (min-width: 700px) {
   .upload-grid { grid-template-columns: minmax(0, 1fr) 200px; }
   .upload-grid .selected-file { grid-column: 1 / -1; }
@@ -202,14 +206,12 @@ page { min-height: 100%; background: #f3ede2; color: #302a22; }
   .upload-grid .field-label { font-size: 15px; }
   .upload-grid .material-settings { grid-column: 1; }
   .action-field .field-label { display: none; }
-  .settings-heading, .mark-choice, .material-control { font-size: 15px; gap: 10px; }
+  .settings-heading, .mark-choice { font-size: 15px; gap: 10px; }
   .settings-heading text:last-child, .mark-state, .folder-note { font-size: 14px; }
   .audience-options, .settings-actions { margin: 9px 0 12px; gap: 12px; }
   .scope-choice, .settings-actions button { font-size: 15px; border-radius: 10px; gap: 9px; min-height: 46px; }
   .scope-choice text { width: 18px; height: 18px; border-radius: 5px; }
   .mark-choice { padding-top: 6px; }
-  .material-control { padding: 0 16px; }
-  .material-control .edit-settings, .mark-choice .mark-preview-link { font-size: 15px; min-height: 44px; }
   .settings-backdrop { align-items: center; }
   .settings-dialog { width: 520px; padding: 24px; border-radius: 18px; }
   .settings-target { font-size: 17px; padding-bottom: 14px; margin-bottom: 16px; }

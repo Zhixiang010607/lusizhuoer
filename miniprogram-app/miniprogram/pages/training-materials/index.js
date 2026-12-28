@@ -130,7 +130,7 @@ function sameReader(session) {
 
 Page({
   data: {
-    uploadMode: false, publishSettings: newSettings(), settingsSheet: null, markPreview: null,
+    uploadMode: false, publishSettings: newSettings(), settingsSheet: null,
     reader: null, pdfTop: 0, pdfLeft: 0, mark: null, expanded: false,
     kind: "PDF", covers: {}, player: null, videoTask: null, localRetry: false,
     session: {}, isHq: false, loading: true, busy: false, openingId: "", keyword: "",
@@ -197,7 +197,7 @@ Page({
       this.stopCovers();
       this.closeReader();
       this.closeVideo();
-      this.setData({ isHq: false, materials: [], covers: {}, settingsSheet: null, markPreview: null,
+      this.setData({ isHq: false, materials: [], covers: {}, settingsSheet: null,
         pendingTasks: [], failedTasks: [], title: "", selectedFile: null, videoTask: null });
       if (this.data.session.uid) wx.reLaunch?.({ url: "/pages/home/index" });
       return;
@@ -217,7 +217,7 @@ Page({
   },
   onHide() { this.closeReader(); this.stopCovers();
     this._epoch = Number(this._epoch || 0) + 1;
-    this.setData({ covers: {}, markPreview: null, settingsSheet: null,
+    this.setData({ covers: {}, settingsSheet: null,
       materials: [], loading: !this.data.uploadMode, message: "" });
     this.closeVideo(); this._visible = false; this._refreshOnShow = true; this.stopProgressTicker(); },
   onUnload() {
@@ -486,16 +486,6 @@ Page({
     value[key] = !value[key];
     this.setData(sheet ? { settingsSheet: { ...sheet, settings: value } } : { publishSettings: value });
   },
-  previewMark() {
-    if (!this.data.isHq || this.data.busy || !sameReader(this.data.session)) return;
-    this.closeVideo();
-    const owner = this.data.session;
-    const settings = this.data.settingsSheet?.settings || this.data.publishSettings;
-    this.setData({ markPreview: { enabled: settings.watermarkEnabled, name: viewerName(owner),
-      code: owner.teacherCode || owner.staffCode || owner.staffId,
-      time: new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 19).replace("T", " ") } });
-  },
-  closeMarkPreview() { this.setData({ markPreview: null }); },
   editSettings(event) {
     if (!this.data.isHq || this.data.busy || this.data.openingId || !sameReader(this.data.session)) return;
     const row = this.data.materials.find(item => item.id === String(event.currentTarget.dataset.id));

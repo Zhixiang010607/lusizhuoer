@@ -14,7 +14,9 @@
           data-series="{{item.series}}" bindtap="toggleSeries" role="{{item.series ? 'button' : 'row'}}" aria-expanded="{{item.open}}">
           <view class="summary-name ui-view">
             <view wx:if="{{item.series}}" class="series-label ui-view">
-              <view class="series-caret ui-view" aria-hidden="true"></view><text class="ui-text">{{item.productName}}</text><text class="series-size ui-text">{{item.size}}项</text>
+              <view class="series-caret ui-chevron ui-view" aria-hidden="true"></view>
+              <view class="series-title ui-view">{{item.productName}}</view>
+              <view class="series-size ui-view">{{item.size}}项</view>
             </view>
             <text wx:else class="summary-name-copy ui-text">{{item.productName}}</text>
           </view>

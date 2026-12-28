@@ -1,4 +1,4 @@
-<page-meta page-style="{{reader || expanded || settingsSheet || markPreview ? 'overflow:hidden' : ''}}" />
+<page-meta page-style="{{reader || expanded || settingsSheet ? 'overflow:hidden' : ''}}" />
 <template name="trainingSettings">
   <view class="material-settings">
     <view class="settings-heading"><text>可见范围</text><text>{{prefs.teacherVisible || prefs.partnerVisible ? '门店含主账号和子账号' : '仅总部可见'}}</text></view>
@@ -8,7 +8,6 @@
     </view>
     <view class="mark-choice">
       <text>动态水印</text>
-      <button class="mark-preview-link" bindtap="previewMark" disabled="{{busy}}">预览效果</button>
       <text class="mark-state">{{prefs.watermarkEnabled ? '已开启' : '已关闭'}}</text>
       <switch color="#79592c" checked="{{prefs.watermarkEnabled}}" aria-label="动态水印" data-key="watermarkEnabled" bindchange="changeSetting" disabled="{{busy}}" />
     </view>
@@ -109,7 +108,7 @@
     <view wx:if="{{loading}}" class="empty">正在读取培训资料…</view>
     <view wx:elif="{{materials.length}}" class="material-list">
       <block wx:for="{{materials}}" wx:key="id">
-      <view class="material-row">
+      <view class="material-row {{isHq && item.status === 'PUBLISHED' && item.settings ? 'managed' : ''}}">
         <view id="cover-{{item.id}}" class="material-preview {{item.kind === 'VIDEO' ? 'video-preview' : 'pdf-preview'}}" data-id="{{item.id}}" bindtap="openMaterial">
           <image wx:if="{{item.status === 'PUBLISHED' && covers['m' + item.id]}}" class="cover-image" mode="aspectFit" src="{{covers['m' + item.id]}}" data-id="{{item.id}}" binderror="coverError" />
           <view wx:elif="{{item.kind === 'PDF'}}" class="cover-paper">PDF</view>
@@ -118,15 +117,13 @@
         <view class="material-main" data-id="{{item.id}}" bindtap="openMaterial">
           <view class="material-title-row"><text class="material-title">{{item.title}}</text></view>
           <text class="material-meta">{{item.dateLabel}} · {{item.sizeLabel}}</text>
+          <text wx:if="{{isHq && item.status === 'PUBLISHED' && item.settings}}" class="material-meta material-audience">{{item.audienceLabel}} · {{item.watermarkEnabled ? '有水印' : '无水印'}}</text>
         </view>
         <view class="material-actions">
           <button class="read-button" data-id="{{item.id}}" bindtap="openMaterial" disabled="{{openingId || busy || item.status !== 'PUBLISHED'}}">{{item.status === 'ARCHIVED' ? '待清理' : openingId === item.id ? '打开中…' : item.kind === 'VIDEO' ? '播放' : '阅读全文'}}</button>
+          <button wx:if="{{isHq && item.status === 'PUBLISHED' && item.settings}}" class="edit-settings" data-id="{{item.id}}" bindtap="editSettings" disabled="{{busy || openingId}}">修改设置</button>
           <button wx:if="{{isHq}}" class="status-button" data-id="{{item.id}}" bindtap="archiveMaterial" disabled="{{busy}}">删除</button>
         </view>
-      </view>
-      <view wx:if="{{isHq && item.status === 'PUBLISHED' && item.settings}}" class="material-control">
-        <text>{{item.audienceLabel}} · {{item.watermarkEnabled ? '有水印' : '无水印'}}</text>
-        <button class="edit-settings" data-id="{{item.id}}" bindtap="editSettings" disabled="{{busy || openingId}}">修改设置</button>
       </view>
       <view wx:if="{{player && player.id === item.id}}" class="video-box {{expanded ? 'video-expanded' : ''}}">
         <view class="video-tools">
@@ -156,16 +153,6 @@
         <button disabled="{{busy}}" bindtap="closeSettings">取消</button>
         <button disabled="{{busy}}" bindtap="saveSettings">{{busy ? '保存中…' : settingsSheet.local ? '继续选文件' : '保存修改'}}</button>
       </view>
-    </view>
-  </view>
-  <view wx:if="{{isHq && markPreview}}" class="settings-backdrop mark-backdrop">
-    <view class="settings-dialog">
-      <view class="card-title"><text>水印预览</text><text class="badge">{{markPreview.enabled ? '已开启' : '已关闭'}}</text></view>
-      <view class="mark-sample {{kind === 'VIDEO' ? 'sample-video' : ''}}">
-        <text>{{kind === 'VIDEO' ? '视频示例' : '课件示例'}}</text>
-        <view wx:if="{{markPreview.enabled}}">{{markPreview.name}} · {{markPreview.code}}<view>{{markPreview.time}}</view></view>
-      </view>
-      <button class="publish-button" bindtap="closeMarkPreview">返回设置</button>
     </view>
   </view>
 </view>
