@@ -2,7 +2,9 @@
 
 本文件与current-cloud-versions.json是当前跨函数部署基线；各旧ZIP内README的日期矩阵是该包发布时的历史快照，不为更新矩阵而重新上传未变更函数。
 
-本次先按 [SQL 126](../../database/cloudbase-console/126-README.md) 预检、完整备份、迁移、核验，再部署 staffAccount v126，核对运行配置、版本、下载内容后上传小程序 0.3.122。其他函数保持原版本。
+2026-12-28 已完成 [SQL 126](../../database/cloudbase-console/126-README.md) 预检、备份、迁移和独立核验。原有 4 份资料的旧字段、可见范围和水印均保留。staffAccount v126 已部署，运行版本、配置、定时器和 9,558 个文件回读一致。其他云函数和网站未变。
+
+小程序 0.3.122 已上传开发版并覆盖体验版。微信开发者工具回执成功，复查上次提交被选为体验版，未提审。微信公众平台未独立复核。学习上传独立页面，文件可从微信聊天选择。本地文件夹需完成微信业务域名校验，开发者工具刷新后 web-view 合法域名仍未设置。[交付回执](2026-12-28-training-overview-122.json) · [测试记录](../reviews/2026-12-28-training-overview-122.md)
 
 2026-12-25 已完成 [SQL 125](../../database/cloudbase-console/125-README.md) 预检、备份和独立验收。按 staffAccount v125、distributorPortal v8、faceRecognition v168 的顺序部署，运行版本、配置、定时器和下载文件均已核对。无需重复执行。多项目退费使用同一张工单，逐项冻结、整单审核。小程序审核、查询、客户历史和导出逐项显示次数。原核销逻辑、静态网页和正式小程序保持不变。
 
