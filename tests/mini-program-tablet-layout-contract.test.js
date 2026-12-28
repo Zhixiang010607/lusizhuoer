@@ -273,15 +273,17 @@ test("store and teacher customer/order details use compact adaptive tablet works
 
   assert.match(customerWxml, /class="customer-communication-grid"/);
   assert.match(customerWxml, /class="customer-summary-grid"/);
-  assert.match(customerWxml, /class="table-scroll balance-scroll"[^>]*data-visible-rows="\{\{balances\.length > 5 \? 5 : balances\.length\}\}"[^>]*scroll-y="\{\{balances\.length > 5\}\}"/);
+  assert.match(customerWxml, /<view wx:if="\{\{balances\.length\}\}" class="balance-table">/);
+  assert.doesNotMatch(customerWxss, /\.balance-scroll\b/);
   assert.match(customerWxml, /class="retail-summary-scroll" data-visible-rows="\{\{retailProductSummary\.length > 5 \? 5 : retailProductSummary\.length\}\}"/);
   assert.match(customerWxml, /class="table-scroll record-scroll [^"]*project-scroll[^"]*"[^\n]*data-visible-rows="\{\{visibleHistory\.length\}\}"/);
   assert.doesNotMatch(customerWxml.match(/<scroll-view[^\n]*record-scroll[^\n]*/)?.[0] || "", /scroll-y=/);
-  assert.match(customerWxss, /@media \(min-width: 700px\)[\s\S]*?\.customer-summary-grid \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/s);
+  assert.match(customerWxss, /@media \(min-width: 700px\)[\s\S]*?\.customer-summary-grid \{[^}]*grid-template-columns: minmax\(min-content, 1fr\) minmax\(0, 1fr\);/s);
   assert.match(customerWxss, /\.customer-summary-grid > \.card \{ min-width: 0; height: 100%; margin: 0; \}/,
     "paired customer cards must be allowed to shrink inside either tablet column");
-  assert.match(customerWxss, /@media \(min-width: 700px\)[\s\S]*?\.balance-table, \.retail-summary-table, \.record-table \{ width: auto; min-width: 100%; \}/s,
-    "customer tables should size tablet columns from their content");
+  assert.match(customerWxss, /@media \(min-width: 700px\)[\s\S]*?\.retail-summary-table, \.record-table \{ width: auto; min-width: 100%; \}/s);
+  assert.match(customerWxss, /@media \(min-width: 700px\)[\s\S]*?\.balance-table-row text \{ padding: 6px 2px; \}/,
+    "leave room for all five columns even when the tablet summary is half-width");
   assert.match(customerWxss, /\.balance-table-row\s*\{[^}]*display:\s*table-row;/s,
     "customer balance rows must use the intrinsic table layout");
   assert.match(customerWxss, /\.record-row\s*\{[^}]*display:\s*table-row;/s,

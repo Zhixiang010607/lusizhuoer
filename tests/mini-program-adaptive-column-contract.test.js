@@ -27,7 +27,7 @@ const nativeTablePages = [
   ["low-balance-customers", "low-balance-table"],
   ["rating-analysis", "rating-table"],
   ["hq-directory", "data-table"],
-  ["customer-detail", "balance-table"],
+  ["customer-detail", "record-table"],
 ];
 
 for (const [page, marker] of nativeTablePages) {

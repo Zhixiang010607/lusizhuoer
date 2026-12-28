@@ -70,7 +70,22 @@ test("notes and messages keep symmetric in-card spacing and the warm internal pa
   assert.match(wxss, /\.message-input \{[^}]*background: #fffaf3;[^}]*border-color: #d8bc8c;/s);
 });
 
-test("balance and history tables have exact centered single-line column widths", () => {
+test("customer project balances show all rows in the page with five short headers", () => {
+  const card = wxml.slice(wxml.indexOf("项目次数汇总"), wxml.indexOf("产品汇总"));
+  assert.doesNotMatch(card, /scroll-view|scroll-[xy]|data-visible-rows|超过 5|累计|\.slice\(/);
+  assert.doesNotMatch(wxss, /\.balance-scroll|\.table-scroll-hint/);
+  assert.match(card, /<text>项目<\/text><text>充值<\/text><text>退费<\/text><text>核销<\/text><text>剩余<\/text>/);
+  assert.match(card, /wx:for="\{\{balances\}\}" wx:key="productId" class="balance-table-row"/);
+  assert.deepEqual(Array.from(card.split("暂无已充值项目")[0].matchAll(/\{\{item\.(\w+)\}\}/g), m => m[1]),
+    ["productName", "totalRechargeCount", "totalRefundCount", "totalVerificationCount", "remainingCount"]);
+  assert.match(card, /wx:else class="empty">暂无已充值项目/);
+  assert.match(card, /item\.frozenCount > 0[\s\S]*item\.usableCount/);
+  assert.match(wxss, /\.balance-table\s*\{[^}]*display:\s*table;[^}]*width:\s*100%;[^}]*table-layout:\s*auto;/);
+  assert.match(wxss, /\.balance-table-row text:first-child\s*\{[^}]*white-space:\s*normal;[^}]*overflow-wrap:\s*anywhere;/);
+  assert.match(wxss, /\.balance-table-row\s*\{[^}]*display:\s*table-row;/);
+});
+
+test("profile totals and business history retain their labels and centered columns", () => {
   for (const label of ["累计充值", "累计退费", "累计核销", "剩余", "业务老师", "提交时间", "状态"]) {
     assert.match(wxml, new RegExp(label));
   }
@@ -80,8 +95,6 @@ test("balance and history tables have exact centered single-line column widths",
   assert.match(wxml, /item\.statusLabel/);
   assert.doesNotMatch(wxml, /item\.productCode/,
     "customer profile tables show product names without internal product codes");
-  assert.match(wxss, /\.balance-table\s*\{[^}]*width:\s*auto;[^}]*min-width:\s*100%;[^}]*display:\s*inline-table;[^}]*table-layout:\s*auto;/s);
-  assert.match(wxss, /\.balance-table-row\s*\{[^}]*display:\s*table-row;/s);
   assert.match(wxml, /historyType === 'RECHARGE' \|\| historyType === 'REFUND' \|\| historyType === 'PRODUCT_PURCHASE' \? 'recharge-history' : 'compact-history'/);
   assert.match(wxml, /historyType === 'PRODUCT_PURCHASE' \? 'product-history' : ''/);
   assert.match(wxml, /data-type="RECHARGE"[^>]*><text>充值<\/text>[\s\S]*?<\/button>[\s\S]*data-type="REFUND"[^>]*><text>退费<\/text>[\s\S]*?<\/button>/);
