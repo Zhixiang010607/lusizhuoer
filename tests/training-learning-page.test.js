@@ -12,7 +12,7 @@ const tick = () => new Promise(setImmediate);
 const tap = kind => ({ currentTarget: { dataset: { kind } } });
 const fixture = (opts = {}) => {
   const globalData = { startupReady: true, session: { uid: "qa", staffId: "9", role: opts.role || "hq", loginAt: "a" } };
-  const inputs = [], calls = [], saved = new Map();
+  const inputs = [], calls = [], saved = opts.saved || new Map();
   const queue = { pdfCover: opts.pdfCover || (() => {}), allTasks: () => [], resume: async () => {}, subscribe: () => () => {} };
   const wx = {
     setVisualEffectOnCapture: opts.capture,
@@ -62,7 +62,7 @@ const fixture = (opts = {}) => {
     return page;
   };
   const page = load("index");
-  return { page, calls, inputs, saved, globalData, load, wx, queue };
+  return { page, calls, inputs, saved, globalData, load, wx, queue, pop: () => pages.pop() };
 };
 test("switching tabs protects drafts and rejects late PDF list or completion on video tab", async () => {
   let resolve;
@@ -92,27 +92,84 @@ test("teacher uses signed video player only, clears on hide and rejects late res
   ready.page.onHide();assert.equal(ready.page.data.player,null);
   await ready.page.selectLocalPdf();assert(!ready.calls.includes("beginTrainingLocalPdfUpload"));
 });
-test("HQ folder upload keeps the credential out of routes and storage and publishes once on return",async()=>{
-  const ready = [];
-  const h=fixture({params:{view:"upload"},pdfCover: (...args) => ready.push(args)}); await tick();
-  h.page.setData({title:pdf.title});
-  await h.page.selectLocalPdf(); assert(h.page.data.settingsSheet.local); await h.page.saveSettings();
-  assert.equal(h.calls.at(-1),"/pages/training-materials/local-pdf");
-  assert.doesNotMatch(JSON.stringify([...h.saved]),/fixture|token|https/);
-  const picker=h.load("local-pdf");
-  assert(picker.data.src.startsWith("https://lusizhuoer.com/training-picker/index.html#"));
-  assert.equal(h.page.takeLocalUpload(h.globalData.session),null);
-  h.page.onShow();h.page.onShow();await tick();
-  assert.equal(h.calls.filter(a=>a==="confirmTrainingLocalPdfUpload").length,1);
-  assert.deepEqual(ready, [[pdf.id,"9",true]]);
-  assert.equal(h.saved.size,0);
-  assert.equal(h.calls.at(-1),"back");
-  assert.equal(h.calls.includes("listTrainingMaterials"),false);
-  assert.equal(h.inputs.find(x=>x.action==="confirmTrainingLocalPdfUpload").input.settings.partnerVisible,true);
+function localReceipt(child, changes = {}) {
+  const { clientRequestId, title, settings } = JSON.parse(decodeURIComponent(child.data.src.split("#")[1]));
+  return { type: "trainingPdfSubmitted", clientRequestId, title, settings, ...changes };
+}
+function deliver(child, ...data) {
+  child.onPickerMessage({ detail: { data } });
+}
+test("folder opens without a title, confirmation or publication and only the submitted values can publish", async () => {
+  for (const late of [false, true]) {
+    const ready = [];
+    const h = fixture({ params: { view: "upload" }, pdfCover: (...args) => ready.push(args) });
+    await Promise.all([h.page.selectLocalPdf(), h.page.selectLocalPdf()]);
+    assert.deepEqual(h.calls, ["beginTrainingLocalPdfUpload", "/pages/training-materials/local-pdf"]);
+    assert.equal(h.page.data.settingsSheet, null);
+    assert.equal(h.saved.size, 0);
+    const picker = h.load("local-pdf");
+    assert(picker.data.src.startsWith("https://lusizhuoer.com/training-picker/select.html#"));
+    assert.equal(h.page.takeLocalUpload(h.globalData.session), null);
+    if (late) h.page.onShow();
+    const settings = { teacherVisible: false, partnerVisible: true, watermarkEnabled: false };
+    const receipt = localReceipt(picker, { title: pdf.title, settings, reference: "forged", url: "not used" });
+    deliver(picker, {}, { ...receipt, clientRequestId: "wrong" }, { ...receipt, settings: {} },
+      { ...receipt, title: " " }, { ...receipt, type: "cancelled" });
+    assert.equal(h.saved.size, 0);
+    assert(!h.calls.includes("confirmTrainingLocalPdfUpload"));
+    deliver(picker, receipt, receipt);
+    assert.doesNotMatch(JSON.stringify([...h.saved]), /fixture|token|https|forged/);
+    h.page.onShow();h.page.onShow();await tick();
+    deliver(picker, receipt);
+    const confirms = h.inputs.filter(x => x.action === "confirmTrainingLocalPdfUpload");
+    assert.equal(confirms.length, 1);
+    assert.deepEqual({ ...confirms[0].input.settings }, settings);
+    assert.equal(confirms[0].input.title, pdf.title);
+    assert.ok(confirms[0].input.reference.endsWith("/local-9-" + receipt.clientRequestId + ".pdf"));
+    assert.deepEqual(ready, [[pdf.id, "9", true]]);
+    assert.equal(h.saved.size, 0);
+    assert.equal(h.calls.at(-1), "back");
+    assert(!h.calls.includes("listTrainingMaterials"));
+  }
 });
+
+test("cancel, hide, old picker callbacks and a changed session never authorize publication", async () => {
+  const h = fixture({ params: { view: "upload" } });
+  const page = h.page;
+  page.setData({ title: "原草稿", selectedFile: { name: "原聊天文件.pdf" } });
+  await page.selectLocalPdf();
+  const first = h.load("local-pdf");
+  h.pop();
+  page.onShow();page.onHide();page.onShow();await tick();
+  assert.equal(page.data.message, "");
+  assert.equal(page.data.title, "原草稿");
+  assert.equal(page.data.selectedFile.name, "原聊天文件.pdf");
+  await page.selectLocalPdf();
+  const second = h.load("local-pdf");
+  deliver(first, localReceipt(first));
+  const secondReceipt = localReceipt(second);
+  h.globalData.session = { ...h.globalData.session, loginAt: "b" };
+  deliver(second, secondReceipt);
+  second.onShow(); page.onShow(); await tick();
+  assert.equal(second.data.src, "");
+  assert.equal(h.saved.size, 0);
+  assert(!h.calls.includes("confirmTrainingLocalPdfUpload"));
+});
+test("old pre-selection tickets do not publish on startup and need an explicit retry", async () => {
+  const saved = new Map([["training-local-pdf-v1-9", { title: pdf.title, clientRequestId: id,
+    reference: "pg://training-materials/training-materials/2026/local-9-" + id + ".pdf" }]]);
+  const h = fixture({ saved });
+  await tick();
+  assert.equal(h.page.data.localRetry, true);
+  assert(!h.calls.includes("confirmTrainingLocalPdfUpload"));
+  await h.page.finishLocalUpload();
+  assert.equal(h.calls.filter(x => x === "confirmTrainingLocalPdfUpload").length, 1);
+  assert.equal(h.saved.size, 0);
+});
+
 test("local selection never embeds an upload credential for a different session",async()=>{
   const h=fixture({params:{view:"upload"}});await tick();
-  h.page.setData({title:pdf.title});await h.page.selectLocalPdf(); assert(h.page.data.settingsSheet.local); await h.page.saveSettings();
+  h.page.setData({title:pdf.title});await h.page.selectLocalPdf();
   h.globalData.session={...h.globalData.session,uid:"different"};
   const child=h.load("local-pdf");
   assert.equal(child.data.src,"");
@@ -220,7 +277,7 @@ test("video cannot reopen on a late capture callback, and unsupported devices ca
   fallback.page.onUnload();
 });
 
-for (const kind of ["PDF", "VIDEO"]) test(kind + " viewer rotates the local watermark once a minute, stops on hide and account change",async()=>{
+for (const kind of ["PDF", "VIDEO"]) test(kind + " viewer updates the local watermark once a minute, stops on hide and account change",async()=>{
   let now = Date.UTC(2026,11,20,15,59,25), timer, redraws = 0;
   const clock = {
     Date: class extends Date { static now() { return now; } },
@@ -246,7 +303,7 @@ for (const kind of ["PDF", "VIDEO"]) test(kind + " viewer rotates the local wate
   assert.equal(page.data.mark.time,"2026-12-20 23:59:25");
   advance();
   assert.equal(page.data.mark.time,"2026-12-21 00:00:25");
-  assert.equal(page.data.mark.position,1);
+  assert.equal(page.data.mark.position,kind === "PDF" ? 1 : 0);
   assert.equal(redraws,kind === "PDF"?2:0);
   assert.equal(calls.length,startCalls);
   page.onHide();
@@ -349,17 +406,16 @@ test("local picker failure returns to the same PDF draft, safely switching to ch
     });
     const page = h.page;
     await tick();
-    await page.selectLocalPdf();
-    assert.equal(h.calls.length, 0);
-    assert.match(page.data.message, /标题/);
     page.setData({ title: pdf.title });
-    await page.selectLocalPdf();
     for (const [key, enabled] of Object.entries(expected)) {
       if (!enabled) page.changeSetting({ currentTarget: { dataset: { key } } });
     }
-    await Promise.all([page.saveSettings(), page.saveSettings()]);
+    await Promise.all([page.selectLocalPdf(), page.selectLocalPdf()]);
     const child = h.load("local-pdf");
+    const receipt = localReceipt(child);
+    assert.deepEqual(receipt.settings, expected);
     child.onPickerError();
+    deliver(child, receipt);
     assert.equal(child.data.failed, true);
     assert.equal(child.data.src, "");
     page.onShow();
@@ -367,7 +423,8 @@ test("local picker failure returns to the same PDF draft, safely switching to ch
     await tick();
     assert.equal(h.saved.size, 0);
     assert.equal(h.calls.filter(x => x === "beginTrainingLocalPdfUpload").length, 1);
-    assert.equal(h.calls.filter(x => x === "confirmTrainingLocalPdfUpload").length, 1);
+    assert.equal(h.calls.filter(x => x === "confirmTrainingLocalPdfUpload").length, 0);
+    assert.equal(page.data.message, "");
     assert.equal(h.calls.includes("back"), false);
     assert.equal(page.data.busy, false);
     assert.equal(page.data.localRetry, false);
@@ -403,10 +460,10 @@ test("local picker recovery reuses the exact ticket reference and settings after
     }
   });
   h.page.setData({ title: pdf.title });
-  await h.page.selectLocalPdf();
   h.page.changeSetting({ currentTarget: { dataset: { key: "partnerVisible" } } });
-  await h.page.saveSettings();
-  h.load("local-pdf");
+  await h.page.selectLocalPdf();
+  const child = h.load("local-pdf");
+  deliver(child, localReceipt(child));
   h.page.onShow();
   await tick();
   assert.equal(h.page.data.localRetry, true);
@@ -419,4 +476,113 @@ test("local picker recovery reuses the exact ticket reference and settings after
   assert.equal(h.saved.size, 0);
   assert.equal(h.calls.filter(x => x === "back").length, 1);
   h.page.onUnload();
+});
+
+test("only the training view opts into rotation, with the video mark above the lower-right controls", () => {
+  const read = file => fs.readFileSync(pageRoot + file, "utf8");
+  assert.equal(JSON.parse(read("index.json")).pageOrientation, "auto");
+  assert.notEqual(JSON.parse(read("../../app.json")).window.pageOrientation, "auto");
+  assert.match(read("index.wxss"), /\.video-mark \{ right: \d+px; bottom: 5\dpx;/);
+  assert.doesNotMatch(read("index.wxml"), /mark-\{\{mark\.position/);
+});
+test("rotating a playing video resizes in place and restores portrait mode without refreshing access or marks", async () => {
+  const landscape = {size:{windowWidth:874,windowHeight:330}};
+  const portrait = {size:{windowWidth:402,windowHeight:778}};
+  for (const role of ["teacher","hq","distributor","store"]) {
+    const h = fixture({ role, params:{ kind:"VIDEO" } });
+    const page = h.page;
+    await tick();
+    h.wx.getWindowInfo = () => portrait.size;
+    await page.openVideo(video);
+    const { player, mark } = page.data;
+    assert.ok(player && mark);
+    const before = h.calls.length;
+    page.onResize(landscape);
+    assert.equal(page.data.expanded,true);
+    page.expandVideo();
+    page.onResize(landscape);
+    assert.equal(page.data.expanded,false);
+    page.onResize(portrait);
+    assert.equal(page.data.expanded,false);
+    page.expandVideo();
+    page.onResize(landscape);
+    page.onResize(portrait);
+    assert.equal(page.data.expanded,true);
+    assert.equal(page.data.player,player);
+    assert.equal(page.data.mark,mark);
+    assert.equal(h.calls.length,before);
+    page.closeVideo();
+    h.wx.getWindowInfo = () => landscape.size;
+    await page.openVideo(video);
+    assert.equal(page.data.expanded,true);
+    page.onResize(portrait);
+    assert.equal(page.data.expanded,false);
+    h.globalData.session = {...h.globalData.session,loginAt:"changed"};
+    page.onResize(landscape);
+    assert.equal(page.data.player,null);
+    assert.equal(page.data.mark,null);
+    page.onHide();
+    page.onResize(landscape);
+    assert.equal(page.data.expanded,false);
+    page.onUnload();
+  }
+});
+test("only a submitted local file is recovered on restart, and a confirmed incomplete result stops retries",async()=>{
+  const h = fixture({params:{view:"upload"}});
+  await h.page.selectLocalPdf();
+  const child = h.load("local-pdf");
+  deliver(child,localReceipt(child,{title:pdf.title}));
+  assert.equal(h.saved.size,1);
+  h.page.onUnload();
+  const resumed = fixture({saved:h.saved, confirmLocal:()=>{throw Object.assign(new Error(),{code:"TRAINING_MATERIAL_UPLOAD_INCOMPLETE"});}});
+  await tick();
+  assert.match(resumed.page.data.message,/未收到完整 PDF/);
+  assert.equal(h.saved.size,0);
+  resumed.page.onHide();resumed.page.onShow();await tick();
+  assert.equal(resumed.calls.filter(x=>x==="confirmTrainingLocalPdfUpload").length,1);
+  resumed.page.onUnload();
+});
+test("letterbox and pillarbox edges place the watermark on the picture; stale geometry cannot move it",async()=>{
+  const {page} = fixture({role:"teacher",params:{kind:"VIDEO"}});
+  await tick();await page.openVideo(video);
+  const reads = [];
+  page.setData=(patch,callback)=>{Object.assign(page.data,patch);callback?.();};
+  page.createSelectorQuery=()=>({
+    select(selector){assert.equal(selector,".training-video");return this;},
+    boundingClientRect(){return this;},exec(callback){reads.push(callback);}
+  });
+  const metadata=(width,height,id=video.id)=>page.videoMetadata({currentTarget:{dataset:{id}},detail:{width,height}});
+  metadata(640,360,"retired");
+  metadata(0,0);
+  assert.equal(reads.length,0);
+  metadata(640,360);
+  reads.shift()([{width:390,height:669}]);
+  assert.equal(page.data.videoMarkStyle,"right:12px;bottom:237px;max-width:366px;");
+  metadata(640,360);
+  metadata(360,640);
+  assert.equal(page.data.portraitVideo,true);
+  reads.pop()([{width:812,height:320}]);
+  assert.equal(page.data.videoMarkStyle,"right:328px;bottom:52px;max-width:156px;");
+  reads.pop()([{width:390,height:669}]);
+  assert.equal(page.data.videoMarkStyle,"right:328px;bottom:52px;max-width:156px;");
+  metadata(640,360);
+  page.onHide();
+  reads.shift()([{width:390,height:669}]);
+  assert.equal(page.data.videoMarkStyle,"");
+  page.onUnload();
+});
+test("a list restored after backing out of pending confirmation resumes only the submitted request",async()=>{
+  const saved=new Map();
+  const library=fixture({saved});await tick();library.page.openUpload();
+  const upload=fixture({saved,params:{view:"upload"}});
+  await upload.page.selectLocalPdf();
+  const picker=upload.load("local-pdf");
+  const receipt=localReceipt(picker,{title:pdf.title});
+  deliver(picker,receipt);upload.page.onUnload();
+  library.page.onShow();library.page.onShow();await tick();
+  const calls=library.inputs.filter(x=>x.action==="confirmTrainingLocalPdfUpload");
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].input.clientRequestId,receipt.clientRequestId);
+  assert.equal(saved.size,0);
+  library.page.onUnload();
 });

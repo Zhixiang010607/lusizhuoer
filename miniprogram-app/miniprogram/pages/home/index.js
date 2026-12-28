@@ -694,7 +694,8 @@ Page({
   },
   toggleBusinessMenu() { this.closeMenus({ businessMenuOpen: !this.data.businessMenuOpen }); },
   toggleLearningMenu() {
-    if (this.data.session.role !== "teacher") return;
+    const session = this.data.session;
+    if (!["teacher", "store", "distributor"].includes(session?.role)) return;
     const wasOpen = this.data.learningMenuOpen;
     this.closeMenus();
     if (wasOpen) return;
@@ -703,7 +704,7 @@ Page({
       .select("#learning-menu-trigger").boundingClientRect()
       .select(".workspace-rail").boundingClientRect()
       .exec((rects) => {
-        if (epoch !== this._menuPlacementEpoch || this.data.session.role !== "teacher") return;
+        if (epoch !== this._menuPlacementEpoch || this.data.session !== session) return;
         const [trigger, rail] = rects || [];
         if (!trigger || !rail || !Number.isFinite(trigger.left) || !Number.isFinite(rail.bottom) || !(rail.width > 0)) return;
         const margin = rail.width >= 700 ? 24 : 12;

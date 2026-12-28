@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://res.wx.qq.com; style-src 'unsafe-inline'; connect-src https://*.api.tcloudbasegateway.com; base-uri 'none'; form-action 'none'">
+  <title>露思卓儿</title>
+  <style>
+    *{box-sizing:border-box;min-width:0}
+    body{margin:0;color:#302a22;background:#f3ede2;font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+    main{max-width:720px;margin:0 auto;padding:14px 10px calc(20px + env(safe-area-inset-bottom))}
+    section{padding:14px;border-radius:16px;background:#fffaf3;border:1px solid #dfcfb4}
+    header,.line,.mark,.selected{display:flex;align-items:center;justify-content:space-between;gap:6px}
+    h1{font-size:17px;margin:0}
+    #badge{flex:none;padding:3px 9px;border-radius:24px;background:#f4e7d0;color:#74592d;font-weight:650;font-size:13px}
+    label,.line,.mark{font-weight:650;color:#594d3f}
+    button,#title{width:100%;min-height:46px;background:white;border:1px solid #d8bc8c;border-radius:9px;font:inherit;color:inherit}
+    button{display:flex;align-items:center;justify-content:center;color:#74592d;white-space:nowrap;line-height:1;padding:0 4px;font-weight:650}
+    button:disabled{opacity:.6}
+    .primary{background:#79592c;border-color:#79592c;color:white;margin-top:14px}
+    .primary:disabled{background:#e7ddce;color:#675b4b;border-color:#e7ddce;opacity:1}
+    #choose{margin-top:14px;position:relative}
+    #input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+    #choose:focus-within{outline:2px solid #a98243;outline-offset:2px}
+    #prompt,#status{margin:10px 0 0;color:#766855;font-size:13px;overflow-wrap:anywhere}
+    #status:empty{display:none}
+    #status.error{color:#8b3f35}
+    .selected{margin:12px 0 0;align-items:baseline;color:#594d3f}
+    #name{overflow-wrap:anywhere;font-weight:600}
+    #size,.note{flex:none;font-size:13px;color:#766855;font-weight:400}
+    #title{padding:0 10px;font-size:16px;margin-top:6px}
+    .field{display:block}
+    .field,.line{margin-top:14px}
+    .audience{display:grid;grid-template-columns:2fr 3fr;gap:8px;margin:7px 0 12px}
+    .audience label,#choose{display:flex;justify-content:center;align-items:center;gap:6px;white-space:nowrap;border:1px solid #d8bc8c;border-radius:9px;min-height:46px;background:white;color:#74592d;line-height:1}
+    .audience label{font-size:clamp(12px,3.4vw,15px)}
+    .audience .checked{background:#f9edd6;border-color:#cda365}
+    input[type=checkbox]{margin:0;flex:none;accent-color:#79592c;width:17px;height:17px}
+    .mark{border-top:1px solid #eadfce;padding-top:12px}
+    #state{margin-left:auto}
+    #watermark{appearance:none;-webkit-appearance:none;position:relative;width:44px;height:27px;border-radius:20px;background:#bcb4a9}
+    #watermark:checked{background:#79592c}
+    #watermark::after{content:"";position:absolute;inset:2px auto auto 2px;width:23px;height:23px;border-radius:50%;background:white}
+    #watermark:checked::after{left:19px}
+    progress{display:block;width:100%;height:8px;margin-top:14px;accent-color:#79592c}
+    [hidden]{display:none!important}
+    @media(max-width:360px){section{padding:12px}body{font-size:14px}.note,#badge,#size{font-size:12px}}
+    @media(min-width:700px){main{padding:24px}section{padding:20px}}
+  </style>
+  <script defer src="select.js"></script>
+</head>
+<body>
+  <main>
+    <section>
+      <header><h1 id="heading">本地文件</h1><span id="badge">PDF · 最大 100 MB</span></header>
+      <label id="choose">
+        <span id="change">打开文件夹</span>
+        <input id="input" type="file" accept=".pdf,application/pdf" disabled>
+      </label>
+      <p id="prompt">从手机「文件」或「下载」中选择一份 PDF。</p>
+      <div id="form" hidden>
+        <div class="selected"><span id="name"></span><span id="size"></span></div>
+        <label class="field">标题<input id="title" type="text" placeholder="输入资料标题" maxlength="160" autocomplete="off"></label>
+        <div class="line">可见范围<span class="note" id="scope"></span></div>
+        <div class="audience">
+          <label><input type="checkbox" id="teacher">老师可见</label>
+          <label><input type="checkbox" id="partner">门店及品牌商可见</label>
+        </div>
+        <label class="mark">动态水印<span class="note" id="state"></span><input type="checkbox" id="watermark" role="switch"></label>
+        <button id="publish" type="button" class="primary" disabled>上传并发布</button>
+      </div>
+      <progress id="bar" aria-label="文件上传进度" max="100" hidden></progress>
+      <p role="status" id="status"></p>
+    </section>
+  </main>
+</body>
+</html>

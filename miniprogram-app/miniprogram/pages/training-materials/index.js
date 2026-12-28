@@ -131,7 +131,7 @@ function sameReader(session) {
 Page({
   data: {
     uploadMode: false, publishSettings: newSettings(), settingsSheet: null,
-    reader: null, pdfTop: 0, pdfLeft: 0, mark: null, expanded: false,
+    reader: null, pdfTop: 0, pdfLeft: 0, mark: null, videoMarkStyle: "", portraitVideo: false, expanded: false,
     kind: "PDF", covers: {}, player: null, videoTask: null, localRetry: false,
     session: {}, isHq: false, loading: true, busy: false, openingId: "", keyword: "",
     title: "", selectedFile: null, materials: [], pendingTasks: [], failedTasks: [], cancellingId: "",
@@ -150,7 +150,11 @@ Page({
     if (session.role === "hq") {
       this._localKey = "training-local-pdf-v1-" + session.staffId;
       if (kind === "PDF") {
+        // Older builds saved a ticket even if the picker was cancelled.
+        // An old ticket is not proof that the user submitted a file.
         try { this._local = wx.getStorageSync(this._localKey) || null; } catch (_) {}
+        if (this._local && this._local.submitted !== true) this.setData({ localRetry: true, error: true,
+          message: "上次本地文件《" + this._local.title + "》发布结果未确认，请核对后重试。" });
       }
       this._stopVideo = videos.subscribe?.(session, (task, material) => {
         if (this._unloaded || !sameReader(session)) return;
@@ -163,11 +167,11 @@ Page({
       this.syncPendingTasks();
       void uploadQueue.resume({ ownerStaffId: session.staffId });
     }
-    if (!uploadMode && !this._local) this.loadMaterials();
+    if (!uploadMode && !this._local?.submitted) this.loadMaterials({ background: !!this._local });
   },
   openUpload() {
     if (!this.data.isHq || this.data.uploadMode || !sameReader(this.data.session) ||
-        this._openingUpload || this.data.busy || this.data.openingId || this._local ||
+        this._openingUpload || this.data.busy || this.data.openingId || (this.data.kind === "PDF" && this._local) ||
         (this.data.kind === "VIDEO" && this.data.videoTask)) return;
     this._openingUpload = true;
     wx.navigateTo({
@@ -194,6 +198,7 @@ Page({
   onShow() {
     if (!sameReader(this.data.session)) {
       this._visible = false;
+      this._picker = this._ticket = null;
       this.stopCovers();
       this.closeReader();
       this.closeVideo();
@@ -205,7 +210,14 @@ Page({
     this._openingUpload = false;
     this._visible = true;
     if (this.data.isHq) { this.syncPendingTasks(); void uploadQueue.resume({ ownerStaffId: this.data.session.staffId }); }
-    if (this._local && this.data.isHq && this.data.kind === "PDF" && !this._localRecovering) {
+    // The separate upload page may have closed while its confirmation was in flight.
+    if (this._refreshOnShow && this.data.isHq && !this.data.uploadMode && this.data.kind === "PDF" && !this._local) {
+      try {
+        const pending = wx.getStorageSync(this._localKey);
+        if (pending?.submitted === true) this._local = pending;
+      } catch (_) { /* A storage failure must not prevent refreshing the list. */ }
+    }
+    if (this._local?.submitted === true && !this.data.localRetry && this.data.isHq && this.data.kind === "PDF" && !this._localRecovering) {
       this._refreshOnShow = false;
       void this.finishLocalUpload();
       return;
@@ -222,6 +234,7 @@ Page({
     this.closeVideo(); this._visible = false; this._refreshOnShow = true; this.stopProgressTicker(); },
   onUnload() {
     this._unloaded = true;
+    this._picker = this._ticket = null;
     this.closeReader();
     this.stopMark();
     this.releaseCapture();
@@ -252,7 +265,7 @@ Page({
         this.setData({ mark: { name, code, time, position } });
         if (kind === "PDF") this._reader?.refreshMark();
       }
-      position = (position + 1) % 4;
+      if (kind === "PDF") position = (position + 1) % 4;
       this._markTimer = setTimeout(update, 60000);
       this._markTimer?.unref?.();
     };
@@ -290,9 +303,45 @@ Page({
   scrollPdf(event) { this.readerAction("scroll", event.detail); },
   touchPdf(event) { this.readerAction("touch", event.touches); },
   zoomPdf(event) { this.readerAction("zoom", Number(event.currentTarget.dataset.step)); },
-  onResize(event) { this.readerAction("resize", event.size); },
+  onResize({ size } = {}) {
+    if (this._unloaded || this._visible === false || !(size?.windowWidth > 0 && size.windowHeight > 0)) return;
+    if (this._reader) this.readerAction("resize", size);
+    if (!this.data.player) return;
+    if (!sameReader(this.data.session)) return this.closeVideo();
+    const landscape = size.windowWidth > size.windowHeight;
+    if (landscape === this._videoLandscape) return this.placeVideoMark();
+    // Only resize the existing player. Replacing its src would restart playback.
+    if (landscape) this._portraitExpanded = this.data.expanded;
+    this._videoLandscape = landscape;
+    this.resizeVideo(landscape || this._portraitExpanded);
+  },
   expandVideo() {
-    if (this.data.player && sameReader(this.data.session)) this.setData({ expanded: !this.data.expanded });
+    if (this.data.player && sameReader(this.data.session)) this.resizeVideo(!this.data.expanded);
+  },
+  resizeVideo(expanded) {
+    this.setData({ expanded, videoMarkStyle: "" }, () => this.placeVideoMark());
+  },
+  videoMetadata({ currentTarget, detail }) {
+    if (!this.data.player || currentTarget.dataset.id !== this.data.player.id || this._unloaded ||
+        !(detail?.width > 0 && detail.height > 0)) return;
+    this._videoAspect = detail.width / detail.height;
+    this.setData({ portraitVideo: this._videoAspect < 1 }, () => this.placeVideoMark());
+  },
+  placeVideoMark() {
+    const aspect = this._videoAspect;
+    if (!aspect || !this.data.player || !this.data.mark || this._unloaded) return;
+    const measure = this._markMeasure = (this._markMeasure || 0) + 1;
+    this.createSelectorQuery().select(".training-video").boundingClientRect().exec(rects => {
+      const box = rects?.[0];
+      if (this._unloaded || measure !== this._markMeasure || !this.data.player || !this.data.mark ||
+          !(box?.width > 0 && box.height > 0)) return;
+      // object-fit: contain centers the picture. Skip letterboxing and the native controls.
+      const right = 12 + Math.max(0, (box.width - box.height * aspect) / 2);
+      const bottom = Math.max(52, 12 + (box.height - box.width / aspect) / 2);
+      const available = Math.max(84, Math.floor(box.width - 2 * right));
+      this.setData({ videoMarkStyle: "right:" + Math.round(right) + "px;bottom:" + Math.round(bottom) +
+        "px;max-width:" + available + "px;" });
+    });
   },
   // WeChat applies this setting beyond the current page. Restore it on exit.
   async protectCapture(kind) {
@@ -498,10 +547,6 @@ Page({
   async saveSettings() {
     const sheet = this.data.settingsSheet;
     if (!sheet || !this.data.isHq || this.data.busy || !sameReader(this.data.session)) return;
-    if (sheet.local) {
-      this.setData({ settingsSheet: null, publishSettings: { ...sheet.settings } });
-      return this.startLocalPdf(sheet.title, sheet.settings);
-    }
     this.setData({ busy: true, message: "", error: false });
     try {
       const result = await withDeadline(callStaff("updateTrainingSettings", {
@@ -592,7 +637,13 @@ Page({
         return;
       }
       this.startMark("VIDEO", access.material.watermarkEnabled !== false);
-      this.setData({ player: { id: row.id, url: access.url } });
+      this._portraitExpanded = false;
+      this._videoLandscape = false;
+      try {
+        const size = wx.getWindowInfo?.();
+        if (size) this._videoLandscape = size.windowHeight > 0 && size.windowWidth > size.windowHeight;
+      } catch (_) { /* Manual expansion remains available on older devices. */ }
+      this.setData({ player: { id: row.id, url: access.url }, expanded: this._videoLandscape });
     } catch (_) {
       if (this._playEpoch === epoch) this.releaseCapture("VIDEO");
       if (valid()) {
@@ -604,8 +655,10 @@ Page({
   closeVideo() {
     this._playEpoch = (this._playEpoch || 0) + 1;
     this.releaseCapture("VIDEO");
+    this._videoAspect = null;
+    this._markMeasure = (this._markMeasure || 0) + 1;
     this.stopMark("VIDEO");
-    if (!this._unloaded && (this.data.kind === "VIDEO" || this.data.player)) this.setData({ player: null, expanded: false, openingId: "" });
+    if (!this._unloaded && (this.data.kind === "VIDEO" || this.data.player)) this.setData({ player: null, expanded: false, videoMarkStyle: "", portraitVideo: false, openingId: "" });
   },
   videoError(event) {
     if (event.currentTarget.dataset.id !== this.data.player?.id) return;
@@ -613,46 +666,65 @@ Page({
     this.setData({ message: "播放中断，请重新打开视频。如仍无法播放，请检查视频编码。", error: true });
   },
   async selectLocalPdf() {
-    if (!this.data.uploadMode || !this.data.isHq || this.data.busy || this.data.kind !== "PDF" || !sameReader(this.data.session)) return;
-    if (this._local) return this.finishLocalUpload();
-    const title = this.data.title.trim();
-    if (!title) return this.setData({ message: "请先填写标题，再从本地文件夹选择 PDF。", error: true });
-    // Local selection publishes on return. Confirm the audience before handing off.
-    this.setData({ settingsSheet: { local: true, title, settings: { ...this.data.publishSettings } } });
-  },
-  async startLocalPdf(title, settings) {
-    if (!this.data.uploadMode || this.data.kind !== "PDF" || !this.data.isHq || this.data.busy || this._local || !sameReader(this.data.session)) return;
+    if (!this.data.uploadMode || !this.data.isHq || this.data.kind !== "PDF" || this.data.busy ||
+        this._local || this._unloaded || this._leaving || this._visible === false || !sameReader(this.data.session)) return;
     const clientRequestId = uploadRequestId();
-    this.setData({ busy: true, message: "正在打开文件夹…", error: false });
+    this._picker = this._ticket = null;
+    this.setData({ busy: true, message: "", error: false });
     try {
       const ticket = await withDeadline(callStaff("beginTrainingLocalPdfUpload", { clientRequestId }));
-      if (this._unloaded || !sameReader(this.data.session)) return;
+      if (this._unloaded || this._leaving || this._visible === false || !sameReader(this.data.session)) return;
       if (!ticket?.url || !ticket.reference) throw new Error();
-      const intent = { title, clientRequestId, reference: ticket.reference, settings: { ...settings } };
-      wx.setStorageSync(this._localKey, intent);
-      this._local = intent;
-      this._ticket = ticket;
+      // Selection alone never creates a pending publication. Keep the single-use
+      // upload URL in memory and give the picker only a copy of the form values.
+      this._picker = { clientRequestId, reference: ticket.reference };
+      this._ticket = { ...this._picker, url: ticket.url, title: this.data.title, settings: { ...this.data.publishSettings } };
       await wxCall((resolve, reject) => wx.navigateTo({
         url: "/pages/training-materials/local-pdf", success: resolve, fail: reject
       }));
     } catch (_) {
-      this.clearLocal();
-      if (!this._unloaded) this.setData({ message: "本地文件页打开失败，请重试或从聊天选择。", error: true });
-    } finally { if (!this._unloaded) this.setData({ busy: false }); }
+      this._picker = this._ticket = null;
+      if (!this._unloaded && sameReader(this.data.session)) {
+        this.setData({ message: "本地文件页打开失败，请重试或从微信聊天选择。", error: true });
+      }
+    } finally {
+      if (!this._unloaded && !this._localRecovering) this.setData({ busy: false });
+    }
   },
   takeLocalUpload(owner) {
-    if (!this.data.isHq || !sameReader(this.data.session) || !sameReader(owner)) return null;
+    if (this._unloaded || !this.data.isHq || !sameReader(this.data.session) || !sameReader(owner)) return null;
     const ticket = this._ticket;
     this._ticket = null;
     return ticket;
   },
+  acceptLocalSubmission(owner, receipt) {
+    const pending = this._picker;
+    if (!pending || this._local || this._unloaded || this._leaving || !this.data.uploadMode ||
+        !this.data.isHq || this.data.kind !== "PDF" || !sameReader(this.data.session) || !sameReader(owner) ||
+        receipt?.type !== "trainingPdfSubmitted" || receipt.clientRequestId !== pending.clientRequestId) return;
+    const title = typeof receipt.title === "string" ? receipt.title.trim() : "";
+    const settings = newSettings();
+    if (!title || Array.from(title).length > 160) return;
+    for (const key of Object.keys(settings)) {
+      if (typeof receipt.settings?.[key] !== "boolean") return;
+      settings[key] = receipt.settings[key];
+    }
+    this._picker = this._ticket = null;
+    const intent = { ...pending, title, settings, submitted: true };
+    this._local = intent;
+    try { wx.setStorageSync(this._localKey, intent); } catch (_) { /* Still confirm the submitted file in this session. */ }
+    this.setData({ title, publishSettings: settings, selectedFile: null, localRetry: false });
+    // The web-view message can arrive on either side of the parent onShow.
+    if (this._visible) void this.finishLocalUpload();
+  },
   clearLocal() {
-    this._local = this._ticket = null;
+    this._local = null;
     try { wx.removeStorageSync(this._localKey); } catch (_) {}
     if (!this._unloaded) this.setData({ localRetry: false });
   },
   async finishLocalUpload() {
-    if (!this._local || this._localRecovering || !this.data.isHq || !sameReader(this.data.session)) return;
+    if (!this._local || this._localRecovering || this._unloaded || !this.data.isHq ||
+        this.data.kind !== "PDF" || !sameReader(this.data.session)) return;
     this._localRecovering = true;
     this.setData({ busy: true, localRetry: false, message: "正在确认文件上传结果…", error: false });
     try {
@@ -681,7 +753,8 @@ Page({
     }
   },
   async choosePdf() {
-    if (!this.data.uploadMode || !this.data.isHq || this.data.kind !== "PDF" || this.data.busy || !sameReader(this.data.session)) return;
+    if (!this.data.uploadMode || !this.data.isHq || this.data.kind !== "PDF" || this.data.busy || this._local || !sameReader(this.data.session)) return;
+    this._picker = this._ticket = null;
     try {
       const result = await wxCall((resolve, reject) => wx.chooseMessageFile({
         count: 1, type: "file", extension: ["pdf"], success: resolve, fail: reject
@@ -716,6 +789,7 @@ Page({
       return;
     }
     if (!file?.path) return this.setData({ message: "请先选择 PDF 文件", error: true });
+    this._picker = this._ticket = null;
     this.setData({ busy: true, message: "正在建立后台上传任务…", error: false });
     const clientRequestId = uploadRequestId();
     const filePath = pendingFilePath(clientRequestId);

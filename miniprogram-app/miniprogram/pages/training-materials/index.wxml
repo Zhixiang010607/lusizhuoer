@@ -35,7 +35,7 @@
 <view wx:else class="training-page">
   <view class="page-heading">
     <view><text class="title">{{uploadMode ? (kind === 'VIDEO' ? '上传视频' : '上传文件') : '培训学习'}}</text></view>
-    <button wx:if="{{isHq && !uploadMode}}" class="back upload-entry" bindtap="openUpload" disabled="{{busy || openingId || localRetry || (kind === 'VIDEO' && videoTask)}}">{{kind === 'VIDEO' ? (videoTask ? '上传任务中' : '上传视频') : '上传文件'}}</button>
+    <button wx:if="{{isHq && !uploadMode}}" class="back upload-entry" bindtap="openUpload" disabled="{{busy || openingId || (kind === 'PDF' && localRetry) || (kind === 'VIDEO' && videoTask)}}">{{kind === 'VIDEO' ? (videoTask ? '上传任务中' : '上传视频') : '上传文件'}}</button>
     <button wx:else class="back" bindtap="back">{{uploadMode ? '返回列表' : '返回工作台'}}</button>
   </view>
 
@@ -130,9 +130,9 @@
           <button class="video-expand" bindtap="expandVideo">{{expanded ? '退出全屏' : '全屏'}}</button>
           <button bindtap="closeVideo">关闭</button>
         </view>
-        <view class="video-frame">
-          <video data-id="{{item.id}}" class="training-video" src="{{player.url}}" controls autoplay object-fit="contain" show-fullscreen-btn="{{false}}" show-casting-button="{{false}}" show-background-playback-button="{{false}}" binderror="videoError">
-            <cover-view wx:if="{{mark}}" class="viewer-mark video-mark mark-{{mark.position}}">
+        <view class="video-frame {{portraitVideo ? 'video-portrait' : ''}}">
+          <video data-id="{{item.id}}" class="training-video" src="{{player.url}}" controls autoplay object-fit="contain" show-fullscreen-btn="{{false}}" show-casting-button="{{false}}" show-background-playback-button="{{false}}" bindloadedmetadata="videoMetadata" binderror="videoError">
+            <cover-view wx:if="{{mark}}" class="viewer-mark video-mark" style="{{videoMarkStyle}}">
               <cover-view>{{mark.name}} · {{mark.code}}</cover-view><cover-view>{{mark.time}}</cover-view>
             </cover-view>
           </video>
@@ -145,13 +145,12 @@
   <view class="safe-bottom"></view>
   <view wx:if="{{isHq && settingsSheet}}" class="settings-backdrop">
     <view class="settings-dialog">
-      <view class="card-title"><text>{{settingsSheet.local ? '确认发布设置' : '修改设置'}}</text></view>
+      <view class="card-title"><text>修改设置</text></view>
       <view class="settings-target">{{settingsSheet.title}}</view>
       <template is="trainingSettings" data="{{prefs: settingsSheet.settings, busy: busy}}" />
-      <view wx:if="{{settingsSheet.local}}" class="folder-note">选好本地文件后，将按以上设置自动发布。</view>
       <view class="settings-actions">
         <button disabled="{{busy}}" bindtap="closeSettings">取消</button>
-        <button disabled="{{busy}}" bindtap="saveSettings">{{busy ? '保存中…' : settingsSheet.local ? '继续选文件' : '保存修改'}}</button>
+        <button disabled="{{busy}}" bindtap="saveSettings">{{busy ? '保存中…' : '保存修改'}}</button>
       </view>
     </view>
   </view>
