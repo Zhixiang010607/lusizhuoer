@@ -75,7 +75,7 @@ test("role homes use a bounded tablet dashboard instead of a magnified phone", (
     "tablet table cells should keep a compact, uniform typography");
   assert.match(wxss, /\.archived-section \{ border-color: #e1cfaf; background: #fffaf3; \}/,
     "the archived section must share the warm ivory card palette");
-  assert.match(wxml, /class="table-scroll record-scroll" data-visible-rows="\{\{businessTabletVisibleRows\}\}"/);
+  assert.match(wxml, /class="table-scroll record-scroll" data-visible-rows="\{\{\(businessType === 'RECHARGE' \|\| businessType === 'REFUND'\) \? 'auto' : businessTabletVisibleRows\}\}"/);
   assert.match(wxml, /class="table-scroll customer-scroll" data-visible-rows="\{\{activeCustomers\.tabletVisibleRows\}\}"/);
   assert.match(js, /businessTabletVisibleRows: visibleRows/);
   assert.match(js, /tabletVisibleRows: Math\.min\(10, rows\.length\)/);
@@ -152,8 +152,8 @@ test("query and review pages use compact tablet filters and ten-row result viewp
     "directory cells must keep one size and scroll instead of shrinking or wrapping");
 
   assert.match(customersWxml, /data-visible-rows="\{\{customers\.length > 10 \? 10 : customers\.length\}\}"/);
-  assert.match(recordsWxml, /data-visible-rows="\{\{records\.length > 10 \? 10 : records\.length\}\}"/);
-  assert.match(reviewsWxml, /data-visible-rows="\{\{rows\.length > 10 \? 10 : rows\.length\}\}"/);
+  assert.match(recordsWxml, /data-visible-rows="\{\{recordType === 'RECHARGE' \? 'auto' : \(records\.length > 10 \? 10 : records\.length\)\}\}"/);
+  assert.match(reviewsWxml, /data-visible-rows="\{\{recordType === 'RECHARGE' \? 'auto' : \(rows\.length > 10 \? 10 : rows\.length\)\}\}"/);
   assert.equal((directoryWxml.match(/data-visible-rows=/g) || []).length, 3,
     "search, active and archived directory tables each own a ten-row page");
   assert.match(customersWxss, /\.customer-table-scroll\[data-visible-rows="5"\] \{ height: 344px; \}/);
@@ -276,7 +276,7 @@ test("store and teacher customer/order details use compact adaptive tablet works
   assert.match(customerWxml, /<view wx:if="\{\{balances\.length\}\}" class="balance-table">/);
   assert.doesNotMatch(customerWxss, /\.balance-scroll\b/);
   assert.match(customerWxml, /class="retail-summary-scroll" data-visible-rows="\{\{retailProductSummary\.length > 5 \? 5 : retailProductSummary\.length\}\}"/);
-  assert.match(customerWxml, /class="table-scroll record-scroll [^"]*project-scroll[^"]*"[^\n]*data-visible-rows="\{\{visibleHistory\.length\}\}"/);
+  assert.match(customerWxml, /class="table-scroll record-scroll [^"]*project-scroll[^"]*"[^\n]*data-visible-rows="\{\{\(historyType === 'RECHARGE' \|\| historyType === 'REFUND'\) \? 'auto' : visibleHistory\.length\}\}"/);
   assert.doesNotMatch(customerWxml.match(/<scroll-view[^\n]*record-scroll[^\n]*/)?.[0] || "", /scroll-y=/);
   assert.match(customerWxss, /@media \(min-width: 700px\)[\s\S]*?\.customer-summary-grid \{[^}]*grid-template-columns: minmax\(min-content, 1fr\) minmax\(0, 1fr\);/s);
   assert.match(customerWxss, /\.customer-summary-grid > \.card \{ min-width: 0; height: 100%; margin: 0; \}/,

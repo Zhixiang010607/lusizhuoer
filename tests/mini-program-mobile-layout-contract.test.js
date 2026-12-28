@@ -180,8 +180,8 @@ test("all three mini-program homes preserve business content in the refreshed br
   assert.match(wxss, /\.summary-scroll\s*\{[^}]*box-sizing:\s*border-box/s);
   assert.match(js, /function businessRecordsView\(items, type\)[\s\S]*businessViewportHeight:\s*64 \+ \(visibleRows \? visibleRows \* 72 : 104\)[\s\S]*businessScrollable:\s*businessRecords\.length > 10/,
     "business detail must grow for one to ten full rows without vertical table scrolling");
-  assert.match(wxml, /class="table-scroll record-scroll"[^>]*scroll-x[^>]*show-scrollbar="\{\{false\}\}"[^>]*style="height: \{\{businessViewportHeight\}\}rpx"/,
-    "the calculated business-detail viewport must drive the real-device scroll-view height");
+  assert.match(wxml, /class="table-scroll record-scroll"[^>]*scroll-x[^>]*show-scrollbar="\{\{false\}\}"[^>]*style="height: \{\{\(businessType === 'RECHARGE' \|\| businessType === 'REFUND'\) \? 'auto' : businessViewportHeight \+ 'rpx'\}\}"/,
+    "only single-line business types may use the row-count height");
   assert.doesNotMatch(wxml, /record-scroll-hint|可在表格内上下滑动/,
     "ten-row pages must not retain the retired vertical scrolling hint");
   assert.match(wxss, /\.record-scroll\s*\{[^}]*box-sizing:\s*border-box;[^}]*overflow:\s*auto;/s,

@@ -21,7 +21,7 @@
   <view class="card result-card">
     <view class="card-title"><view><text>{{noun}}审核工单</text><text>待审核记录可通过或驳回，留言会写入数据库</text></view><text class="badge">{{total}} 条</text></view>
     <view wx:if="{{loading}}" class="empty">正在读取审核工单…</view>
-    <scroll-view wx:elif="{{rows.length}}" class="table-scroll {{recordType === 'RECHARGE' ? 'project-scroll' : ''}}" scroll-x="true" data-visible-rows="{{rows.length > 10 ? 10 : rows.length}}" enhanced="true" show-scrollbar="{{false}}">
+    <scroll-view wx:elif="{{rows.length}}" class="table-scroll {{recordType === 'RECHARGE' ? 'project-scroll' : ''}}" scroll-x="true" data-visible-rows="{{recordType === 'RECHARGE' ? 'auto' : (rows.length > 10 ? 10 : rows.length)}}" enhanced="true" show-scrollbar="{{false}}">
       <view class="review-table">
         <view class="review-row head"><text class="list-row-number">序号</text><text class="review-cell review-cell--order">工单号</text><text class="review-cell review-cell--store">门店</text><text class="review-cell review-cell--customer">客户</text><text class="review-cell review-cell--item">{{recordType === 'RECHARGE' ? '项目及次数' : type === 'product-purchase' ? '产品' : '项目'}}</text><text class="review-cell review-cell--teacher">老师</text><text class="review-cell review-cell--impact">影响</text><text class="review-cell review-cell--time">申请时间</text><text class="review-cell review-cell--decision">审核</text><text class="review-cell review-cell--time">审核时间</text></view>
         <view wx:for="{{rows}}" wx:key="id" class="review-row"><text class="list-row-number">{{index + 1}}</text>
